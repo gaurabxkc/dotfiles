@@ -1,0 +1,29 @@
+{
+  "name": "my-personal-snippets",
+  "contributes": {
+    "snippets": [
+      {
+        "language": [
+          "javascript",
+          "typescript",
+          "javascriptreact",
+          "typescriptreact"
+        ],
+        "path": "./js-ts.json"
+      },
+      {
+        "language": [
+          "lua"
+        ],
+        "path": "./lua.json"
+      },
+      {
+        "language": [
+          "c",
+          "cpp"
+        ],
+        "path": "./c.json"
+      }
+    ]
+  }
+}
