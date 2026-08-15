@@ -8,7 +8,7 @@ RED=c34043; ORANGE=ffa066; YELLOW=c0a36e; GREEN=76946a
 CYAN=6a9589; BLUE=7fb4ca; MAGENTA=d27e99
 BORDER_ACTIVE=957fb8; BORDER_INACTIVE=727169
 GHOSTTY="Kanagawa Wave"; WEZTERM="Kanagawa (Gogh)"
-GTK="Kanagawa"
+GTK="Kanagawa-Purple-Dark"
 KVANTUM="__fallback__:KvDark"
 BTOP="/usr/share/btop/themes/kanagawa-wave.theme"
 NVIM="kanagawa-wave"

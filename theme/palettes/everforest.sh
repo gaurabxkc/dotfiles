@@ -7,7 +7,7 @@ RED=e67e80; ORANGE=e69875; YELLOW=dbbc7f; GREEN=a7c080
 CYAN=83c092; BLUE=7fbbb3; MAGENTA=d699b6
 BORDER_ACTIVE=a7c080; BORDER_INACTIVE=7a8478
 GHOSTTY="Everforest Dark Hard"; WEZTERM="Everforest Dark (Gogh)"
-GTK="Everforest-Dark"
+GTK="Everforest-Green-Dark"
 KVANTUM="__fallback__:KvGnomeDark"
 BTOP="/usr/share/btop/themes/everforest-dark-hard.theme"
 NVIM="everforest"
