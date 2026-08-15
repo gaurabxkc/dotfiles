@@ -67,13 +67,16 @@ PALETTE="$PALETTE_DIR/$THEME.sh"
 # shellcheck source=/dev/null
 . "$PALETTE"
 
-# Resolve the wallpaper path once; several steps reference it.
+# Resolve the wallpaper path once; several steps reference it. Each theme has
+# a folder of several minimal wallpapers -- pick one at random on every run
+# (even re-applying the same theme), so hyprlock and the desktop bg (both
+# reading this same $WALLPAPER) change together but stay in sync with each
+# other.
 WALLPAPER=""
-for ext in png jpg jpeg webp; do
-    if [[ -f "$WALLPAPER_DIR/theme-$THEME.$ext" ]]; then
-        WALLPAPER="$WALLPAPER_DIR/theme-$THEME.$ext"; break
-    fi
-done
+shopt -s nullglob
+CANDIDATES=("$WALLPAPER_DIR/$THEME"/*.png "$WALLPAPER_DIR/$THEME"/*.jpg "$WALLPAPER_DIR/$THEME"/*.jpeg "$WALLPAPER_DIR/$THEME"/*.webp)
+shopt -u nullglob
+(( ${#CANDIDATES[@]} )) && WALLPAPER="${CANDIDATES[RANDOM % ${#CANDIDATES[@]}]}"
 
 # Write to a temp file then move into place, so a failed generation never
 # leaves a half-written config behind.
@@ -502,7 +505,7 @@ gen_nvim() {
 # ======================================================================
 set_wallpaper() {
     if [[ -z $WALLPAPER ]]; then
-        warn "wallpaper: none at $WALLPAPER_DIR/theme-$THEME.* -- skipped"
+        warn "wallpaper: none in $WALLPAPER_DIR/$THEME/ -- skipped"
         return
     fi
     if ! command -v awww >/dev/null; then

@@ -16,6 +16,7 @@ local gemini = browser .. " --app=https://gemini.google.com/u/1/app?pageId=none"
 local discord = "vesktop"
 local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
+local themePicker = "~/.config/theme/bin/theme-pick"
 -- Screenshot Commands
 local shot_full_clip = "grim - | wl-copy"
 local shot_area_clip = 'grim -g "$(slurp)" - | wl-copy'
@@ -56,6 +57,7 @@ hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(nightlight))
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(themePicker))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
 hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())

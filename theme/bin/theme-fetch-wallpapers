@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# theme-fetch-wallpapers -- download one wallpaper per theme.
+# theme-fetch-wallpapers -- download a handful of minimal wallpapers per theme.
 #
-# One hand-picked image per theme rather than cloning the source repos, which
-# hold dozens of large images each. Safe to re-run: existing files are kept
-# unless --force is passed. Swap any pick by just dropping your own image at
-# ~/Pictures/Wallpapers/theme-<slug>.<ext> -- theme-set only cares about the name.
+# Each theme gets a folder of hand-picked minimal wallpapers rather than a
+# single fixed image, so theme-set can pick one at random on every switch.
+# Safe to re-run: existing files are kept unless --force is passed. Add or
+# swap any theme's picks by just dropping your own image(s) at
+# ~/Pictures/Wallpapers/<slug>/ -- theme-set only cares about the folder.
 
 set -uo pipefail
 
@@ -14,27 +15,66 @@ FORCE=0
 
 RAW="https://raw.githubusercontent.com"
 
-# slug|url|extension
+# slug|url|extension -- multiple entries per slug fill out that theme's folder.
 SOURCES=(
 "catppuccin|$RAW/zhichaoh/catppuccin-wallpapers/main/landscapes/Clearnight.jpg|jpg"
+"catppuccin|$RAW/zhichaoh/catppuccin-wallpapers/main/landscapes/evening-sky.png|png"
+"catppuccin|$RAW/zhichaoh/catppuccin-wallpapers/main/landscapes/shaded_landscape.png|png"
+"catppuccin|$RAW/zhichaoh/catppuccin-wallpapers/main/landscapes/salty_mountains.png|png"
 "gruvbox-material|$RAW/AngelJumbo/gruvbox-wallpapers/main/wallpapers/minimalistic/Boxes.png|png"
+"gruvbox-material|$RAW/AngelJumbo/gruvbox-wallpapers/main/wallpapers/minimalistic/gruv-abstract-maze.png|png"
+"gruvbox-material|$RAW/AngelJumbo/gruvbox-wallpapers/main/wallpapers/minimalistic/gruv-dev-minimal.png|png"
+"gruvbox-material|$RAW/AngelJumbo/gruvbox-wallpapers/main/wallpapers/minimalistic/solar-system-minimal.png|png"
 "everforest|$RAW/Gurjaka/Everforest-Wallpapers/main/wallpapers/fog_forest_1.png|png"
+"everforest|$RAW/Gurjaka/Everforest-Wallpapers/main/wallpapers/fog_forest_alt_1.png|png"
+"everforest|$RAW/Gurjaka/Everforest-Wallpapers/main/wallpapers/mist_forest_1.png|png"
+"everforest|$RAW/Gurjaka/Everforest-Wallpapers/main/wallpapers/polyscape_1.png|png"
 "nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/Abstract-Nord.png|png"
+"nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/Minimal-Nord.png|png"
+"nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/nord_design.png|png"
+"nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/nord_triangles.png|png"
 "tokyo-night|$RAW/tokyo-night/wallpapers/main/night/minimal/i3wm_00_2560x1440.png|png"
+"tokyo-night|$RAW/tokyo-night/wallpapers/main/night/minimal/stripes_00_2560x1440.png|png"
+"tokyo-night|$RAW/tokyo-night/wallpapers/main/night/minimal/kde_00_2560x1440.png|png"
+"tokyo-night|$RAW/tokyo-night/wallpapers/main/night/minimal/xfce_00_2560x1440.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/contour-line.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/generative/circle.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/generative/maze.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/generative/noise-line.png|png"
 "kanagawa|$RAW/Gurjaka/Kanagawa-Wallpapers/main/wallpapers/great_wave_of_kanagawa.jpg|jpg"
+"kanagawa|$RAW/Gurjaka/Kanagawa-Wallpapers/main/wallpapers/Fantasy-Lake.png|png"
+"kanagawa|$RAW/Gurjaka/Kanagawa-Wallpapers/main/wallpapers/mountains-retreat.jpg|jpg"
+"kanagawa|$RAW/Gurjaka/Kanagawa-Wallpapers/main/wallpapers/ign_mountains.png|png"
 "dracula|$RAW/dracula/wallpaper/master/big.png|png"
+"dracula|$RAW/dracula/wallpaper/master/second-collection/spooky-minimal/dracula-spooky-44475a.png|png"
+"dracula|$RAW/dracula/wallpaper/master/second-collection/spooky-minimal/dracula-spooky-6272a4.png|png"
+"dracula|$RAW/dracula/wallpaper/master/second-collection/spooky-minimal/dracula-spooky-bd93f9.png|png"
 )
 
 mkdir -p "$DEST"
 fail=0
 
+# One-time migration: fold any pre-folder single wallpaper (theme-<slug>.<ext>,
+# from before this script kept a folder per theme) into the new layout instead
+# of leaving it orphaned.
+for old in "$DEST"/theme-*.*; do
+    [[ -e $old ]] || continue
+    base=$(basename "$old")
+    slug=${base#theme-}; slug=${slug%.*}
+    mkdir -p "$DEST/$slug"
+    mv -n "$old" "$DEST/$slug/$base"
+    printf '  \033[36m→\033[0m %-18s migrated %s into folder\n' "$slug" "$base"
+done
+
 for entry in "${SOURCES[@]}"; do
     IFS='|' read -r slug url ext <<< "$entry"
-    out="$DEST/theme-$slug.$ext"
+    name=$(basename "$url"); name=${name%.*}
+    dir="$DEST/$slug"
+    out="$dir/$name.$ext"
+    mkdir -p "$dir"
 
     if [[ -f $out && $FORCE -eq 0 ]]; then
-        printf '  \033[90m·\033[0m %-18s already present\n' "$slug"
+        printf '  \033[90m·\033[0m %-18s %-24s already present\n' "$slug" "$name"
         continue
     fi
 
@@ -43,23 +83,19 @@ for entry in "${SOURCES[@]}"; do
 
     # Guard against a 200 that returned an HTML error page rather than an image.
     if [[ $code == 200 ]] && [[ $(stat -c%s "$tmp" 2>/dev/null || echo 0) -gt 10000 ]]; then
-        # drop any older copy under a different extension
-        for e in png jpg jpeg webp; do
-            [[ $e != "$ext" ]] && rm -f "$DEST/theme-$slug.$e"
-        done
         mv "$tmp" "$out"
-        printf '  \033[32m✓\033[0m %-18s %s\n' "$slug" "$(du -h "$out" | cut -f1)"
+        printf '  \033[32m✓\033[0m %-18s %-24s %s\n' "$slug" "$name" "$(du -h "$out" | cut -f1)"
     else
         rm -f "$tmp"
-        printf '  \033[33m⚠\033[0m %-18s failed (HTTP %s)\n' "$slug" "$code"
+        printf '  \033[33m⚠\033[0m %-18s %-24s failed (HTTP %s)\n' "$slug" "$name" "$code"
         fail=1
     fi
 done
 
 echo
 if (( fail )); then
-    echo "Some downloads failed. theme-set warns and skips a missing wallpaper,"
-    echo "so this is not fatal -- drop your own image at $DEST/theme-<slug>.<ext>"
+    echo "Some downloads failed. theme-set warns and skips a theme with no images,"
+    echo "so this is not fatal -- drop your own image(s) at $DEST/<slug>/"
 else
-    echo "All wallpapers present in $DEST"
+    echo "All wallpapers present under $DEST/<slug>/"
 fi

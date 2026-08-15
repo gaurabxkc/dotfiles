@@ -1,12 +1,14 @@
 # Desktop theme switcher
 
-One command repaints the whole desktop. Eight themes, each with a matching wallpaper.
+One command repaints the whole desktop. Eight themes, each with a folder of matching
+minimal wallpapers -- one is picked at random every time you switch.
 
 ```sh
 theme-set                  # print current theme
 theme-set --list           # list all 8, current one starred
 theme-set kanagawa         # switch
 theme-fetch-wallpapers     # one-time; --force to re-download
+theme-pick                 # GUI carousel; ← → to browse, ↵ to apply
 ```
 
 Themes: `catppuccin` `dracula` `everforest` `gruvbox-material` `kanagawa` `nord`
@@ -23,12 +25,25 @@ nothing is hand-maintained per theme.
   palettes/<slug>.sh    19 colour tokens + per-app theme names
   templates/rofi.rasi   pristine rofi template (colours substituted in)
   bin/theme-set         the orchestrator
+  bin/theme-pick        GTK4 coverflow picker -- the highlighted theme's cover
+                        image sits large in the middle, neighbours shrink away to
+                        either side; applying execs theme-set with the slug
   bin/theme-fetch-wallpapers
   state                 current theme (gitignored, runtime only)
 ```
 
 `bin/` is symlinked into `~/.local/bin`, so the scripts live in the repo and are
-still on `$PATH`.
+still on `$PATH`. `theme-pick` is bound to `SUPER + W` in
+`~/.config/hypr/modules/binds.lua`.
+
+Wallpapers live outside the repo, one folder per theme:
+`~/Pictures/Wallpapers/<slug>/*.{png,jpg,jpeg,webp}`. `theme-fetch-wallpapers`
+downloads 3-5 hand-picked minimal wallpapers into each folder; `theme-set` picks
+one at random from the current theme's folder on *every* run, including
+re-applying the same theme, so the desktop doesn't look identical every switch.
+Hyprlock reuses that same pick (both read the one `$WALLPAPER` resolved per run),
+so lock screen and desktop always match each other. Drop your own image(s) into
+a theme's folder any time — `theme-set` only cares that the folder has files in it.
 
 Every step is guarded: a missing dependency warns and skips rather than aborting,
 and each run prints a per-step ✓/⚠ summary. Every write is a full overwrite driven
@@ -81,6 +96,27 @@ wezterm, nvim.
   text is 7.26:1–12.50:1. Don't map it to a lighter shade without re-checking.
 - **`~/.config/nvim` and `ghostty/shaders` are separate git repos** and are
   gitignored here.
+- **Hyprland's own `PATH` has no `~/.local/bin`**, so anything a keybind runs must
+  be an absolute path -- `exec_cmd("theme-pick")` fails silently, with no error
+  anywhere. Same applies inside the scripts: `theme-pick` calls `theme-set` by
+  full path.
+- **`theme-pick` re-execs itself with `LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so`.**
+  gtk4-layer-shell must load before libwayland-client, and importing `gi`'s Gtk
+  pulls libwayland in immediately, so a Python caller has no other way in. Without
+  it the layer surface silently degrades to an ordinary window.
+- **A `Gtk.Fixed` measures its children's *transformed* bounds**, so the carousel's
+  spread-out cards inflated the panel to ~1.6x its intended height. Overriding
+  `do_measure` does nothing (GTK routes measurement through `GtkFixedLayout`
+  instead); the stage is pinned by making it a `Gtk.Overlay` child over a
+  fixed-size spacer, since overlay children are excluded from measurement.
+- **`theme-pick` registers its CSS above `PRIORITY_USER`, not `PRIORITY_APPLICATION`.**
+  `gen_gtk()` symlinks the active theme into `~/.config/gtk-4.0/gtk.css`, and GTK
+  loads that as the *user* stylesheet at priority 800 -- which outranks the normal
+  application priority (600). At 600 the GTK theme's opaque window background wins
+  and the picker tints everything behind it instead of floating transparently.
+- **Cover thumbnails are cached** in `~/.cache/theme-pick/<slug>.png`, rebuilt when
+  the source is newer. The originals reach 13 megapixels, too slow to decode on
+  every launch. Delete the directory to force a rebuild.
 
 ## Known limitations
 
@@ -101,6 +137,7 @@ wezterm, nvim.
    `ghostty +list-themes | grep -i <name>`, `ls /usr/share/themes`,
    `ls /usr/share/Kvantum`, `ls /usr/share/btop/themes`.
 3. Add the slug to the `THEMES=(...)` array in `bin/theme-set`.
-4. Add a wallpaper URL to `bin/theme-fetch-wallpapers`.
+4. Add 3-5 minimal wallpaper URLs for the slug to `SOURCES` in
+   `bin/theme-fetch-wallpapers`.
 5. Check contrast before trusting it by eye — several mapping bugs were only
    caught by measuring.
