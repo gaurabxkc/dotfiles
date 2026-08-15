@@ -1,0 +1,11 @@
+# ---------------------------------------------------------------------------
+# sway config — the sway counterpart to ~/.config/hypr (hyprland.lua + modules)
+# Split into config.d/ the same way the hyprland setup is split into modules,
+# loaded in numeric order. Shares waybar, rofi, and swaync with the hyprland
+# session — those stay in their own top-level dirs untouched.
+# ---------------------------------------------------------------------------
+
+include config.d/*.conf
+
+# No `bar {}` block on purpose — waybar (started in 40-autostart.conf) is the
+# bar for this session, same as under hyprland.

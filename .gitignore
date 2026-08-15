@@ -1,0 +1,74 @@
+# Whitelist approach: ~/.config holds 4.6G of browser/Electron caches, so ignore
+# everything by default and explicitly un-ignore the config dirs worth tracking.
+
+*
+
+# --- Theme switcher: source of truth ---
+!theme/
+!theme/**
+
+# --- Window manager / desktop shell ---
+!hypr/
+!hypr/**
+!waybar/
+!waybar/**
+!swaync/
+!swaync/**
+!sway/
+!sway/**
+
+# --- Lock screen (wallpapers excluded below: 38M of images) ---
+!hyprlock/
+!hyprlock/**
+hyprlock/wallpapers/
+
+# --- Terminals ---
+!ghostty/
+!ghostty/**
+!wezterm/
+!wezterm/**
+!kitty/
+!kitty/**
+
+# --- Launcher ---
+!rofi/
+!rofi/**
+
+# --- GTK / Qt theming ---
+!gtk-3.0/
+!gtk-3.0/**
+!gtk-4.0/
+!gtk-4.0/**
+!xsettingsd/
+!xsettingsd/**
+!Kvantum/
+!Kvantum/**
+!qt5ct/
+!qt5ct/**
+!qt6ct/
+!qt6ct/**
+
+# --- TUI apps ---
+!btop/
+!btop/**
+!fastfetch/
+!fastfetch/**
+
+!.gitignore
+
+# --- Never track, even inside whitelisted dirs ---
+# Nested git repos: tracking their .git internals as plain files would be wrong.
+**/.git/
+# ghostty/shaders is itself a cloned git repo; git would otherwise stage it as a
+# bare gitlink/submodule pointer with no .gitmodules backing it.
+ghostty/shaders
+ghostty/shaders/**
+
+**/*.log
+**/cache/
+**/Cache/
+**/*.socket
+**/.DS_Store
+
+# nvim/ is deliberately excluded: it is already its own git repo
+# (origin: github.com/gaurabxkc/.config.git) and is versioned independently.

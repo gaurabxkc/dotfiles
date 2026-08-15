@@ -1,0 +1,156 @@
+# ==========================================================co
+# GHOSTTY CONFIGURATION (Ported from WezTerm)
+# ==========================================================
+# Ghostty handles Wayland and hardware acceleration natively.
+# No need for OpenGL/XWayland fallbacks!
+
+# 1. APPEARANCE (The "Vesper" Vibe)
+# theme = Dark Violet (base16)
+#theme = Gruvbox Material Dark
+theme = Catppuccin Mocha
+# theme = Poimandres
+# theme = Catppuccin Mocha
+
+# 2. FONT (JetBrains Mono Nerd Font)
+# font-family = "SF Mono"
+# Note: Ghostty embeds JetBrains Mono natively, but we specify the Nerd Font variant.
+font-family = Iosevka Nerd Font 
+#font-family = JetBrainsMono Nerd Font Mono
+font-style = SemiBold
+font-size = 14 
+#font-thicken = true
+#font-thicken = true
+
+# Line height — matches WezTerm's 1.4 setting
+#adjust-cell-height = 20%
+adjust-cell-height = 25%
+
+
+
+# Additional Setups
+cursor-style = block
+#background-blur = true
+
+
+
+
+# Ligatures — comment out if you prefer plain operators
+font-feature = calt
+font-feature = liga
+
+# 3. WINDOW LOOK (Minimalist)
+# Removes standard OS window borders
+window-decoration = false
+background-opacity = 0.85
+background-blur-radius = 20
+
+# 4. TABS (Clean & Hidden)
+# Ghostty hides tabs by default if there is only one.
+# We disable native GTK tabs to keep it minimalist.
+gtk-tabs-location = bottom
+gtk-titlebar = false
+
+# 5. PERFORMANCE
+# Ghostty is strictly hardware-accelerated. No need to specify max_fps.
+
+# 6. DEFAULT SHELL
+# (Commented out Windows Git Bash path, uses default Linux shell natively)
+# command = /bin/bash
+
+# 7. BEHAVIOR
+confirm-close-surface = false
+window-padding-x = 10
+window-padding-y = 0
+window-padding-balance = true
+
+# Cursor
+cursor-style = block
+cursor-style-blink = true
+cursor-opacity = 0.9
+
+# Shell integration (enables better prompt, title, etc.)
+shell-integration = detect
+shell-integration-features = cursor,sudo,title
+
+# Copy on select — quality of life
+copy-on-select = true
+
+# Mouse hidden while typing
+mouse-hide-while-typing = true
+
+# ==========================================================
+# 8. MULTIPLEXING SETUP (The "Vim-like" features)
+# ==========================================================
+# In Ghostty, you don't need a separate "Leader" variable.
+# You define chorded sequences using the `>` symbol.
+# (Press Ctrl+B, let go, then press the next key).
+
+# === EXISTING SHORTCUTS (VS Code Style) ===
+# keybind = ctrl+v=paste_from_clipboard
+# keybind = ctrl+t=new_tab
+# keybind = ctrl+b>q=close_surface
+# keybind = f11=toggle_fullscreen
+# keybind = ctrl+m=toggle_split_zoom
+
+# === NEW MULTIPLEXING KEYS (Leader = Ctrl+B) ===
+
+# 1. SPLITS (Like Vim: v for vertical, s for horizontal/stacked)
+# Press: Ctrl+B -> v
+# keybind = ctrl+b>v=new_split:right
+# Press: Ctrl+B -> s
+# keybind = ctrl+b>s=new_split:down
+
+# 2. NAVIGATION (Move between panes using h/j/k/l)
+# Press: Ctrl+B -> h/j/k/l
+# keybind = ctrl+b>h=goto_split:left
+# keybind = ctrl+b>l=goto_split:right
+# keybind = ctrl+b>k=goto_split:up
+# keybind = ctrl+b>j=goto_split:down
+
+# 3. RESIZING (Shift + Arrows)
+# Press: Ctrl+B -> Shift+Arrow
+# keybind = ctrl+b>shift+left=resize_split:left,7
+# keybind = ctrl+b>shift+right=resize_split:right,7
+# keybind = ctrl+b>shift+up=resize_split:up,7
+# keybind = ctrl+b>shift+down=resize_split:down,7
+
+# 4. UTILITIES
+# Close Pane: Ctrl+B -> x
+# keybind = ctrl+b>x=close_surface
+# Maximize Pane (Zoom): Ctrl+B -> z
+# keybind = ctrl+b>z=toggle_split_zoom
+
+# 5. TAB NAVIGATION (Tmux style)
+# Go to next/previous tab: Leader -> n/p
+# keybind = ctrl+b>n=goto_tab:next
+# keybind = ctrl+b>p=goto_tab:previous
+
+# Jump to specific tabs by number: Leader -> 1-5
+# keybind = ctrl+b>1=goto_tab:1
+# keybind = ctrl+b>2=goto_tab:2
+# keybind = ctrl+b>3=goto_tab:3
+# keybind = ctrl+b>4=goto_tab:4
+# keybind = ctrl+b>5=goto_tab:5
+
+# Enable the Neovide-style liquid cursor smear
+custom-shader = ~/.config/ghostty/shaders/cursor_sweep.glsl
+
+# Forces the animation to run smoothly even when switching windows
+custom-shader-animation = always
+
+# ==========================================================
+# 9. ADDITIONS (System & Quality of Life)
+# ==========================================================
+
+
+# Scrollback Buffer: Massively increases history so long compile logs never cut off
+scrollback-limit = 100000
+
+# Clipboard: Ensures flawless copy/paste integration with Hyprland and Wayland
+clipboard-read = allow
+clipboard-write = allow
+
+# Global Quick-Terminal (The "Quake" Drop-down)
+# Allows triggering a floating terminal from the top of your screen via a global bind
+quick-terminal-position = top
+quick-terminal-animation-duration = 0.2

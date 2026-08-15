@@ -1,0 +1,24 @@
+{
+  "sway/workspaces": {
+    "format": "{icon}",
+    "persistent-workspaces": {
+      "*": 5
+    },
+    "format-icons": {
+      "focused": "󰮯",
+      "default": "󰊠",
+      "urgent": "󰧵",
+      "empty": ""
+    },
+    "all-outputs": true
+  },
+  "sway/window": {
+    "format": "{title}",
+    "max-length": 42,
+    "tooltip": false
+  },
+  "sway/mode": {
+    "format": "<span style=\"italic\">  {}</span>",
+    "tooltip": false
+  }
+}

@@ -1,0 +1,42 @@
+.widget-buttons-grid {
+  margin: 4px 0;
+  padding: 8px;
+  background: var(--bg-widget);
+  border-radius: var(--radius-widget);
+}
+
+.widget-buttons-grid>flowbox>flowboxchild {
+  margin: 0 6px;
+  padding: 0;
+  border: none;
+}
+
+.widget-buttons-grid>flowbox>flowboxchild>button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px;
+  color: var(--text-secondary);
+  background: var(--bg-tile);
+  border-radius: var(--radius-tile);
+  transition: all var(--t-fast);
+}
+
+.widget-buttons-grid>flowbox>flowboxchild>button:hover {
+  color: var(--text-hover);
+  background-color: var(--bg-tile-hover);
+}
+
+/* Toggle buttons (type: "toggle") get the .active class from swaync when on */
+.widget-buttons-grid>flowbox>flowboxchild>button.active {
+  color: var(--text-on-accent);
+  background-color: var(--accent);
+}
+
+.widget-buttons-grid>flowbox>flowboxchild>button.active:hover {
+  background-color: var(--accent-hover);
+}
+
+.widget-buttons-grid>flowbox>flowboxchild>button>label {
+  margin-right: 3px;
+  font-size: 18px;
+}

@@ -1,0 +1,143 @@
+--
+---------------------
+---- MY PROGRAMS ----
+---------------------
+
+-- Set programs that you use
+local terminal = "ghostty"
+local fileManager = "nemo"
+local launcher = "rofi -show drun -show-icons"
+local runner = "rofi -show run"
+local browser = "~/.config/hypr/scripts/launch_brave.sh"
+local youtube = browser .. " --app=https://youtube.com"
+-- local spotify = browser .. " --app=https://spotify.com"
+local spotify = "spotify-launcher"
+local gemini = browser .. " --app=https://gemini.google.com/u/1/app?pageId=none"
+local discord = "vesktop"
+local canva = browser .. " --app=https://canva.com"
+local nightlight = "~/.config/hypr/scripts/nightlight.sh"
+-- Screenshot Commands
+local shot_full_clip = "grim - | wl-copy"
+local shot_area_clip = 'grim -g "$(slurp)" - | wl-copy'
+local shot_area_file = 'grim -g "$(slurp)" ~/Pictures/screenshot_$(date +%Y%m%d_%H%M%S).png'
+local clip_hist = "cliphist list | rofi -dmenu -display-columns 2 | cliphist decode | wl-copy "
+---------------------
+---- KEYBINDINGS ----
+---------------------
+
+local mainMod = "SUPER" -- Sets "Windows" key as main modifier
+local secondMod = "SUPER + SHIFT"
+
+-- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
+
+-- Opening a new window
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
+
+--Closing the window
+hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+
+-- closeWindowBind:set_enabled(false)
+hl.bind(
+	secondMod .. " + ALT" .. " + M",
+	hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'")
+)
+
+--Taking Screenshots
+hl.bind(secondMod .. " + P", hl.dsp.exec_cmd(shot_area_file))
+hl.bind(mainMod .. "+ Print", hl.dsp.exec_cmd(shot_area_clip))
+hl.bind("" .. "Print", hl.dsp.exec_cmd(shot_full_clip))
+
+--Opening the apps
+hl.bind(mainMod .. " + F", hl.dsp.exec_cmd(fileManager))
+hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
+hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd(youtube))
+hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(spotify))
+hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(nightlight))
+hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
+hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))
+hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
+
+-- Clipboard History
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(clip_hist))
+
+--Hyprlock
+
+hl.bind(secondMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+-- hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
+
+-- Move focus with mainMod + arrow keys
+hl.bind(mainMod .. " + h", hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + l", hl.dsp.focus({ direction = "right" }))
+hl.bind(mainMod .. " + k", hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + j", hl.dsp.focus({ direction = "down" }))
+
+-- Move the windows
+hl.bind(secondMod .. " + h", hl.dsp.window.move({ direction = "left" }))
+hl.bind(secondMod .. " + l", hl.dsp.window.move({ direction = "right" }))
+hl.bind(secondMod .. " + k", hl.dsp.window.move({ direction = "up" }))
+hl.bind(secondMod .. " + j", hl.dsp.window.move({ direction = "down" }))
+
+hl.bind(secondMod .. " + T", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(secondMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(secondMod .. " + M", hl.dsp.window.fullscreen({ mode = "maximized" }))
+
+-- Switch workspaces with mainMod + [0-9]
+-- Move active window to a workspace with mainMod + SHIFT + [0-9]
+for i = 1, 10 do
+	local key = i % 10 -- 10 maps to key 0
+	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
+	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+end
+
+-- Example special workspace (scratchpad)
+hl.bind(mainMod .. " + N", hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + M", hl.dsp.workspace.toggle_special("music"))
+hl.bind(mainMod .. " + O", hl.dsp.workspace.toggle_special("scratchpad"))
+
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:music" }))
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.window.move({ workspace = "special:scratchpad" }))
+
+-- Scroll through existing workspaces with mainMod + scroll
+hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+
+-- Move/resize windows with mainMod + LMB/RMB and dragging
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Laptop multimedia keys for volume and LCD brightness
+hl.bind(
+	"XF86AudioRaiseVolume",
+	hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+	{ locked = true, repeating = true }
+)
+hl.bind(
+	"XF86AudioLowerVolume",
+	hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+	{ locked = true, repeating = true }
+)
+hl.bind(
+	"XF86AudioMute",
+	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+	{ locked = true, repeating = true }
+)
+hl.bind(
+	"XF86AudioMicMute",
+	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
+	{ locked = true, repeating = true }
+)
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
+
+-- Requires playerctl
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+--
+-- Instantly lock the screen when the laptop lid is physically closed
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("loginctl lock-session"), { locked = true })
