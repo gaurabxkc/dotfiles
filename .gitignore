@@ -6,6 +6,8 @@
 # --- Theme switcher: source of truth ---
 !theme/
 !theme/**
+# runtime state: rewritten on every switch, not config
+theme/state
 
 # --- Window manager / desktop shell ---
 !hypr/

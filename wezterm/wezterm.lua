@@ -5,11 +5,25 @@ local act = wezterm.action -- Shorten this for easier typing
 -- FIXED: Added "config." prefix so Lua recognizes this setting
 config.enable_wayland = false
 
--- 1. APPEARANCE (The "Vesper" Vibe)
--- config.color_scheme = "rose-pine"
--- config.color_scheme = "Dark Violet (base16)"
-config.color_scheme = "tokyonight_night"
-config.color_scheme = "Poimandres"
+-- 1. APPEARANCE
+-- The colour scheme is owned by `theme-set`, which writes the active scheme
+-- name into theme.txt. Falls back to Catppuccin Mocha if the file is missing.
+local function active_color_scheme()
+  local path = os.getenv("HOME") .. "/.config/wezterm/theme.txt"
+  local f = io.open(path, "r")
+  if not f then
+    return "Catppuccin Mocha"
+  end
+  local name = f:read("*l")
+  f:close()
+  -- guard against an empty or whitespace-only file
+  if not name or name:match("^%s*$") then
+    return "Catppuccin Mocha"
+  end
+  return (name:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+config.color_scheme = active_color_scheme()
 
 -- 2. ONT (JetBrains Mono Nerd Font)
 -- config.font = wezterm.font("SF Mono")
