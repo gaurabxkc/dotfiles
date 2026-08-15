@@ -1,0 +1,32 @@
+{
+  // Was styled in widget.css and state.css but never listed in any modules-*
+  // array, and its include line was misspelled "idle-ihibitor", so it has been
+  // dead the whole time. hypridle is running, so the inhibitor has real work.
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": {
+      "activated": "󰅶",
+      "deactivated": "󰛊"
+    },
+    "tooltip-format-activated": "Idle inhibited\nScreen stays on",
+    "tooltip-format-deactivated": "Idle normal\nhypridle may blank the screen"
+  },
+  "custom/nightlight": {
+    "format": "{icon}",
+    "format-icons": {
+      "on": "󰖔",
+      "off": "󰃠"
+    },
+    "return-type": "json",
+    "exec": "~/.config/hypr/scripts/nightlight.sh waybar",
+    "exec-if": "which gammastep",
+    "interval": 5,
+    "on-click": "~/.config/hypr/scripts/nightlight.sh toggle",
+    "tooltip": false
+  },
+  "custom/power": {
+    "format": "󰐥",
+    "on-click": "~/.config/hypr/scripts/powermenu.sh",
+    "tooltip": false
+  }
+}

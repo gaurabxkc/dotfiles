@@ -48,20 +48,29 @@
   padding: 0px 15px 0px 10px;
 }
 
-#power-profiles-daemon,
-#idle_inhibitor {
+/* Single-icon capsules. #idle_inhibitor moved into the #utils capsule below,
+   and #power-profiles-daemon is gone -- the daemon was never installed, so the
+   module only ever produced a dbus error. */
+#custom-power {
   margin: 4px 5px;
   padding: 6px 15px 6px 10px;
   background-color: @surface_container;
   border-radius: 20px;
   color: @secondary_fixed_dim;
+  transition: color 150ms ease;
+}
+
+#custom-power:hover {
+  color: @error;
 }
 
 /*======= MODULE CAPSUL =======*/
 #audio,
+#brightness,
 #connections,
 #system,
-#storage {
+#storage,
+#utils {
   margin: 4px 5px;
   padding: 6px 6px;
   background-color: @surface_container;
@@ -73,7 +82,9 @@
 #memory,
 #cpu,
 #temperature,
-#bluetooth {
+#bluetooth,
+#idle_inhibitor,
+#custom-nightlight {
   margin-right: 2px;
   padding: 0 8px;
 }
@@ -82,7 +93,28 @@
   padding: 0px 10px 0px 4px;
 }
 
-#pulseaudio {
+/*======= MEDIA =======*/
+/* Left group, not centre: hyprland/workspaces grows with window count and the
+   two collide on a 1600px logical bar. */
+#mpris {
+  margin: 4px 5px;
+  padding: 6px 14px;
+  background-color: @surface_container;
+  border-radius: 20px;
+  color: @secondary_fixed_dim;
+}
+
+#mpris.playing {
+  color: @primary;
+}
+
+#mpris.paused,
+#mpris.stopped {
+  color: @on_secondary_fixed_variant;
+}
+
+#pulseaudio,
+#backlight {
   margin-right: 12px;
   margin-left: 8px;
 }

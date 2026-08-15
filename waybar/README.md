@@ -17,15 +17,16 @@ waybar/
 ├── modules/                         # Each module in its own file
 │   ├── audio.jsonc
 │   ├── battery.jsonc
+│   ├── brightness.jsonc             # Backlight icon + slider drawer
 │   ├── clock.jsonc
 │   ├── connections.jsonc            # Network & Bluetooth
 │   ├── distro.jsonc                 # ← Applications embedded
 │   ├── groups.jsonc                 # Drawer grouping
-│   ├── idle-inhibitor.jsonc
-│   ├── power-profiles-daemon.jsonc
+│   ├── media.jsonc                  # MPRIS now-playing
 │   ├── storage.jsonc
 │   ├── system.jsonc                 # CPU, RAM, temperature
 │   ├── tray-notif.jsonc             # Tray + SwayNC
+│   ├── utils.jsonc                  # Idle inhibitor, nightlight, power
 │   └── workspace.jsonc
 └── tokens/                          # CSS variables
     ├── colors.css                   # ← edit colors here
@@ -50,17 +51,34 @@ waybar/
 | | Right click | Toggle power on/off |
 | SwayNC | Left click | Open/close panel |
 | | Right click | Toggle Do Not Disturb |
-| Power Profiles | Click | Toggle Saver > Balance > Performance |
-| Idle Inhibitor | Click | Toggle screen dimming |
+| Media | Left click | Play / pause |
+| | Right click | Next track |
+| | Middle click | Previous track |
+| Brightness | Click | Open the slider drawer |
+| | Scroll | Adjust by 5% |
+| Idle Inhibitor | Click | Toggle screen blanking |
+| Nightlight | Click | Toggle 4500K warm tint (also `SUPER + N`) |
+| Power | Click | rofi menu: lock / log out / suspend / reboot / shut down |
+
+Power profiles are deliberately absent: `power-profiles-daemon` is not installed
+on this system, and the module only ever produced a dbus error.
 
 ---
 
 ## Colors
 
-Edit `tokens/colors.css` to match your preference.
+`tokens/colors.css` is **generated** — `theme-set <theme>` rewrites it, so hand
+edits are lost on the next theme switch. Change colors by editing the palette in
+`.config/theme/palettes/<theme>.sh`, or the `gen_waybar()` heredoc in
+`.config/theme/bin/theme-set` if you need a new token.
 
-> [!TIP]
-> For automatic color generation from your wallpaper, see `.config/matugen` and `.config/zsh`.
+`state.css` styles alerts from `@success` / `@warning` / `@error`, which are
+generated per theme. Keep it that way: hardcoded hex there means seven of the
+eight themes show the wrong alert color.
+
+The app-launcher colors in `widget.css` are intentionally *not* themed — Spotify
+green and Brave orange are brand identity, and recoloring them per theme makes
+the row harder to scan.
 
 ---
 
@@ -73,6 +91,11 @@ Edit `tokens/colors.css` to match your preference.
 | [nm-applet](https://wiki.archlinux.org/title/NetworkManager) | Network manager |
 | [blueman](https://wiki.archlinux.org/title/Blueman) | Bluetooth manager |
 | [pipewire](https://wiki.archlinux.org/title/PipeWire) / [pulseaudio](https://wiki.archlinux.org/title/PulseAudio) | Audio |
+| [playerctl](https://github.com/altdesktop/playerctl) | Media module transport controls |
+| [brightnessctl](https://github.com/Hummer12007/brightnessctl) | Backlight scroll steps |
+| [gammastep](https://gitlab.freedesktop.org/chinstrap/gammastep) | Nightlight tint |
+| [rofi](https://github.com/davatorium/rofi) | Power menu |
+| [hyprlock](https://github.com/hyprwm/hyprlock) | Lock action in the power menu |
 
 ---
 

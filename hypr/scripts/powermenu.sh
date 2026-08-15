@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# powermenu.sh -- session actions in a rofi menu.
+#
+# wlogout is not installed, and rofi is already the picker everywhere else in
+# this setup (SUPER + Space launcher, the cliphist picker), so this reuses rofi
+# via -dmenu rather than adding another dependency. Waybar's custom/power
+# module calls it.
+
+set -uo pipefail
+
+options="󰌾  Lock
+󰍃  Log out
+󰤄  Suspend
+󰜉  Reboot
+󰐥  Shut down"
+
+# -no-custom: only the five entries are selectable, so a stray Enter on typed
+# text can't fall through to the case below unmatched.
+choice=$(printf '%s\n' "$options" | rofi -dmenu -i -p "Power" -no-custom) || exit 0
+
+case "$choice" in
+    *Lock*)        exec hyprlock ;;
+    *"Log out"*)   exec hyprctl dispatch exit ;;
+    *Suspend*)     exec systemctl suspend ;;
+    *Reboot*)      exec systemctl reboot ;;
+    *"Shut down"*) exec systemctl poweroff ;;
+esac

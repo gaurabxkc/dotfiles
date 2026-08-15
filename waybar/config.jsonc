@@ -7,9 +7,10 @@
     "./modules/distro.jsonc",
     "./modules/storage.jsonc",
     "./modules/system.jsonc",
-    "./modules/power-profiles-daemon.jsonc",
     "./modules/workspace.jsonc",
-    "./modules/idle-ihibitor.jsonc",
+    "./modules/media.jsonc",
+    "./modules/brightness.jsonc",
+    "./modules/utils.jsonc",
     "./modules/audio.jsonc",
     "./modules/connections.jsonc",
     "./modules/battery.jsonc",
@@ -19,17 +20,20 @@
   "modules-left": [
     "group/distro-group",
     "group/storage",
-    "group/system"
+    "group/system",
+    "mpris"
   ],
   "modules-center": [
-    "power-profiles-daemon",
     "hyprland/workspaces"
   ],
   "modules-right": [
+    "group/brightness",
     "group/audio",
     "group/connections",
+    "group/utils",
     "battery",
     "clock",
-    "group/tray-group"
+    "group/tray-group",
+    "custom/power"
   ]
 }

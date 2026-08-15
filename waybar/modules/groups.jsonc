@@ -53,6 +53,27 @@
       "bluetooth"
     ]
   },
+  // Mirrors group/audio: an icon that opens onto a slider.
+  "group/brightness": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 650,
+      "transition-left-to-right": false
+    },
+    "modules": [
+      "backlight",
+      "backlight/slider"
+    ]
+  },
+  // Plain capsule rather than a drawer, matching group/system and
+  // group/storage: two toggles that are worth seeing at a glance.
+  "group/utils": {
+    "orientation": "horizontal",
+    "modules": [
+      "idle_inhibitor",
+      "custom/nightlight"
+    ]
+  },
   "group/tray-group": {
     "orientation": "horizontal",
     "drawer": {

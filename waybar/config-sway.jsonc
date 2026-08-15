@@ -7,8 +7,10 @@
     "./modules/distro.jsonc",
     "./modules/storage.jsonc",
     "./modules/system.jsonc",
-    "./modules/power-profiles-daemon.jsonc",
     "./modules/workspace-sway.jsonc",
+    "./modules/media.jsonc",
+    "./modules/brightness.jsonc",
+    "./modules/utils.jsonc",
     "./modules/audio.jsonc",
     "./modules/connections.jsonc",
     "./modules/battery.jsonc",
@@ -18,17 +20,22 @@
   "modules-left": [
     "group/distro-group",
     "group/storage",
-    "group/system"
+    "group/system",
+    "mpris"
   ],
   "modules-center": [
-    "power-profiles-daemon",
     "sway/workspaces",
     "sway/mode",
     "sway/window"
   ],
+  // No custom/nightlight or custom/power here: both scripts call hyprctl /
+  // hyprlock, so they belong to the Hyprland bar only. utils.jsonc is still
+  // included for idle_inhibitor; defining the other two unused is harmless.
   "modules-right": [
+    "group/brightness",
     "group/audio",
     "group/connections",
+    "idle_inhibitor",
     "battery",
     "clock",
     "group/tray-group"
