@@ -19,15 +19,12 @@
     "on-click-right": "swaync-client -d -sw",
     "escape": true
   },
+  // No "icons" overrides: they pointed at Tela-circle, which is not installed,
+  // so waybar logged "Could not find an icon named ..." and fell back anyway.
+  // The installed Papirus theme resolves blueman/discord/spotify/steam by name.
   "tray": {
     "icon-size": 18,
     "spacing": 12,
-    "show-passive-items": true,
-    "icons": {
-      "blueman": "/usr/share/icons/Tela-circle-dark/scalable/apps/blueman.svg",
-      "discord": "/usr/share/icons/Tela-circle-dark/scalable/apps/discord.svg",
-      "spotify": "/usr/share/icons/Tela-circle/scalable/apps/spotify.svg",
-      "steam": "/usr/share/icons/Tela-circle-dark/scalable/apps/steam.svg"
-    }
+    "show-passive-items": true
   }
 }

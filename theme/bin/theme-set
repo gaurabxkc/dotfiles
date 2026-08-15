@@ -152,6 +152,15 @@ gen_waybar() {
 @define-color error_container #$RED;
 @define-color on_error_container #$FG0;
 
+/* success/warning complete the state triad alongside error. state.css uses all
+   three for charging, warning/critical thresholds and notification states.
+   Those were hardcoded catppuccin hex, so on the other seven themes every
+   alert colour was wrong; these keep them on-palette. Sat on plain GREEN and
+   YELLOW rather than a tinted container: they are foregrounds over
+   surface_container, the same role RED already plays via @error. */
+@define-color success #$GREEN;
+@define-color warning #$YELLOW;
+
 @define-color outline #$FG3;
 /* outline_variant is used BOTH as the empty-workspace text colour and as the
    volume slider trough. It was a background shade (BG3), which made empty

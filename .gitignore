@@ -72,5 +72,9 @@ ghostty/shaders/**
 **/*.socket
 **/.DS_Store
 
+# Python bytecode: theme/bin/theme-pick is a script, its cache is build output.
+**/__pycache__/
+**/*.pyc
+
 # nvim/ is deliberately excluded: it is already its own git repo
 # (origin: github.com/gaurabxkc/.config.git) and is versioned independently.

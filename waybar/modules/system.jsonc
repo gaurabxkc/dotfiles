@@ -12,7 +12,11 @@
   "temperature": {
     "tooltip": false,
     "interval": 10,
-    "thermal-zone": 8,
+    // Was "thermal-zone": 8, which is SENB -- a chassis sensor, not the CPU.
+    // temp1_input under coretemp is "Package id 0". Addressed by platform path
+    // rather than zone/hwmon index because those renumber across kernel boots.
+    "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
+    "input-filename": "temp1_input",
     "critical-threshold": 80,
     "format": "{icon}",
     "format-alt": "{icon} <span size='11pt'>{temperatureC}°C</span>",
