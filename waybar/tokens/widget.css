@@ -57,9 +57,10 @@
   background-color: @surface_container;
   border-radius: 20px;
   color: @secondary_fixed_dim;
-  transition: color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
+/* Red on hover, not just the shared lift: this one logs you out. */
 #custom-power:hover {
   color: @error;
 }
@@ -76,6 +77,35 @@
   background-color: @surface_container;
   border-radius: 20px;
   color: @secondary_fixed_dim;
+}
+
+/*======= HOVER =======*/
+/* Every capsule is interactive -- drawers open, format-alt toggles the label,
+   clicks launch things -- but only the tray group ever showed it. One shared
+   lift, matching the treatment #tray-group already used, rather than a second
+   hover language. Kept on the capsule so a drawer does not flicker as the
+   pointer crosses between its child modules. */
+#audio,
+#brightness,
+#connections,
+#system,
+#storage,
+#utils,
+#mpris,
+#distro-group {
+  transition: background-color 150ms ease;
+}
+
+#audio:hover,
+#brightness:hover,
+#connections:hover,
+#system:hover,
+#storage:hover,
+#utils:hover,
+#mpris:hover,
+#distro-group:hover,
+#custom-power:hover {
+  background-color: @surface_container_high;
 }
 
 #disk,

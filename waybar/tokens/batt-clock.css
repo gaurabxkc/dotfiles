@@ -15,3 +15,15 @@
   border-radius: 20px;
   color: @secondary_fixed_dim;
 }
+
+/* Same hover lift the other capsules use (see widget.css). Both toggle their
+   label on click -- battery to time-remaining, clock to the date. */
+#battery,
+#clock {
+  transition: background-color 150ms ease;
+}
+
+#battery:hover,
+#clock:hover {
+  background-color: @surface_container_high;
+}
