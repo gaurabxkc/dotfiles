@@ -296,11 +296,43 @@ BTOPTHEME
 # ======================================================================
 # Terminals -- both ship all 8 schemes, so only a name is written.
 # ======================================================================
+# Addresses of every running Ghostty window, one per line.
+ghostty_windows() {
+    local json
+    json=$(hyprctl clients -j 2>/dev/null) || return 0
+    if command -v jq >/dev/null; then
+        printf '%s' "$json" | jq -r '.[] | select(.class == "com.mitchellh.ghostty") | .address' 2>/dev/null
+    else
+        printf '%s' "$json" | grep -B20 '"class": "com.mitchellh.ghostty"' |
+            grep -oE '"address": "[^"]*"' | cut -d'"' -f4 | sort -u
+    fi
+}
+
 gen_ghostty() {
     local cfg="$HOME/.config/ghostty/config"
     [[ -f $cfg ]] || { warn "ghostty: config missing, skipped"; return; }
-    sed -i "s|^theme = .*|theme = $GHOSTTY|" "$cfg" \
-        && ok "ghostty: $GHOSTTY" || err "ghostty: sed failed"
+    sed -i "s|^theme = .*|theme = $GHOSTTY|" "$cfg" || { err "ghostty: sed failed"; return; }
+
+    # Ghostty does NOT watch its config file -- the only way to apply a change
+    # to a running window is its reload_config keybind (ctrl+shift+comma), and
+    # there is no CLI/IPC to trigger it. Under Hyprland we can synthesise the
+    # keypress per window; otherwise the change lands on next launch.
+    local sent=0
+    if command -v hyprctl >/dev/null && pgrep -x Hyprland >/dev/null; then
+        local addr
+        while read -r addr; do
+            [[ -n $addr ]] || continue
+            hyprctl dispatch \
+                "hl.dsp.send_shortcut({ mods = \"CTRL SHIFT\", key = \"comma\", window = \"address:$addr\" })" \
+                >/dev/null 2>&1 && (( sent++ ))
+        done < <(ghostty_windows)
+    fi
+
+    if (( sent )); then
+        ok "ghostty: $GHOSTTY (reloaded $sent window(s))"
+    else
+        ok "ghostty: $GHOSTTY (applies to new windows)"
+    fi
 }
 
 gen_wezterm() {
