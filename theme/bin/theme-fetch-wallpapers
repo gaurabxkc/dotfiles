@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# theme-fetch-wallpapers -- download one wallpaper per theme.
+#
+# One hand-picked image per theme rather than cloning the source repos, which
+# hold dozens of large images each. Safe to re-run: existing files are kept
+# unless --force is passed. Swap any pick by just dropping your own image at
+# ~/Pictures/Wallpapers/theme-<slug>.<ext> -- theme-set only cares about the name.
+
+set -uo pipefail
+
+DEST="$HOME/Pictures/Wallpapers"
+FORCE=0
+[[ ${1-} == --force ]] && FORCE=1
+
+RAW="https://raw.githubusercontent.com"
+
+# slug|url|extension
+SOURCES=(
+"catppuccin|$RAW/zhichaoh/catppuccin-wallpapers/main/landscapes/Clearnight.jpg|jpg"
+"gruvbox-material|$RAW/AngelJumbo/gruvbox-wallpapers/main/wallpapers/minimalistic/Boxes.png|png"
+"everforest|$RAW/Gurjaka/Everforest-Wallpapers/main/wallpapers/fog_forest_1.png|png"
+"nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/Abstract-Nord.png|png"
+"tokyo-night|$RAW/tokyo-night/wallpapers/main/night/minimal/i3wm_00_2560x1440.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/generative/contour-line.png|png"
+"kanagawa|$RAW/Gurjaka/Kanagawa-Wallpapers/main/wallpapers/great_wave_of_kanagawa.jpg|jpg"
+"dracula|$RAW/dracula/wallpaper/master/big.png|png"
+)
+
+mkdir -p "$DEST"
+fail=0
+
+for entry in "${SOURCES[@]}"; do
+    IFS='|' read -r slug url ext <<< "$entry"
+    out="$DEST/theme-$slug.$ext"
+
+    if [[ -f $out && $FORCE -eq 0 ]]; then
+        printf '  \033[90m·\033[0m %-18s already present\n' "$slug"
+        continue
+    fi
+
+    tmp=$(mktemp)
+    code=$(curl -sSL --max-time 90 -w '%{http_code}' -o "$tmp" "$url" 2>/dev/null)
+
+    # Guard against a 200 that returned an HTML error page rather than an image.
+    if [[ $code == 200 ]] && [[ $(stat -c%s "$tmp" 2>/dev/null || echo 0) -gt 10000 ]]; then
+        # drop any older copy under a different extension
+        for e in png jpg jpeg webp; do
+            [[ $e != "$ext" ]] && rm -f "$DEST/theme-$slug.$e"
+        done
+        mv "$tmp" "$out"
+        printf '  \033[32m✓\033[0m %-18s %s\n' "$slug" "$(du -h "$out" | cut -f1)"
+    else
+        rm -f "$tmp"
+        printf '  \033[33m⚠\033[0m %-18s failed (HTTP %s)\n' "$slug" "$code"
+        fail=1
+    fi
+done
+
+echo
+if (( fail )); then
+    echo "Some downloads failed. theme-set warns and skips a missing wallpaper,"
+    echo "so this is not fatal -- drop your own image at $DEST/theme-<slug>.<ext>"
+else
+    echo "All wallpapers present in $DEST"
+fi
