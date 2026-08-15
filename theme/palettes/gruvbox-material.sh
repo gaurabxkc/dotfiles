@@ -8,6 +8,6 @@ CYAN=89b482; BLUE=7daea3; MAGENTA=d3869b
 BORDER_ACTIVE=e78a4e; BORDER_INACTIVE=7c6f64
 GHOSTTY="Gruvbox Material Dark"; WEZTERM="Gruvbox Material Dark"
 GTK="Gruvbox-Material-Dark"
-KVANTUM="__fallback__:KvGnomeDark"
+KVANTUM="Gruvbox"
 BTOP="/usr/share/btop/themes/gruvbox_material_dark.theme"
 NVIM="gruvbox-material"
