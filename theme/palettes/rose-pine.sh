@@ -8,7 +8,7 @@ RED=eb6f92; ORANGE=ebbcba; YELLOW=f6c177; GREEN=95b1ac
 CYAN=9ccfd8; BLUE=31748f; MAGENTA=c4a7e7
 BORDER_ACTIVE=c4a7e7; BORDER_INACTIVE=403d52
 GHOSTTY="Rose Pine"; WEZTERM="rose-pine"
-GTK="rose-pine"
+GTK="rose-pine-gtk"
 KVANTUM="__fallback__:KvSimplicityDark"
 BTOP="__generate__"
 NVIM="rose-pine"

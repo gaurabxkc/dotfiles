@@ -328,15 +328,28 @@ gen_gtk() {
     command -v gsettings >/dev/null &&
         gsettings set org.gnome.desktop.interface gtk-theme "$GTK" 2>/dev/null
 
-    # GTK4 resolves themes by file, not by name: repoint the symlinks. Skip if
-    # this theme ships no gtk-4.0 dir, rather than leaving dangling links.
+    # GTK4 resolves themes by file, not by name, so repoint the symlinks.
+    # Themes ship different subsets of these (some have no assets/, some no
+    # gtk-dark.css), so anything this theme lacks must be REMOVED rather than
+    # left behind -- a stale link would mix the previous theme into this one.
     if [[ -d $dir/gtk-4.0 ]]; then
+        local missing=()
         for f in gtk.css gtk-dark.css assets; do
-            [[ -e $dir/gtk-4.0/$f ]] && ln -sfn "$dir/gtk-4.0/$f" "$HOME/.config/gtk-4.0/$f"
+            if [[ -e $dir/gtk-4.0/$f ]]; then
+                ln -sfn "$dir/gtk-4.0/$f" "$HOME/.config/gtk-4.0/$f"
+            else
+                rm -rf "$HOME/.config/gtk-4.0/$f"
+                missing+=("$f")
+            fi
         done
-        ok "gtk: $GTK (gtk3 + gtk4)"
+        if (( ${#missing[@]} )); then
+            ok "gtk: $GTK (gtk3 + gtk4; theme ships no ${missing[*]})"
+        else
+            ok "gtk: $GTK (gtk3 + gtk4)"
+        fi
     else
-        warn "gtk: $GTK has no gtk-4.0 variant -- GTK4 apps keep the previous theme"
+        warn "gtk: $GTK has no gtk-4.0 variant -- GTK4 apps fall back to default"
+        rm -rf "$HOME/.config/gtk-4.0"/{gtk.css,gtk-dark.css,assets}
     fi
 }
 
