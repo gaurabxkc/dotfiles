@@ -22,7 +22,7 @@ waybar/
 │   ├── connections.jsonc            # Network & Bluetooth
 │   ├── distro.jsonc                 # ← Applications embedded
 │   ├── groups.jsonc                 # Drawer grouping
-│   ├── media.jsonc                  # MPRIS now-playing
+│   ├── media.jsonc                  # Now-playing (hypr/scripts/waybar-media.sh)
 │   ├── storage.jsonc
 │   ├── system.jsonc                 # CPU, RAM, temperature
 │   ├── tray-notif.jsonc             # Tray + SwayNC
@@ -62,6 +62,13 @@ waybar/
 
 Power profiles are deliberately absent: `power-profiles-daemon` is not installed
 on this system, and the module only ever produced a dbus error.
+
+Media uses a custom module over `playerctl`, not waybar's built-in `mpris`. A
+browser stays registered as an MPRIS player long after playback ends, reporting
+`Stopped` with no metadata — `mpris` renders an empty label, waybar does not hide
+it, and the capsule paints around nothing. `mpris` also sets no status CSS class
+here, so the styling cannot be scoped to `.playing` / `.paused` instead. A custom
+module hides on empty output and sets its own class.
 
 ---
 

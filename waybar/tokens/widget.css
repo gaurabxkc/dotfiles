@@ -84,14 +84,16 @@
    clicks launch things -- but only the tray group ever showed it. One shared
    lift, matching the treatment #tray-group already used, rather than a second
    hover language. Kept on the capsule so a drawer does not flicker as the
-   pointer crosses between its child modules. */
+   pointer crosses between its child modules.
+
+   #custom-media is absent here on purpose -- it carries its own hover under
+   MEDIA below, alongside its playing/paused colours. */
 #audio,
 #brightness,
 #connections,
 #system,
 #storage,
 #utils,
-#mpris,
 #distro-group {
   transition: background-color 150ms ease;
 }
@@ -102,7 +104,6 @@
 #system:hover,
 #storage:hover,
 #utils:hover,
-#mpris:hover,
 #distro-group:hover,
 #custom-power:hover {
   background-color: @surface_container_high;
@@ -125,21 +126,30 @@
 
 /*======= MEDIA =======*/
 /* Left group, not centre: hyprland/workspaces grows with window count and the
-   two collide on a 1600px logical bar. */
-#mpris {
+   two collide on a 1600px logical bar.
+
+   Safe to style the bare selector: waybar-media.sh prints an empty line when
+   nothing is playing and waybar hides a custom module on empty output, so this
+   capsule only ever paints around real text. The built-in mpris module could
+   not make that promise, which is why it is not used here. */
+#custom-media {
   margin: 4px 5px;
   padding: 6px 14px;
   background-color: @surface_container;
   border-radius: 20px;
   color: @secondary_fixed_dim;
+  transition: background-color 150ms ease;
 }
 
-#mpris.playing {
+#custom-media:hover {
+  background-color: @surface_container_high;
+}
+
+#custom-media.playing {
   color: @primary;
 }
 
-#mpris.paused,
-#mpris.stopped {
+#custom-media.paused {
   color: @on_secondary_fixed_variant;
 }
 

@@ -2,34 +2,20 @@
   // Sits in modules-left rather than centre: hyprland/workspaces uses
   // "{icon} {windows}" and so grows with every open window, and on a 1600px
   // logical bar the two would collide on a busy workspace.
-  "mpris": {
-    "format": "{player_icon} {dynamic}",
-    "format-paused": "{status_icon} <i>{dynamic}</i>",
-    "dynamic-order": [
-      "title",
-      "artist"
-    ],
-    "dynamic-len": 28,
-    "title-len": 28,
-    "artist-len": 18,
-    "interval": 1,
-    "player-icons": {
-      "default": "󰝚",
-      "spotify": "",
-      "spotify_player": "",
-      "ncspot": "",
-      "mpv": "󰕼",
-      "vlc": "󰕼",
-      "brave": "",
-      "firefox": "",
-      "chromium": ""
-    },
-    "status-icons": {
-      "playing": "󰐊",
-      "paused": "󰏤",
-      "stopped": "󰓛"
-    },
-    "tooltip-format": "{player}\n\n󰎆  {title}\n󰠃  {artist}\n󰀥  {album}",
+  //
+  // A custom module rather than waybar's built-in mpris. A browser stays
+  // registered as an MPRIS player long after playback ends, reporting Stopped
+  // with no metadata; mpris renders an empty label, waybar does not hide it,
+  // and the styled capsule paints around nothing. mpris also applies no status
+  // CSS class here, so the capsule cannot be scoped to .playing / .paused
+  // instead. A custom module hides on empty output and sets its own class --
+  // see hypr/scripts/waybar-media.sh.
+  "custom/media": {
+    "return-type": "json",
+    "exec": "~/.config/hypr/scripts/waybar-media.sh",
+    "exec-if": "which playerctl",
+    "interval": 2,
+    "escape": true,
     "on-click": "playerctl play-pause",
     "on-click-right": "playerctl next",
     "on-click-middle": "playerctl previous"
