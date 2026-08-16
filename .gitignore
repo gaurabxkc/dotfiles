@@ -1,87 +1,27 @@
-# Whitelist approach: ~/.config holds 4.6G of browser/Electron caches, so ignore
-# everything by default and explicitly un-ignore the config dirs worth tracking.
+# Stow-managed dotfiles. Unlike the old ~/.config layout, this repo contains
+# ONLY things worth tracking -- so this is an ordinary ignore list rather than
+# the previous "ignore everything, then re-allow" whitelist. Adding a new
+# package is just `mkdir` + `stow`; nothing has to be un-ignored first.
 
-*
+# --- Runtime state, regenerated on every theme switch ---
+theme/.config/theme/state
+theme/.config/theme/generated/
 
-# --- Documentation ---
-!README.md
-!docs/
-!docs/**
+# --- Nested git repo: ghostty's shader collection ---
+# Cloned from upstream and versioned on its own. It lives inside the ghostty
+# package because ghostty/config references ~/.config/ghostty/shaders/... and
+# that path only resolves if the shaders travel with the folded directory.
+# Tracking it here would stage a gitlink with no .gitmodules behind it.
+ghostty/.config/ghostty/shaders/
 
-# --- Theme switcher: source of truth ---
-!theme/
-!theme/**
-# runtime state: rewritten on every switch, not config
-theme/state
-# generated from the active palette on every switch, same as theme/state
-theme/generated/
-
-# --- Window manager / desktop shell ---
-!hypr/
-!hypr/**
-!waybar/
-!waybar/**
-!swaync/
-!swaync/**
-!sway/
-!sway/**
-
-# --- Lock screen (wallpapers excluded below: 38M of images) ---
-!hyprlock/
-!hyprlock/**
-hyprlock/wallpapers/
-
-# --- Terminals ---
-!ghostty/
-!ghostty/**
-!wezterm/
-!wezterm/**
-!kitty/
-!kitty/**
-
-# --- Launcher ---
-!rofi/
-!rofi/**
-
-# --- GTK / Qt theming ---
-!gtk-3.0/
-!gtk-3.0/**
-!gtk-4.0/
-!gtk-4.0/**
-!xsettingsd/
-!xsettingsd/**
-!Kvantum/
-!Kvantum/**
-!qt5ct/
-!qt5ct/**
-!qt6ct/
-!qt6ct/**
-
-# --- TUI apps ---
-!btop/
-!btop/**
-!fastfetch/
-!fastfetch/**
-
-!.gitignore
-
-# --- Never track, even inside whitelisted dirs ---
-# Nested git repos: tracking their .git internals as plain files would be wrong.
-**/.git/
-# ghostty/shaders is itself a cloned git repo; git would otherwise stage it as a
-# bare gitlink/submodule pointer with no .gitmodules backing it.
-ghostty/shaders
-ghostty/shaders/**
-
+# --- Build output / caches ---
+**/__pycache__/
+**/*.pyc
 **/*.log
 **/cache/
 **/Cache/
 **/*.socket
 **/.DS_Store
 
-# Python bytecode: theme/bin/theme-pick is a script, its cache is build output.
-**/__pycache__/
-**/*.pyc
-
-# nvim/ is deliberately excluded: it is already its own git repo
-# (origin: github.com/gaurabxkc/.config.git) and is versioned independently.
+# ~/.config/nvim is NOT in this repo at all. It is its own git repository and
+# stays where it is, unstowed and versioned independently.

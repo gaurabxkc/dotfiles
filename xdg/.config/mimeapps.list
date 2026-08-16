@@ -1,0 +1,13 @@
+[Default Applications]
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=word-online.desktop
+application/msword=word-online.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=excel-online.desktop
+application/vnd.ms-excel=excel-online.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=powerpoint-online.desktop
+application/vnd.ms-powerpoint=powerpoint-online.desktop
+application/pdf=org.pwmt.zathura.desktop
+x-scheme-handler/discord=vesktop.desktop
+x-scheme-handler/claude=com.anthropic.Claude.desktop
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+
+[Added Associations]
