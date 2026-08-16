@@ -3,11 +3,18 @@
 
 *
 
+# --- Documentation ---
+!README.md
+!docs/
+!docs/**
+
 # --- Theme switcher: source of truth ---
 !theme/
 !theme/**
 # runtime state: rewritten on every switch, not config
 theme/state
+# generated from the active palette on every switch, same as theme/state
+theme/generated/
 
 # --- Window manager / desktop shell ---
 !hypr/

@@ -30,7 +30,6 @@
     "group/brightness",
     "group/audio",
     "group/connections",
-    "group/utils",
     "battery",
     "clock",
     "group/tray-group",

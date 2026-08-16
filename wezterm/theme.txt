@@ -1,1 +1,1 @@
-Catppuccin Mocha
+Gruvbox Material Dark

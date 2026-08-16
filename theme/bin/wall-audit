@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""wall-audit -- measure how dark a wallpaper actually is.
+
+The collection is curated to one rule: mean luminance <= 70, dark enough that a
+random pick from theme-set never lights up the room. Judging that by eye is
+unreliable -- a photo can read "dark" and still average 110 because of a bright
+sky. This measures it.
+
+  wall-audit                  audit the current theme's folder
+  wall-audit <slug>           audit one theme's folder
+  wall-audit <path>           audit a single image, or a directory
+  wall-audit --all            audit every theme folder
+  wall-audit --json           machine-readable, for scripting
+  wall-audit --threshold 85   judge against a different cutoff
+
+Metrics, all computed on a 120px thumbnail (within ~1% of full-resolution means
+at a fraction of the cost):
+
+  lum      mean Rec.709 luminance, 0-255 -- the number the rule is about
+  sat      mean HSV saturation, 0-1 -- high values read as "funky" when paired
+           with high luminance; harmless on a near-black image
+  bright%  share of pixels above lum 170 -- catches an otherwise-dark image with
+           a blown-out region, which a mean alone hides
+"""
+
+import glob
+import json
+import os
+import sys
+
+import gi
+
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, GLib  # noqa: E402
+
+HOME = os.path.expanduser("~")
+STATE_FILE = os.path.join(HOME, ".config/theme/state")
+WALLPAPER_DIR = os.path.join(HOME, "Pictures/Wallpapers")
+
+EXTENSIONS = ("png", "jpg", "jpeg", "webp")
+DEFAULT_THRESHOLD = 70.0
+SAMPLE_W = 120
+BRIGHT_CUTOFF = 170  # a pixel this light is "bright" for the bright% share
+
+
+def measure(path):
+    """(lum, sat, bright%) for an image, or None if it cannot be decoded."""
+    try:
+        pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, SAMPLE_W, -1, True)
+    except (GLib.Error, OSError):
+        return None
+    return measure_pixbuf(pixbuf)
+
+
+def measure_pixbuf(pixbuf):
+    """The metrics themselves, split out so callers holding a decoded pixbuf
+    (e.g. one streamed from the network via PixbufLoader) can reuse them."""
+    data = pixbuf.get_pixels()
+    channels = pixbuf.get_n_channels()
+    stride = pixbuf.get_rowstride()
+    width, height = pixbuf.get_width(), pixbuf.get_height()
+
+    total_lum = 0.0
+    total_sat = 0.0
+    bright = 0
+    count = 0
+
+    for y in range(height):
+        row = y * stride
+        for x in range(width):
+            i = row + x * channels
+            r, g, b = data[i], data[i + 1], data[i + 2]
+            lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            high, low = max(r, g, b), min(r, g, b)
+            total_lum += lum
+            total_sat += 0.0 if high == 0 else (high - low) / high
+            if lum > BRIGHT_CUTOFF:
+                bright += 1
+            count += 1
+
+    if not count:
+        return None
+    return (total_lum / count, total_sat / count, 100.0 * bright / count)
+
+
+def state_theme():
+    try:
+        with open(STATE_FILE) as fh:
+            for line in fh:
+                if line.startswith("THEME="):
+                    return line[len("THEME=") :].strip()
+    except OSError:
+        pass
+    return None
+
+
+def images_in(directory):
+    found = []
+    for ext in EXTENSIONS:
+        found += glob.glob(os.path.join(directory, "*." + ext))
+    return sorted(found)
+
+
+def resolve_targets(arg):
+    """Turn a CLI argument into a list of (group, [paths]) pairs."""
+    if arg == "--all":
+        groups = []
+        for entry in sorted(os.listdir(WALLPAPER_DIR)):
+            # Skip _archive/ and any other underscore-prefixed holding folder --
+            # those are deliberately out of the collection.
+            if entry.startswith("_"):
+                continue
+            path = os.path.join(WALLPAPER_DIR, entry)
+            if os.path.isdir(path):
+                groups.append((entry, images_in(path)))
+        return groups
+
+    if arg is None:
+        theme = state_theme()
+        if not theme:
+            print("wall-audit: no theme set -- pass a slug or path", file=sys.stderr)
+            sys.exit(1)
+        return [(theme, images_in(os.path.join(WALLPAPER_DIR, theme)))]
+
+    if os.path.isdir(arg):
+        return [(os.path.basename(arg.rstrip("/")), images_in(arg))]
+    if os.path.isfile(arg):
+        return [(os.path.dirname(arg) or ".", [arg])]
+
+    themed = os.path.join(WALLPAPER_DIR, arg)
+    if os.path.isdir(themed):
+        return [(arg, images_in(themed))]
+
+    print("wall-audit: no such theme, file, or directory: %s" % arg, file=sys.stderr)
+    sys.exit(1)
+
+
+def main():
+    args = sys.argv[1:]
+    threshold = DEFAULT_THRESHOLD
+    as_json = False
+    target = None
+
+    while args:
+        arg = args.pop(0)
+        if arg in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        if arg == "--json":
+            as_json = True
+        elif arg == "--threshold":
+            if not args:
+                print("wall-audit: --threshold needs a value", file=sys.stderr)
+                return 1
+            threshold = float(args.pop(0))
+        elif arg == "--all":
+            target = "--all"
+        else:
+            target = arg
+
+    groups = resolve_targets(target)
+
+    results = []
+    for group, paths in groups:
+        for path in paths:
+            metrics = measure(path)
+            results.append(
+                {
+                    "group": group,
+                    "path": path,
+                    "name": os.path.basename(path),
+                    "lum": None if metrics is None else round(metrics[0], 1),
+                    "sat": None if metrics is None else round(metrics[1], 2),
+                    "bright_pct": None if metrics is None else round(metrics[2], 1),
+                    "pass": bool(metrics and metrics[0] <= threshold),
+                }
+            )
+
+    if as_json:
+        json.dump({"threshold": threshold, "results": results}, sys.stdout, indent=2)
+        print()
+        return 0
+
+    failed = 0
+    for group, _ in groups:
+        rows = [r for r in results if r["group"] == group]
+        if not rows:
+            print("\n\033[1m%s\033[0m -- no images" % group)
+            continue
+        # Darkest first: the interesting end of the list is the bright tail, so
+        # it lands next to the summary line.
+        rows.sort(key=lambda r: (r["lum"] is None, r["lum"]))
+        print("\n\033[1m%s\033[0m" % group)
+        for r in rows:
+            if r["lum"] is None:
+                print("  \033[31m✗\033[0m %-38s unreadable" % r["name"][:38])
+                failed += 1
+                continue
+            mark = "\033[32m✓\033[0m" if r["pass"] else "\033[31m✗\033[0m"
+            if not r["pass"]:
+                failed += 1
+            print(
+                "  %s %-38s lum %5.1f   sat %.2f   bright%% %5.1f"
+                % (mark, r["name"][:38], r["lum"], r["sat"], r["bright_pct"])
+            )
+
+    total = len(results)
+    print()
+    if failed:
+        print(
+            "\033[33m%d of %d over the limit\033[0m (mean luminance > %.0f)"
+            % (failed, total, threshold)
+        )
+    else:
+        print("\033[32mall %d within the limit\033[0m (mean luminance <= %.0f)" % (total, threshold))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -17,6 +17,7 @@ local discord = "vesktop"
 local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
 local themePicker = "~/.config/theme/bin/theme-pick"
+local wallpaperPicker = "~/.config/theme/bin/wall-pick"
 -- Screenshot Commands
 local shot_full_clip = "grim - | wl-copy"
 local shot_area_clip = 'grim -g "$(slurp)" - | wl-copy'
@@ -56,8 +57,11 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(spotify))
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(nightlight))
+-- NOTE: not SUPER+N -- that is the special:magic toggle below.
+hl.bind(secondMod .. " + N", hl.dsp.exec_cmd(nightlight))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(themePicker))
+-- Same carousel one level down: the current theme's wallpapers, palette untouched.
+hl.bind(secondMod .. " + W", hl.dsp.exec_cmd(wallpaperPicker))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
 hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
@@ -67,7 +71,9 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(clip_hist))
 
 --Hyprlock
 
-hl.bind(secondMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+-- NOTE: not SUPER+SHIFT+L -- "L" and "l" are the same key, and SUPER+SHIFT+l
+-- is move-window-right in the h/j/k/l group below.
+hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("hyprlock"))
 -- hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 
 -- Move focus with mainMod + arrow keys
@@ -84,7 +90,9 @@ hl.bind(secondMod .. " + j", hl.dsp.window.move({ direction = "down" }))
 
 hl.bind(secondMod .. " + T", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(secondMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
-hl.bind(secondMod .. " + M", hl.dsp.window.fullscreen({ mode = "maximized" }))
+-- NOTE: keep this off SUPER+SHIFT+M -- that combo is already the
+-- "move window to special:music" bind below, and Hyprland fires *both*.
+hl.bind(mainMod .. " + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]

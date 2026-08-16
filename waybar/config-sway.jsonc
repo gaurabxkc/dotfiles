@@ -28,14 +28,13 @@
     "sway/mode",
     "sway/window"
   ],
-  // No custom/nightlight or custom/power here: both scripts call hyprctl /
-  // hyprlock, so they belong to the Hyprland bar only. utils.jsonc is still
-  // included for idle_inhibitor; defining the other two unused is harmless.
+  // No custom/power here: powermenu.sh calls hyprctl / hyprlock, so it belongs
+  // to the Hyprland bar only. utils.jsonc is still included so the shared
+  // include list stays identical between the two bars.
   "modules-right": [
     "group/brightness",
     "group/audio",
     "group/connections",
-    "idle_inhibitor",
     "battery",
     "clock",
     "group/tray-group"

@@ -74,14 +74,29 @@ PALETTE="$PALETTE_DIR/$THEME.sh"
 # other.
 WALLPAPER=""
 shopt -s nullglob
-CANDIDATES=("$WALLPAPER_DIR/$THEME"/*.png "$WALLPAPER_DIR/$THEME"/*.jpg "$WALLPAPER_DIR/$THEME"/*.jpeg "$WALLPAPER_DIR/$THEME"/*.webp)
+_all=("$WALLPAPER_DIR/$THEME"/*.png "$WALLPAPER_DIR/$THEME"/*.jpg "$WALLPAPER_DIR/$THEME"/*.jpeg "$WALLPAPER_DIR/$THEME"/*.webp)
 shopt -u nullglob
+# Skip theme-<slug>.* -- theme-pick's cover art, which is a symlink to one of the
+# wallpapers sitting beside it. Globbing it in counted that image twice and gave
+# it ~2x the odds of being picked. Same filter wall-set's theme_wallpapers() uses:
+# a symlink whose target is in this same directory is a cover, not a wallpaper.
+CANDIDATES=()
+for _f in "${_all[@]}"; do
+    [[ -L $_f && $(dirname "$(realpath "$_f")") == "$WALLPAPER_DIR/$THEME" ]] && continue
+    CANDIDATES+=("$_f")
+done
+unset _all _f
 (( ${#CANDIDATES[@]} )) && WALLPAPER="${CANDIDATES[RANDOM % ${#CANDIDATES[@]}]}"
 
 # Write to a temp file then move into place, so a failed generation never
 # leaves a half-written config behind.
 atomic_write() {
     local dest="$1" tmp
+    # Resolve symlinks first. Under a stow-managed dotfiles tree the target may
+    # be a symlink into the repo, and `mv` would replace the LINK with a regular
+    # file -- silently detaching that file from stow. readlink -f gives the real
+    # path (and is a no-op for an ordinary file).
+    dest=$(readlink -f "$dest" 2>/dev/null || printf '%s' "$dest")
     tmp=$(mktemp) || return 1
     cat > "$tmp" || { rm -f "$tmp"; return 1; }
     mv "$tmp" "$dest"
@@ -210,7 +225,7 @@ gen_hyprlock() {
     # rgba() here takes 0-255 components, so convert each hex pair to decimal.
     rgb() { printf '%d, %d, %d' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
 
-    sed -i \
+    sed -i --follow-symlinks \
         -e "s|^\$mono_bright = .*|\$mono_bright = rgba($(rgb "$FG0"), 0.95)|" \
         -e "s|^\$mono_text   = .*|\$mono_text   = rgba($(rgb "$FG1"), 0.85)|" \
         -e "s|^\$mono_dim    = .*|\$mono_dim    = rgba($(rgb "$FG2"), 0.70)|" \
@@ -220,7 +235,7 @@ gen_hyprlock() {
         "$dest" || { err "hyprlock: sed failed"; return; }
 
     if [[ -n $WALLPAPER ]]; then
-        sed -i "s|^\$wall = .*|\$wall = $WALLPAPER|" "$dest"
+        sed -i --follow-symlinks "s|^\$wall = .*|\$wall = $WALLPAPER|" "$dest"
         ok "hyprlock: colours + wallpaper"
     else
         ok "hyprlock: colours (wallpaper unchanged -- none for this theme)"
@@ -244,7 +259,7 @@ gen_rofi() {
         "$tpl" > "$dest" || { err "rofi: generate failed"; return; }
 
     if [[ -f $cfg ]]; then
-        sed -i "s|^@theme .*|@theme \"$dest\"|" "$cfg"
+        sed -i --follow-symlinks "s|^@theme .*|@theme \"$dest\"|" "$cfg"
         ok "rofi: $THEME.rasi"
     else
         warn "rofi: config.rasi missing, theme generated but not selected"
@@ -312,7 +327,7 @@ BTOPTHEME
         return
     fi
 
-    sed -i "s|^color_theme = .*|color_theme = \"$path\"|" "$cfg"
+    sed -i --follow-symlinks "s|^color_theme = .*|color_theme = \"$path\"|" "$cfg"
     ok "btop: $(basename "$path")"
 }
 
@@ -334,7 +349,7 @@ ghostty_windows() {
 gen_ghostty() {
     local cfg="$HOME/.config/ghostty/config"
     [[ -f $cfg ]] || { warn "ghostty: config missing, skipped"; return; }
-    sed -i "s|^theme = .*|theme = $GHOSTTY|" "$cfg" || { err "ghostty: sed failed"; return; }
+    sed -i --follow-symlinks "s|^theme = .*|theme = $GHOSTTY|" "$cfg" || { err "ghostty: sed failed"; return; }
 
     # Ghostty does NOT watch its config file -- the only way to apply a change
     # to a running window is its reload_config keybind (ctrl+shift+comma), and
@@ -423,7 +438,7 @@ rosewater = "#$FG1"
 $end
 TOML
 
-    mv "$tmp" "$cfg" || { err "starship: write failed"; return; }
+    mv "$tmp" "$(readlink -f "$cfg" 2>/dev/null || printf %s "$cfg")" || { err "starship: write failed"; return; }
     ok "starship: palette regenerated"
 }
 
@@ -438,12 +453,19 @@ gen_gtk() {
     fi
 
     [[ -f $HOME/.config/gtk-3.0/settings.ini ]] &&
-        sed -i "s|^gtk-theme-name=.*|gtk-theme-name=$GTK|" "$HOME/.config/gtk-3.0/settings.ini"
+        sed -i --follow-symlinks "s|^gtk-theme-name=.*|gtk-theme-name=$GTK|" "$HOME/.config/gtk-3.0/settings.ini"
     [[ -f $HOME/.config/gtk-4.0/settings.ini ]] &&
-        sed -i "s|^gtk-theme-name=.*|gtk-theme-name=$GTK|" "$HOME/.config/gtk-4.0/settings.ini"
+        sed -i --follow-symlinks "s|^gtk-theme-name=.*|gtk-theme-name=$GTK|" "$HOME/.config/gtk-4.0/settings.ini"
 
     command -v gsettings >/dev/null &&
         gsettings set org.gnome.desktop.interface gtk-theme "$GTK" 2>/dev/null
+
+    # GTK2 reads ~/.gtkrc-2.0, which nwg-look owns and theme-set used to ignore
+    # entirely -- so legacy GTK2 apps stayed on whatever theme was set last time
+    # nwg-look ran. Patch it too. (nwg-look will still clobber this if it is run
+    # again; its own header points customisations at ~/.gtkrc-2.0.mine.)
+    [[ -f $HOME/.gtkrc-2.0 ]] &&
+        sed -i --follow-symlinks "s|^gtk-theme-name=.*|gtk-theme-name=\"$GTK\"|" "$HOME/.gtkrc-2.0"
 
     # GTK4 resolves themes by file, not by name, so repoint the symlinks.
     # Themes ship different subsets of these (some have no assets/, some no
@@ -474,8 +496,72 @@ gen_xsettingsd() {
     local cfg="$HOME/.config/xsettingsd/xsettingsd.conf"
     [[ -f $cfg ]] || { warn "xsettingsd: config missing, skipped"; return; }
     [[ -d /usr/share/themes/$GTK ]] || { warn "xsettingsd: theme not installed, skipped"; return; }
-    sed -i "s|^Net/ThemeName .*|Net/ThemeName \"$GTK\"|" "$cfg" \
-        && ok "xsettingsd: $GTK" || err "xsettingsd: sed failed"
+    sed -i --follow-symlinks "s|^Net/ThemeName .*|Net/ThemeName \"$GTK\"|" "$cfg" \
+        || { err "xsettingsd: sed failed"; return; }
+
+    # Rewriting the file is not enough: xsettingsd only re-reads it on SIGHUP.
+    # Without this, X11/XWayland apps that take their theme via XSETTINGS keep
+    # the previous one until xsettingsd is restarted by hand -- which is why
+    # "GTK3 reloads live" was only ever half true (the gsettings call above
+    # covers native GTK3 apps, this covers the XSETTINGS ones).
+    if pgrep -x xsettingsd >/dev/null 2>&1; then
+        killall -HUP xsettingsd 2>/dev/null \
+            && ok "xsettingsd: $GTK (reloaded)" \
+            || warn "xsettingsd: $GTK (written, but SIGHUP failed)"
+    else
+        ok "xsettingsd: $GTK (not running)"
+    fi
+}
+
+# ======================================================================
+# Shell -- bat + fzf colours, which used to be hardcoded in .zshrc and so
+# stayed on whatever theme they were written against no matter what the rest
+# of the desktop did. Emitted as one sourceable file rather than sed'ing
+# .zshrc, so the shell config stays hand-owned and this stays fully generated.
+# .zshrc sources it; a missing file is not fatal there.
+# ======================================================================
+gen_shell() {
+    local dir="$HOME/.config/theme/generated"
+    mkdir -p "$dir" || { err "shell: cannot create $dir"; return; }
+
+    local bat_theme="${BAT-}"
+    if [[ -n $bat_theme ]] && command -v bat >/dev/null 2>&1; then
+        bat --list-themes 2>/dev/null | grep -qxF "$bat_theme" \
+            || warn "shell: bat theme '$bat_theme' not available, set anyway"
+    fi
+
+    atomic_write "$dir/shell.sh" <<EOF || { err "shell: write failed"; return; }
+# Generated by theme-set ($THEME) -- do not edit manually.
+# Sourced from ~/.zshrc. Any manual change here is lost on the next switch.
+
+export BAT_THEME="${bat_theme:-ansi}"
+
+export FZF_DEFAULT_OPTS="--color=fg:#$FG1,bg:-1,hl:#$ACCENT\
+,fg+:#$FG0,bg+:#$BG2,hl+:#$ACCENT\
+,info:#$BLUE,prompt:#$ACCENT2,pointer:#$ACCENT\
+,marker:#$GREEN,spinner:#$ACCENT2,header:#$CYAN\
+,border:#$BG3,gutter:-1"
+EOF
+    ok "shell: bat=${bat_theme:-ansi} + fzf colours"
+}
+
+# ======================================================================
+# Zathura -- the PDF reader. Colours were hardcoded Catppuccin.
+# ======================================================================
+gen_zathura() {
+    local cfg="$HOME/.config/zathura/zathurarc"
+    [[ -f $cfg ]] || { warn "zathura: zathurarc missing, skipped"; return; }
+
+    sed -i --follow-symlinks \
+        -e "s|^set default-bg .*|set default-bg \"#$BG0\"|" \
+        -e "s|^set default-fg .*|set default-fg \"#$FG0\"|" \
+        -e "s|^set statusbar-bg .*|set statusbar-bg \"#$BG1\"|" \
+        -e "s|^set statusbar-fg .*|set statusbar-fg \"#$FG0\"|" \
+        -e "s|^set inputbar-bg .*|set inputbar-bg \"#$BG1\"|" \
+        -e "s|^set inputbar-fg .*|set inputbar-fg \"#$FG0\"|" \
+        -e "s|^set recolor-lightcolor .*|set recolor-lightcolor \"#$BG0\"|" \
+        -e "s|^set recolor-darkcolor .*|set recolor-darkcolor \"#$FG0\"|" \
+        "$cfg" && ok "zathura: $NAME" || err "zathura: sed failed"
 }
 
 gen_kvantum() {
@@ -491,7 +577,7 @@ gen_kvantum() {
         return
     fi
 
-    sed -i "s|^theme=.*|theme=$name|" "$cfg" || { err "kvantum: sed failed"; return; }
+    sed -i --follow-symlinks "s|^theme=.*|theme=$name|" "$cfg" || { err "kvantum: sed failed"; return; }
     if (( fallback )); then
         warn "kvantum: no dedicated theme -- using generic '$name' (Qt apps won't match exactly)"
     else
@@ -554,13 +640,20 @@ gen_starship
 gen_gtk
 gen_xsettingsd
 gen_kvantum
+gen_shell
+gen_zathura
 gen_nvim
 set_wallpaper
 reload_all
 
+# Record the wallpaper too, so wall-pick can highlight the current one and
+# wall-set can report it without re-guessing which of the folder we landed on.
 mkdir -p "$THEME_DIR"
-printf 'THEME=%s\n' "$THEME" > "$STATE_FILE"
+{
+    printf 'THEME=%s\n' "$THEME"
+    [[ -n $WALLPAPER ]] && printf 'WALLPAPER=%s\n' "$WALLPAPER"
+} > "$STATE_FILE"
 
 printf '\n\033[1m%s\033[0m applied\n\n' "$NAME"
 printf '%b\n' "${RESULTS[@]}"
-printf '\nNext-launch only: rofi, btop, Qt apps, nvim, hyprlock\n'
+printf '\nNext-launch only: rofi, btop, Qt apps, nvim, hyprlock, zathura, new shells\n'

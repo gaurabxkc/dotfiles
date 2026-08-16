@@ -1,0 +1,337 @@
+# 15 — Gotchas and known issues
+
+Two lists: **things that surprise people but are working as designed**, and
+**things that were genuinely broken** — most of which are now fixed.
+
+---
+
+## Behaviour that looks like a bug but isn't
+
+### You log in already locked
+
+Boot skips the login prompt entirely (auto-login) and Hyprland then starts
+`hyprlock` immediately. The lock screen *is* your password prompt. Working as
+designed. → [01](01-boot-and-session.md#why-the-desktop-then-starts-locked)
+
+### There is no `display-manager.service`
+
+Nor a `ly.service`. The unit is the **template instance** `ly@tty2.service`.
+Looking for the conventional names finds nothing.
+→ [01](01-boot-and-session.md#the-display-manager-ly)
+
+### Windows scroll sideways instead of splitting
+
+The layout is `scrolling`, not `dwindle`. Advice about `togglesplit` and split
+directions doesn't apply. → [02](02-hyprland.md#layout)
+
+### Hyprland guides online don't paste in
+
+This config is **Lua**, not `.conf`. There's a translation table at
+[02](02-hyprland.md#conf-syntax-vs-lua).
+
+### The keyboard has stopped responding
+
+You're in the presentation submap. Press `Escape`. Only its four bindings work
+while it's active. → [03](03-keybindings.md#presentation-submap)
+
+### The magic workspace keys are asymmetric
+
+Toggle is `SUPER + N`, but *move to* is `SUPER + SHIFT + S`. `SUPER + SHIFT + N`
+went to night light. Music and scratchpad are consistent.
+
+### Lock is `SUPER + ALT + L`
+
+Not `SUPER + SHIFT + L` — "L" and "l" are the same physical key, and
+`SUPER + SHIFT + l` is already move-window-right.
+
+### Qt apps don't match on six of eight themes
+
+Only catppuccin and gruvbox-material have real Kvantum themes; the rest fall back
+to a generic dark one. Nothing can be installed to fix this — no Kvantum theme
+exists for them. Closing the gap means hand-authoring Kvantum SVG themes.
+
+### Urgent workspaces on nord are low-contrast
+
+2.46:1, because nord's red (`#bf616a`) is muted by design and the palette has no
+brighter alternative.
+
+---
+
+## Fixed
+
+Everything below was a real defect. Each entry says what was wrong and what
+changed, so the behaviour you remember maps to the behaviour you get.
+
+### Waybar's code and office buttons did nothing
+
+`custom/code` ran bare `nvim` — a terminal application with no terminal — and
+`custom/office` ran `onlyoffice-desktopeditors`, which isn't installed.
+
+Now `ghostty -e nvim`, and office opens `office.com` in Brave app mode, matching
+`mimeapps.list` (which already routed every Office file type to the web apps).
+→ `waybar/modules/distro.jsonc`
+
+### SwayNC's record button was a placeholder
+
+`config.json` still contained the literal upstream string
+`path/to/your/record.sh`.
+
+Replaced with `hypr/scripts/screenrecord.sh` — a proper start/stop toggle that
+writes to `~/Videos`, stops `wf-recorder` with **SIGINT** (SIGTERM leaves an
+unplayable file), and, if `wf-recorder` isn't installed, says so in a
+notification instead of failing silently.
+
+⚠ **`wf-recorder` is not installed yet.** `sudo pacman -S wf-recorder` to make
+the button work.
+
+### Two night lights that disagreed
+
+`hypr/scripts/nightlight.sh` (resident gammastep, `pgrep` state) and
+`sway/scripts/nightlight.sh` (pidfile, `gammastep -O`) were both live — the first
+on `SUPER + SHIFT + N`, the second on the SwayNC panel toggle. They shared no
+state, so the two disagreed about whether night light was on. The Sway one also
+recorded the wrong PID (`$!` after `setsid` is setsid's, not gammastep's), so its
+"off" branch could fail to kill anything.
+
+The Sway copy is deleted. Everything now calls the Hyprland one, which gained a
+`swaync` subcommand emitting the `true`/`false` the panel expects, plus
+`notify-send` feedback. `sway/config.d/00-vars.conf` points at it too.
+
+### xsettingsd was written but never reloaded
+
+`gen_xsettingsd` rewrote the config and stopped there. xsettingsd only re-reads
+on **SIGHUP**, so X11/XWayland apps kept the old theme until it was restarted by
+hand — which is why "GTK3 reloads live" was only ever half true.
+
+`gen_xsettingsd` now sends `killall -HUP xsettingsd` when it's running.
+
+### GTK2 apps never followed the theme
+
+`~/.gtkrc-2.0` is written by nwg-look, and `theme-set` ignored it — so legacy
+GTK2 apps stayed on whatever nwg-look last set. `gen_gtk` now patches it too.
+
+### nwg-look silently fought theme-set
+
+Its config had `export-settings-ini`, `export-gtkrc-20`, `export-index-theme`,
+`export-xsettingsd` and `export-gtk4-symlinks` all enabled — so running it
+rewrote exactly the files and symlinks `theme-set` owns, desyncing the desktop
+from `theme/state` with no warning.
+
+All five exports are now `false`. nwg-look still previews themes; `theme-set`
+owns the files.
+
+### The cover image was twice as likely to be picked
+
+Each theme folder holds a `theme-<slug>.*` cover for `theme-pick`, which is a
+symlink to one of the wallpapers beside it. `theme-set`'s random pick globbed it
+in, counting that image twice. `wall-set` already filtered it out, so the two
+disagreed.
+
+`theme-set` now uses the same filter: a symlink resolving inside its own folder
+is a cover, not a wallpaper.
+
+### bat, fzf and zathura ignored the theme
+
+`BAT_THEME` was pinned to Catppuccin Mocha in `.zshrc`, the `FZF_DEFAULT_OPTS`
+colours were a fixed navy palette, and `zathurarc` was hardcoded Catppuccin.
+
+Two new `theme-set` steps:
+
+- **`gen_shell`** writes `theme/generated/shell.sh` with `BAT_THEME` and
+  `FZF_DEFAULT_OPTS` derived from the palette. `.zshrc` sources it. Each palette
+  gained a `BAT=` field naming the closest available bat theme.
+- **`gen_zathura`** patches the eight colour lines in `zathurarc`.
+
+### fzf-tab got no colours at all
+
+`.zshrc:69` passed `$FZF_DEFAULT_OPTS` to fzf-tab, but the variable wasn't
+exported until line 95 — so at that point it was empty.
+
+The theme colours are now sourced in a new section 3.5, **before** the fzf-tab
+block.
+
+### compinit ran the slow path on every shell
+
+The daily-cache guard tested `${ZDOTDIR}/.zcompdump`. `ZDOTDIR` is unset, so it
+globbed `/.zcompdump`, which never exists — the test never matched and the full
+`compinit` ran every time. Now `${ZDOTDIR:-$HOME}`.
+
+### Neovim: two treesitter specs were merged
+
+`lang/treesitter.lua` said `enable = false`, but lazy.nvim's key is **`enabled`**
+— so it was never disabled. `lang/treesitter-new.lua` declared the same plugin
+against the current API while the old file used the legacy
+`nvim-treesitter.config` one. Lazy merged both and one `config` silently won.
+
+Consolidated into a single `lang/treesitter.lua` on the current API, with the
+folding and indent setup from `treesitter-autocmd.lua` (which nothing ever
+required, so it never ran) folded in as a `FileType` autocmd, plus the
+large-file highlight guard preserved. Both extra files deleted.
+
+`<leader>tp` for the node inspector collided with "previous tab" — it's now
+`<leader>tI`.
+
+### Neovim: todo-comments was configured twice
+
+`tools/todo-comments.lua` had a bare `setup()` that could clobber the detailed
+config in `editor/comments.lua`. Deleted; the elaborate one keeps `]t` / `[t`.
+
+### Neovim: the Python host pointed at Windows
+
+`vim.g.python3_host_prog = "C:/Users/gaura/anaconda3/python.exe"` broke the
+Python remote plugin host, and with it molten-nvim. Now `/usr/bin/python3`.
+
+### Neovim: molten couldn't render images
+
+`molten_image_provider = "wezterm"` with WezTerm not installed. Now
+`image.nvim`, which drives the Kitty graphics protocol that Ghostty speaks.
+
+### Neovim: every startup printed a spec error
+
+`lang/markdown-render.lua` was commented out in its entirety, so it returned
+`nil`. lazy.nvim requires every file under a `plugins/` folder to return a table,
+and printed `Invalid spec module: gaurab.plugins.lang.markdown-render` on every
+launch. It now returns `{}`, with the commented config preserved beneath it.
+
+### Neovim: snippets referenced missing files
+
+`snippets/package.json` pointed at `./js-ts.json` and `./lua.json`; only
+`c.json` exists. The dead entries are removed.
+
+### bash and zsh disagreed
+
+`.bashrc` set `EDITOR=nano` against zsh's `nvim`, prepended an MSYS2 Windows path
+to `PATH`, aliased `vimrc` to a Windows directory, and appended `~/.spicetify`
+twice. All corrected; `.zshrc` also had `.spicetify` three times, now once.
+
+### The documentation had drifted
+
+- `waybar/README.md` said `tokens/colors.css # ← edit colors here`, contradicting
+  its own Colors section. Now points at `theme/palettes/`, and the file tree
+  includes `config-sway.jsonc` and `workspace-sway.jsonc`.
+- `swaync/README.md` listed grimblast and wl-screenrec; corrected to
+  grim/slurp/wl-clipboard and wf-recorder, plus new sections on the token system
+  and the shared quick-toggle scripts.
+- `swaync/tokens/variables.css` still credited matugen and a wallpaper-derived
+  `source_color`. Corrected to `theme-set` and the palette.
+- `theme/README.md` gained `wall-set` / `wall-pick` / `wall-audit`, the cover-art
+  step in "Adding a theme", the `BAT` token, the xsettingsd correction, and
+  `KvDark` instead of `KvArcDark`.
+
+### Dead files removed
+
+`hypr/hyprland1.conf` (a stub whose own first line said so), `hypr/install.log`
+(a misfiled spicetify log), `hypr/hyprlock.conf.bak`,
+`hyprlock/scripts/infonlock.sh` (byte-identical to `battery.sh`),
+`playerlayout4.sh`, `listner.sh` (needed dunst),
+**`hyprlock_notify_widget.sh`** (rewrote `hyprlock.conf` in place),
+`~/.zshrc.pre-oh-my-zsh`, and the empty `kitty/` and `yay/` directories.
+
+`hypr/hyprlock.conf` no longer sources `hyprlock/colors.conf` — verified first
+that the live layout references nothing from it. The file stays because the
+unused `music.conf` entry point sources it.
+
+### Smaller things
+
+- `input.sensitivity` was `2`, outside the documented `-1.0 … 1.0` range and
+  silently clamped. Now `1`.
+- `hypr/modules/env.lua` duplicated ~15 variables from
+  `environment.d/wayland-toolkit.conf`, so editing one appeared to do nothing.
+  It now sets only the session-identity trio and `HYPRCURSOR_SIZE`.
+- `udiskie &` in `autostart.lua` — `hl.exec_cmd` is already async. The `&` is gone.
+- `docs/` and `README.md` were invisible to git (the whitelist `.gitignore`).
+  Now allowed, along with an ignore rule for the new `theme/generated/`.
+
+---
+
+## Still open
+
+### wf-recorder isn't installed
+
+The SwayNC record button reports this rather than failing silently, but the
+feature needs:
+
+```sh
+sudo pacman -S wf-recorder
+```
+
+### fzf-git.sh isn't cloned
+
+`.zshrc` sources `~/fzf-git.sh/fzf-git.sh` if it exists, and it doesn't — so the
+git fzf bindings (`Ctrl-G Ctrl-F` for files, `Ctrl-G Ctrl-B` for branches, and
+friends) are inactive:
+
+```sh
+git clone --depth 1 https://github.com/junegunn/fzf-git.sh.git ~/fzf-git.sh
+```
+
+### gnome-keyring never unlocks
+
+The keyring daemon's socket starts, but nothing hands it a password — because
+auto-login means none is typed at login. Apps storing credentials in the system
+keyring fall back to a weaker store or forget them on exit.
+
+**Symptom:** an app keeps asking you to log in again, or reports the Secret
+Service is unavailable.
+
+Fixing it means one of: restoring the login prompt in `/etc/ly/config.ini`,
+configuring PAM to unlock the keyring at login, or unlocking manually per
+session. All three are policy decisions rather than bugs, so none was made for
+you.
+
+### The nvim repo's origin looks wrong
+
+`~/.config/nvim` has `origin = https://github.com/gaurabxkc/.config.git` — the
+same URL as the parent `.config` repo, which has no remote at all. One of the two
+is pointing somewhere unintended, but which depends on what that GitHub repo
+actually holds. Check before pushing.
+
+### Nothing is backed up
+
+`~/.config` has 16 commits and **no remote**. A commit is your only undo, and a
+disk failure loses everything.
+
+### Uncommitted work
+
+`git status` shows substantial uncommitted changes, and these are untracked:
+
+| Path | If the repo were re-cloned |
+|---|---|
+| `hypr/modules/waybar-special-fullscreen.lua` | **Hyprland fails to start** — `hyprland.lua` requires it |
+| `hypr/scripts/screenrecord.sh` | SwayNC's record button breaks |
+| `theme/bin/wall-set`, `wall-pick`, `wall-audit` | `SUPER + SHIFT + W` silently does nothing |
+| `README.md`, `docs/` | this documentation |
+
+They're all visible to git now, but committing them bundles unrelated in-progress
+work, so that was left to you:
+
+```sh
+cd ~/.config
+git status          # review first
+git add -A && git commit -m "Fix known issues; add documentation"
+```
+
+### Inert-but-kept files
+
+Not bugs, and deliberately left in place because they're usable alternatives:
+
+- `hyprlock/layouts/layout1–20.conf` — ~20 alternate lock screen designs. Swap
+  one in by editing the `source` line in `hypr/hyprlock.conf`.
+- `hyprlock/scripts/` — `playerctlock.sh`, `hlock_mpris.sh`, `location.sh`,
+  `weather.sh` are defined as variables but unused by the active layout;
+  `cava.sh`, `music-progress.sh`, `stopwatch.sh` and `hyprlock.sh` are
+  experiments. All work; none is wired up.
+- `wezterm/` — fully configured, WezTerm not installed.
+- `sway/` — a deliberate testbed. → [13](13-sway-session.md)
+
+---
+
+## If you change any of this
+
+**Commit first.** There's no remote, so a commit is the only undo you have.
+
+**Update this chapter.** A gotchas list that lags reality is worse than none.
+
+---
+
+**Back to:** [00-start-here.md](00-start-here.md) · [14-recipes.md](14-recipes.md)

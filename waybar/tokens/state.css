@@ -5,12 +5,10 @@
 
 #custom-tray-arrow.inhibited-none,
 #custom-tray-arrow.dnd-none,
-#custom-nightlight.on,
 #battery.charging {
   color: @success;
 }
 
-#idle_inhibitor.activated,
 #cpu.warning,
 #disk.warning,
 #memory.warning,

@@ -64,8 +64,8 @@
         {
           "label": "󰛨",
           "type": "toggle",
-          "command": "~/.config/sway/scripts/nightlight.sh toggle",
-          "update-command": "~/.config/sway/scripts/nightlight.sh status"
+          "command": "~/.config/hypr/scripts/nightlight.sh toggle",
+          "update-command": "~/.config/hypr/scripts/nightlight.sh swaync"
         }
       ]
     },
@@ -91,7 +91,9 @@
         },
         {
           "label": "󰹑",
-          "command": "swaync-client -cp; sleep 0.3; path/to/your/record.sh"
+          "type": "toggle",
+          "command": "~/.config/hypr/scripts/screenrecord.sh toggle",
+          "update-command": "~/.config/hypr/scripts/screenrecord.sh status"
         },
         {
           "label": "",

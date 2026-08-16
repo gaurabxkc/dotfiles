@@ -8,9 +8,11 @@
     "on-click": "ghostty",
     "tooltip": false
   },
+  // nvim is a TUI: launching it bare gives a process with no terminal attached
+  // and nothing appears on screen. It has to be wrapped in the terminal.
   "custom/code": {
     "format": "󰨞",
-    "on-click": "nvim",
+    "on-click": "ghostty -e nvim",
     "tooltip": false
   },
   "custom/obsidian": {
@@ -18,9 +20,13 @@
     "on-click": "obsidian",
     "tooltip": false
   },
+  // Was onlyoffice-desktopeditors, which is not installed -- so this did
+  // nothing -- and which also disagreed with mimeapps.list, where every Office
+  // MIME type opens the web apps (word-online.desktop and friends). Both now
+  // route to the same place.
   "custom/office": {
     "format": "󰏆",
-    "on-click": "onlyoffice-desktopeditors",
+    "on-click": "~/.config/hypr/scripts/launch_brave.sh --app=https://www.office.com",
     "tooltip": false
   },
   "custom/files": {

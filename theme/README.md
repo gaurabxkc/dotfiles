@@ -9,6 +9,12 @@ theme-set --list           # list all 8, current one starred
 theme-set kanagawa         # switch
 theme-fetch-wallpapers     # one-time; --force to re-download
 theme-pick                 # GUI carousel; ← → to browse, ↵ to apply
+
+# wallpaper only -- palette untouched
+wall-pick                  # GUI carousel over the current theme's wallpapers
+wall-set --random          # or a path, or slug/name.png, or a bare filename
+wall-set --list
+wall-audit [--all|--json]  # mean luminance check; the collection rule is <= 70
 ```
 
 Themes: `catppuccin` `dracula` `everforest` `gruvbox-material` `kanagawa` `nord`
@@ -29,7 +35,14 @@ nothing is hand-maintained per theme.
                         image sits large in the middle, neighbours shrink away to
                         either side; applying execs theme-set with the slug
   bin/theme-fetch-wallpapers
-  state                 current theme (gitignored, runtime only)
+  bin/wall-set          change the wallpaper only, keep the palette
+  bin/wall-pick         the same carousel one level down: the wallpapers inside
+                        the ACTIVE theme's folder. Bound to SUPER + SHIFT + W
+  bin/wall-audit        measure mean luminance / saturation / bright% so the
+                        "dark enough" rule is checked rather than eyeballed
+  state                 current theme + wallpaper (gitignored, runtime only)
+  generated/shell.sh    BAT_THEME + FZF_DEFAULT_OPTS, sourced by ~/.zshrc
+                        (gitignored, regenerated every switch)
 ```
 
 `bin/` is symlinked into `~/.local/bin`, so the scripts live in the repo and are
@@ -60,21 +73,27 @@ RED ORANGE YELLOW GREEN CYAN BLUE MAGENTA
 BORDER_ACTIVE BORDER_INACTIVE
 ```
 
-Plus per-app theme names: `GHOSTTY` `WEZTERM` `GTK` `KVANTUM` `BTOP` `NVIM`.
+Plus per-app theme names: `GHOSTTY` `WEZTERM` `GTK` `KVANTUM` `BTOP` `NVIM` `BAT`.
 `BTOP="__generate__"` means generate the theme file from the palette instead of
-pointing at a bundled one. `KVANTUM="__fallback__:KvArcDark"` means no dedicated
+pointing at a bundled one. `KVANTUM="__fallback__:KvDark"` means no dedicated
 Kvantum theme exists, so use a generic one and warn.
 
 ## What it themes
 
 **Generated from the palette** (no packages needed): waybar, swaync (imports
-waybar's tokens), hyprland borders/shadow, hyprlock, rofi, btop, starship.
+waybar's tokens), hyprland borders/shadow, hyprlock, rofi, btop, starship,
+zathura, and fzf's colours.
 
-**Name-based** (needs the theme installed): GTK3/4, kvantum, xsettingsd, ghostty,
-wezterm, nvim.
+**Name-based** (needs the theme installed): GTK2/3/4, kvantum, xsettingsd,
+ghostty, wezterm, nvim, bat.
 
-**Live reload:** hyprland, waybar, swaync, GTK3, ghostty, wallpaper.
-**Next launch only:** rofi, btop, Qt apps, nvim, hyprlock.
+**Live reload:** hyprland, waybar, swaync, GTK3, xsettingsd, ghostty, wallpaper.
+**Next launch only:** rofi, btop, Qt apps, nvim, hyprlock, zathura, new shells.
+
+> xsettingsd only re-reads its config on SIGHUP, so `gen_xsettingsd` sends one.
+> Without it, X11/XWayland apps taking the theme via XSETTINGS kept the previous
+> one until xsettingsd was restarted by hand — which is why "GTK3 reloads live"
+> was only ever half true.
 
 ## Gotchas worth remembering
 
@@ -89,8 +108,10 @@ wezterm, nvim.
   Themes ship different subsets (some have no `assets/`, some no `gtk-dark.css`),
   so anything the incoming theme lacks must be *removed*, or a stale link blends
   the previous theme in.
-- **`~/.config/hyprlock/colors.conf` is dead code.** The active layout is
-  `layouts/layout-dashboard.conf`, which defines its palette inline.
+- **`~/.config/hyprlock/colors.conf` is dead code**, and `hypr/hyprlock.conf` no
+  longer sources it. The active layout is `layouts/layout-dashboard.conf`, which
+  defines its palette inline and referenced nothing from it. The file itself
+  stays because the unused `hyprlock/music.conf` entry point still sources it.
 - **Waybar's window is transparent**, so `surface_container` is the only backdrop
   behind module text. Contrast was measured with WCAG across all 8 themes; body
   text is 7.26:1–12.50:1. Don't map it to a lighter shade without re-checking.
@@ -139,5 +160,15 @@ wezterm, nvim.
 3. Add the slug to the `THEMES=(...)` array in `bin/theme-set`.
 4. Add 3-5 minimal wallpaper URLs for the slug to `SOURCES` in
    `bin/theme-fetch-wallpapers`.
-5. Check contrast before trusting it by eye — several mapping bugs were only
-   caught by measuring.
+5. **Make a cover image**, or `theme-pick` shows a flat accent swatch instead of
+   a picture. `theme-fetch-wallpapers` does *not* create these — the existing
+   ones are hand-made symlinks:
+
+   ```sh
+   cd ~/Pictures/Wallpapers/<slug> && ln -s <one-of-the-wallpapers>.png theme-<slug>.png
+   ```
+
+   `theme-set` and `wall-set` both skip any symlink pointing inside its own
+   folder, so a cover never enters the random wallpaper rotation.
+6. Check contrast before trusting it by eye — several mapping bugs were only
+   caught by measuring. `wall-audit <slug>` for the wallpapers.

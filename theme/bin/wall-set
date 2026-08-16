@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# wall-set -- set the desktop wallpaper (and hyprlock's) without touching colours.
+#
+# theme-set already picks a random wallpaper from the active theme's folder on
+# every theme switch; this is the manual counterpart -- change only the image,
+# keep the palette. The chosen path is recorded in ~/.config/theme/state so the
+# picker can highlight it and so hyprlock stays in sync with the desktop.
+#
+# Accepts a full path, or a shorthand resolved inside the wallpaper dir:
+#   wall-set ~/Pictures/Wallpapers/nord/maze.png
+#   wall-set nord/Minimal-Nord.png
+#   wall-set salty_mountains.png     # searched in the current theme's folder
+#   wall-set --random                # random one from the current theme
+#   wall-set --list                  # list the current theme's wallpapers
+
+set -uo pipefail
+
+THEME_DIR="$HOME/.config/theme"
+STATE_FILE="$THEME_DIR/state"
+WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
+HYPRLOCK_LAYOUT="$HOME/.config/hyprlock/layouts/layout-dashboard.conf"
+
+current_theme()    { [[ -f $STATE_FILE ]] && sed -n 's/^THEME=//p' "$STATE_FILE" | head -1; }
+current_wallpaper() { [[ -f $STATE_FILE ]] && sed -n 's/^WALLPAPER=//p' "$STATE_FILE" | head -1; }
+
+THEME=$(current_theme)
+
+usage() {
+    cat <<USAGE
+wall-set -- set the wallpaper for the current theme
+
+  wall-set <path>       set a specific image
+  wall-set <name>       image inside the current theme's folder
+  wall-set --random     random image from the current theme's folder
+  wall-set --list       list the current theme's wallpapers
+  wall-set              print the current wallpaper
+
+Current theme: ${THEME:-none}
+USAGE
+}
+
+# Every image in a theme's folder, sorted. Used by --list/--random and by
+# wall-pick, which shells out to nothing -- it globs the same way itself.
+#
+# theme-<slug>.* is a symlink to one of the wallpapers beside it (the cover art
+# theme-pick shows), so it is skipped -- otherwise that image would be listed
+# twice and get double the odds under --random.
+theme_wallpapers() {
+    local dir="$WALLPAPER_DIR/${1:?}"
+    shopt -s nullglob
+    local files=("$dir"/*.png "$dir"/*.jpg "$dir"/*.jpeg "$dir"/*.webp)
+    shopt -u nullglob
+    local f out=()
+    for f in "${files[@]}"; do
+        [[ -L $f && $(dirname "$(realpath "$f")") == "$dir" ]] && continue
+        out+=("$f")
+    done
+    (( ${#out[@]} )) && printf '%s\n' "${out[@]}" | sort
+}
+
+case "${1-}" in
+    "")
+        cur=$(current_wallpaper)
+        if [[ -n $cur ]]; then echo "$cur"; else
+            echo "wall-set: no wallpaper recorded yet" >&2; exit 1
+        fi
+        exit 0 ;;
+    -h|--help) usage; exit 0 ;;
+    --list)
+        [[ -n $THEME ]] || { echo "wall-set: no theme set" >&2; exit 1; }
+        cur=$(current_wallpaper)
+        while IFS= read -r f; do
+            [[ $f == "$cur" ]] && printf '  * %s\n' "$(basename "$f")" \
+                               || printf '    %s\n' "$(basename "$f")"
+        done < <(theme_wallpapers "$THEME")
+        exit 0 ;;
+    --random)
+        [[ -n $THEME ]] || { echo "wall-set: no theme set" >&2; exit 1; }
+        mapfile -t pool < <(theme_wallpapers "$THEME")
+        (( ${#pool[@]} )) || { echo "wall-set: no wallpapers in $WALLPAPER_DIR/$THEME/" >&2; exit 1; }
+        TARGET="${pool[RANDOM % ${#pool[@]}]}" ;;
+    *)
+        arg="$1"
+        if [[ -f $arg ]]; then
+            TARGET="$arg"
+        elif [[ -f "$WALLPAPER_DIR/$arg" ]]; then
+            TARGET="$WALLPAPER_DIR/$arg"
+        elif [[ -n $THEME && -f "$WALLPAPER_DIR/$THEME/$arg" ]]; then
+            TARGET="$WALLPAPER_DIR/$THEME/$arg"
+        else
+            echo "wall-set: no such wallpaper '$arg'" >&2
+            echo "run 'wall-set --list' to see the current theme's wallpapers" >&2
+            exit 1
+        fi ;;
+esac
+
+# Absolute path: hyprlock's config and the state file are both read from other
+# working directories, so a relative one would break them.
+TARGET=$(realpath -- "$TARGET") || exit 1
+
+if ! command -v awww >/dev/null; then
+    echo "wall-set: awww not found" >&2
+    exit 1
+fi
+awww img "$TARGET" >/dev/null 2>&1 \
+    || { echo "wall-set: awww failed to set image" >&2; exit 1; }
+
+# Keep the lock screen on the same image. Non-fatal: a missing layout just
+# means hyprlock keeps whatever it had.
+if [[ -f $HYPRLOCK_LAYOUT ]]; then
+    sed -i "s|^\$wall = .*|\$wall = $TARGET|" "$HYPRLOCK_LAYOUT" 2>/dev/null \
+        || echo "wall-set: warning -- could not update hyprlock layout" >&2
+fi
+
+# Rewrite state with both keys, preserving THEME. Full rewrite rather than a
+# patch, matching how theme-set treats every file it generates.
+mkdir -p "$THEME_DIR"
+{
+    [[ -n $THEME ]] && printf 'THEME=%s\n' "$THEME"
+    printf 'WALLPAPER=%s\n' "$TARGET"
+} > "$STATE_FILE"
+
+printf '\033[1m%s\033[0m set as wallpaper\n' "$(basename "$TARGET")"

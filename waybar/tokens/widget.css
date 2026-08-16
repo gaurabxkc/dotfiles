@@ -48,9 +48,8 @@
   padding: 0px 15px 0px 10px;
 }
 
-/* Single-icon capsules. #idle_inhibitor moved into the #utils capsule below,
-   and #power-profiles-daemon is gone -- the daemon was never installed, so the
-   module only ever produced a dbus error. */
+/* Single-icon capsules. #power-profiles-daemon is gone -- the daemon was never
+   installed, so the module only ever produced a dbus error. */
 #custom-power {
   margin: 4px 5px;
   padding: 6px 15px 6px 10px;
@@ -70,8 +69,7 @@
 #brightness,
 #connections,
 #system,
-#storage,
-#utils {
+#storage {
   margin: 4px 5px;
   padding: 6px 6px;
   background-color: @surface_container;
@@ -93,7 +91,6 @@
 #connections,
 #system,
 #storage,
-#utils,
 #distro-group {
   transition: background-color 150ms ease;
 }
@@ -103,7 +100,6 @@
 #connections:hover,
 #system:hover,
 #storage:hover,
-#utils:hover,
 #distro-group:hover,
 #custom-power:hover {
   background-color: @surface_container_high;
@@ -113,9 +109,7 @@
 #memory,
 #cpu,
 #temperature,
-#bluetooth,
-#idle_inhibitor,
-#custom-nightlight {
+#bluetooth {
   margin-right: 2px;
   padding: 0 8px;
 }

@@ -12,8 +12,14 @@
 # constant temperature regardless of the sun, and treat "is the process alive"
 # as the on/off state.
 #
-#   nightlight.sh           toggle (SUPER + N, and waybar's click action)
+# This is the ONLY nightlight implementation. sway/scripts/nightlight.sh used to
+# be a second, incompatible one (pidfile + `gammastep -O`) wired to the swaync
+# panel toggle, so the panel and SUPER+SHIFT+N disagreed about the current state.
+# Both now call this script; `swaync` below is the state format that panel wants.
+#
+#   nightlight.sh           toggle (SUPER + SHIFT + N, and waybar's click action)
 #   nightlight.sh status    print on|off
+#   nightlight.sh swaync    print true|false -- swaync buttons-grid update-command
 #   nightlight.sh waybar    same state as waybar JSON -- polled by the bar
 #   nightlight.sh on|off    force a state
 
@@ -30,6 +36,7 @@ start() {
     is_on && return 0
     gammastep -m wayland -l "$LOCATION" -t "$TEMP:$TEMP" -r >/dev/null 2>&1 &
     disown
+    notify-send -t 2000 "Night light" "On (${TEMP}K)" 2>/dev/null || true
 }
 
 stop() {
@@ -37,10 +44,13 @@ stop() {
     # The compositor restores the original ramp on disconnect, but ask
     # explicitly in case another client left an adjustment behind.
     gammastep -m wayland -x >/dev/null 2>&1 || true
+    notify-send -t 2000 "Night light" "Off" 2>/dev/null || true
 }
 
 case "${1-toggle}" in
     status) if is_on; then echo on; else echo off; fi ;;
+    # swaync's buttons-grid reads a bare true/false to set the .active class.
+    swaync) if is_on; then echo true; else echo false; fi ;;
     # "alt" selects the icon from format-icons, "class" drives the CSS colour.
     waybar) if is_on; then
                 printf '{"alt":"on","class":"on"}\n'

@@ -26,10 +26,12 @@ waybar/
 │   ├── storage.jsonc
 │   ├── system.jsonc                 # CPU, RAM, temperature
 │   ├── tray-notif.jsonc             # Tray + SwayNC
-│   ├── utils.jsonc                  # Idle inhibitor, nightlight, power
-│   └── workspace.jsonc
+│   ├── utils.jsonc                  # Power
+│   ├── workspace.jsonc
+│   └── workspace-sway.jsonc         # sway/workspaces, for the sway session
+├── config-sway.jsonc                # bar entry point for the sway session
 └── tokens/                          # CSS variables
-    ├── colors.css                   # ← edit colors here
+    ├── colors.css                   # ← GENERATED; edit theme/palettes/ instead
     ├── batt-clock.css
     ├── slider.css
     ├── state.css
@@ -56,12 +58,14 @@ waybar/
 | | Middle click | Previous track |
 | Brightness | Click | Open the slider drawer |
 | | Scroll | Adjust by 5% |
-| Idle Inhibitor | Click | Toggle screen blanking |
-| Nightlight | Click | Toggle 4500K warm tint (also `SUPER + N`) |
 | Power | Click | rofi menu: lock / log out / suspend / reboot / shut down |
 
 Power profiles are deliberately absent: `power-profiles-daemon` is not installed
 on this system, and the module only ever produced a dbus error.
+
+The idle inhibitor and nightlight toggles were removed from the bar. Nightlight
+still works via `SUPER + N`, which calls `~/.config/hypr/scripts/nightlight.sh`
+directly.
 
 Media uses a custom module over `playerctl`, not waybar's built-in `mpris`. A
 browser stays registered as an MPRIS player long after playback ends, reporting
@@ -69,6 +73,52 @@ browser stays registered as an MPRIS player long after playback ends, reporting
 it, and the capsule paints around nothing. `mpris` also sets no status CSS class
 here, so the styling cannot be scoped to `.playing` / `.paused` instead. A custom
 module hides on empty output and sets its own class.
+
+The capsule ends in a three-column equaliser that drifts while a track plays and
+flattens to `▁▁▁` when it is paused. Waybar's shortest `interval` is one second,
+far too coarse to animate, so `media.jsonc` sets **no interval** — waybar keeps
+the script running and repaints on every line it prints, and the script paces
+its own frames at ~5.5 fps.
+
+The bars are tuned for calm: no frame ever moves a column more than one block,
+and the three columns travel at different speeds so they don't collapse into one
+pulsing slab. `FRAME_SECS` at the top of the script is the pace knob; the `BAR*`
+arrays are the shape. `playerctl` is still only called about once a second;
+the frames in between are a single `printf` of a string assembled at poll time,
+which keeps the whole thing under 1% of a core. With no player running the loop
+stops animating altogether.
+
+---
+
+## Typography
+
+`style.css` sets a three-family stack on `*`, and every glyph in the bar has
+exactly one home:
+
+| Family | Serves | Count |
+| --- | --- | --- |
+| `Geist` | latin text, and `…` | — |
+| `Symbols Nerd Font` | every icon glyph | 86 |
+| `Iosevka Nerd Font Propo` | `▁▂▃▄▅▆▇`, the media equaliser | 7 |
+
+Geist has neither the icons nor the block elements, and Symbols Nerd Font has no
+block elements, so **dropping either fallback leaves visible tofu**. Order
+matters too: Iosevka is itself Nerd-patched and would serve the icons at
+monospace metrics if it came first.
+
+`font-size: 10pt` is declared rather than inherited. With no size anywhere in
+this config the bar silently took the GTK default (`gtk-3.0/settings.ini`), so
+changing the desktop font resized the bar. Modules still bump their numbers to
+11pt with `<span size='11pt'>` Pango markup.
+
+**Separate an icon from its value with `\u2002` (EN space), not a plain space.**
+A proportional face has a much narrower space than the monospace this bar was
+originally built against, and an ASCII space leaves the icon touching its
+number. Every `format` string in `modules/*.jsonc` uses the JSON escape, and
+`waybar-media.sh` uses `GAP` for the same reason. Word spaces inside a track
+title stay ordinary spaces. `letter-spacing` is *not* the fix — GTK3 does honour
+it, but it spaces every character, so the digits separate long before the icon
+gap closes.
 
 ---
 
@@ -100,13 +150,16 @@ the row harder to scan.
 | [pipewire](https://wiki.archlinux.org/title/PipeWire) / [pulseaudio](https://wiki.archlinux.org/title/PulseAudio) | Audio |
 | [playerctl](https://github.com/altdesktop/playerctl) | Media module transport controls |
 | [brightnessctl](https://github.com/Hummer12007/brightnessctl) | Backlight scroll steps |
-| [gammastep](https://gitlab.freedesktop.org/chinstrap/gammastep) | Nightlight tint |
+| [gammastep](https://gitlab.freedesktop.org/chinstrap/gammastep) | Nightlight tint (`SUPER + N` keybind) |
 | [rofi](https://github.com/davatorium/rofi) | Power menu |
 | [hyprlock](https://github.com/hyprwm/hyprlock) | Lock action in the power menu |
 
 ---
 
 ## Install
+
+This bar is now part of the `~/.config` repo and is installed with it; the
+upstream clone below is kept only as a credit to where it started.
 
 ```bash
 git clone https://github.com/haikal-hakim/athena.git

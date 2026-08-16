@@ -14,7 +14,7 @@ hl.config({
 
 		follow_mouse = 1,
 
-		sensitivity = 2, -- -1.0 - 1.0, 0 means no modification.
+		sensitivity = 1, -- -1.0 - 1.0, 0 means no modification.
 
 		touchpad = {
 			natural_scroll = true,
@@ -33,7 +33,7 @@ hl.gesture({
 hl.gesture({
 	fingers = 3,
 	direction = "up",
-	mods = "SUPER",
+	-- mods = "SUPER",
 	action = "special",
 	workspace_name = "music",
 	disable_inhibit = true,
@@ -42,7 +42,7 @@ hl.gesture({
 hl.gesture({
 	fingers = 3,
 	direction = "down",
-	mods = "SUPER",
+	-- mods = "SUPER",
 	action = "special",
 	workspace_name = "music",
 	disable_inhibit = true,
@@ -75,12 +75,24 @@ hl.device({
 	scroll_factor = 3,
 })
 
--- -- 1. Single Tap -> Next Slide (Right Arrow)
--- hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("wtype -k Right"), { locked = true })
+-- Bluetooth clicker: its next/prev buttons send XF86AudioNext/Prev, which are
+-- already playerctl binds in binds.lua. Hyprland fires *every* matching bind,
+-- so binding them globally made one press skip a track AND send an arrow key.
+-- Instead they live in a submap that is off until you enter it.
 --
--- 2. Double Tap -> Previous Slide (Left Arrow)
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("wtype -k Right"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("wtype -k Left"), { locked = true })
+--   SUPER+ALT+P  -> enter presentation mode (clicker drives slides)
+--   Escape       -> back to normal
+--
+-- While the submap is active only the binds below are live; everything else
+-- (workspace switching, volume, etc.) is inactive until you press Escape.
+hl.define_submap("presentation", function()
+	hl.bind("XF86AudioNext", hl.dsp.exec_cmd("wtype -k Right"), { locked = true })
+	hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("wtype -k Left"), { locked = true })
+	hl.bind("Escape", hl.dsp.submap("reset"))
+	hl.bind("SUPER + ALT + P", hl.dsp.submap("reset"))
+end)
+
+hl.bind("SUPER + ALT + P", hl.dsp.submap("presentation"))
 
 -- hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("ydotool key 106:1 106:0"), { locked = true })
 --

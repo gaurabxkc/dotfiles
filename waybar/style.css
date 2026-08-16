@@ -11,8 +11,24 @@
   min-height: 0px;
   border: none;
   border-radius: 0;
-  font-family: "Iosevka Nerd Font Propo";
-  /* font-family: "JetBrainsMono Nerd Font Propo"; */
+  /* Three tiers, and every glyph in the bar has exactly one home:
+       Geist              latin text, and … (U+2026, the media truncation mark)
+       Symbols Nerd Font  all 86 icon glyphs the modules use
+       Iosevka NFP        ▁▂▃▄▅▆▇, the media equaliser bars
+     Geist carries no icons and no block elements, and Symbols Nerd Font carries
+     no block elements, so dropping either of the last two leaves visible tofu.
+     Order matters: Iosevka is itself Nerd-patched and would serve the icons if
+     it came first, at monospace metrics beside proportional text. */
+  font-family: "Geist", "Symbols Nerd Font", "Iosevka Nerd Font Propo";
+
+  /* Declared rather than inherited. With no font-size anywhere in this config
+     the bar silently took the GTK default -- "Segoe UI Variable Static Text 10"
+     from gtk-3.0/settings.ini -- so changing the desktop font resized the bar.
+     10pt is what that default was, so proportions are unchanged; modules still
+     bump their numbers to 11pt with <span size='11pt'> Pango markup.
+     Geist Regular reads thin at this size on a dark ground, hence Medium. */
+  font-size: 10pt;
+  font-weight: 500;
 }
 
 window#waybar {

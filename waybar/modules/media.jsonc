@@ -10,11 +10,16 @@
   // CSS class here, so the capsule cannot be scoped to .playing / .paused
   // instead. A custom module hides on empty output and sets its own class --
   // see hypr/scripts/waybar-media.sh.
+  //
+  // No "interval" on purpose. That leaves waybar in continuous mode: it keeps
+  // the script running and repaints on every line it prints, which is what
+  // drives the equaliser animation -- waybar's own interval bottoms out at one
+  // second, far too coarse for it. The script paces itself instead, and still
+  // calls playerctl only about once a second.
   "custom/media": {
     "return-type": "json",
     "exec": "~/.config/hypr/scripts/waybar-media.sh",
     "exec-if": "which playerctl",
-    "interval": 2,
     "escape": true,
     "on-click": "playerctl play-pause",
     "on-click-right": "playerctl next",

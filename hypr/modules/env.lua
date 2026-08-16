@@ -1,31 +1,29 @@
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
+--
+-- Only what is specific to THIS session lives here.
+--
+-- Everything else -- the toolkit backends (GDK_BACKEND, QT_QPA_PLATFORM,
+-- SDL_VIDEODRIVER, CLUTTER_BACKEND), the Qt scaling/theme group, the
+-- browser/Electron hints, and the cursor theme -- is set once in
+-- ~/.config/environment.d/wayland-toolkit.conf, which systemd --user reads at
+-- login for BOTH the hyprland and sway sessions.
+--
+-- That file and this one used to set the same ~15 variables to the same values.
+-- Harmless at runtime, but it meant changing a variable in one place appeared
+-- to do nothing, because the other still set it. One home each now:
+--
+--   environment.d/  shared by every session   (edit -> log out and back in)
+--   env.lua         Hyprland-only             (edit -> hyprctl reload, then
+--                                              restart affected apps)
 
--- Cursors
-hl.env("XCURSOR_THEME", "Adwaita")
-hl.env("XCURSOR_SIZE", "16")
-hl.env("HYPRCURSOR_SIZE", "16")
-
--- XDG Specifications (Wayland Essentials)
+-- Session identity. Deliberately NOT in environment.d: hyprland and sway need
+-- different values, so each session supplies its own.
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 
--- Toolkit Backends (Force apps to use Wayland)
-hl.env("GDK_BACKEND", "wayland,x11,*")
-hl.env("QT_QPA_PLATFORM", "wayland;xcb")
-hl.env("SDL_VIDEODRIVER", "wayland")
-hl.env("CLUTTER_BACKEND", "wayland")
-
--- Qt Specific (fixes blurry Qt apps at fractional scale)
-hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
-hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
-hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
-hl.env("QT_QPA_PLATFORMTHEME_QT6", "qt6ct")
--- hl.env("QT_STYLE_OVERRIDE", "kvantum")
-hl.env("QT_SCALE_FACTOR_ROUNDING_POLICY", "PassThrough")
-
--- App Specific (Browsers & Electron)
-hl.env("MOZ_ENABLE_WAYLAND", "1")
-hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+-- Hyprland's own cursor implementation. XCURSOR_THEME/XCURSOR_SIZE, which this
+-- pairs with, come from environment.d.
+hl.env("HYPRCURSOR_SIZE", "16")

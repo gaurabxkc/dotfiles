@@ -65,15 +65,6 @@
       "backlight/slider"
     ]
   },
-  // Plain capsule rather than a drawer, matching group/system and
-  // group/storage: two toggles that are worth seeing at a glance.
-  "group/utils": {
-    "orientation": "horizontal",
-    "modules": [
-      "idle_inhibitor",
-      "custom/nightlight"
-    ]
-  },
   "group/tray-group": {
     "orientation": "horizontal",
     "drawer": {
