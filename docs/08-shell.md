@@ -316,11 +316,22 @@ If it's slow, the usual suspects are `compinit` and `eval "$(…)"` calls.
 > unset — so it globbed `/.zcompdump`, which never exists, and the slow full
 > `compinit` ran on every shell. It now uses `${ZDOTDIR:-$HOME}`.
 
-### One thing still missing
+### fzf-git bindings
 
-**`fzf-git.sh` is inactive.** `.zshrc` sources it only if the file exists, and
-`~/fzf-git.sh/fzf-git.sh` isn't there — so the git fzf bindings
-(`Ctrl-G Ctrl-F` for files, `Ctrl-G Ctrl-B` for branches) don't work:
+`Ctrl-G` prefixes twenty fuzzy git pickers, from `~/fzf-git.sh/fzf-git.sh`:
+
+| Keys | Picks |
+|---|---|
+| `Ctrl-G Ctrl-F` | files |
+| `Ctrl-G Ctrl-B` | branches |
+| `Ctrl-G Ctrl-T` | tags |
+| `Ctrl-G Ctrl-H` | commit hashes |
+| `Ctrl-G Ctrl-R` | remotes |
+| `Ctrl-G Ctrl-S` | stashes |
+
+⚠ **This lives outside the dotfiles repo**, at `~/fzf-git.sh`. `.zshrc` sources
+it only if present, so on a new machine the bindings silently don't exist until
+you clone it:
 
 ```sh
 git clone --depth 1 https://github.com/junegunn/fzf-git.sh.git ~/fzf-git.sh

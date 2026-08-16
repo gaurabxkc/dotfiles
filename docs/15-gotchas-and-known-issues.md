@@ -268,15 +268,8 @@ feature needs:
 sudo pacman -S wf-recorder
 ```
 
-### fzf-git.sh isn't cloned
-
-`.zshrc` sources `~/fzf-git.sh/fzf-git.sh` if it exists, and it doesn't — so the
-git fzf bindings (`Ctrl-G Ctrl-F` for files, `Ctrl-G Ctrl-B` for branches, and
-friends) are inactive:
-
-```sh
-git clone --depth 1 https://github.com/junegunn/fzf-git.sh.git ~/fzf-git.sh
-```
+⚠ Don't paste a trailing `# comment` onto that line — it reaches pacman as extra
+package names and the transaction aborts without installing anything.
 
 ### gnome-keyring never unlocks
 

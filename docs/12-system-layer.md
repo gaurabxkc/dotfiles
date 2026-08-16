@@ -369,6 +369,17 @@ stow -t ~ hypr hyprlock waybar swaync sway rofi theme ghostty wezterm \
 Stow refuses rather than overwrites if a real file is already in the way, so a
 half-configured machine fails loudly instead of losing your data.
 
+Three things live outside this repo and must be fetched separately:
+
+```sh
+git clone <nvim-remote> ~/.config/nvim
+git clone --depth 1 https://github.com/junegunn/fzf-git.sh.git ~/fzf-git.sh
+# ghostty shaders -> ghostty/.config/ghostty/shaders/
+```
+
+`~/.zshrc` sources `fzf-git.sh` only if present, so its absence is silent — you
+quietly lose the `Ctrl-G` git bindings.
+
 ---
 
 ## Maintenance
