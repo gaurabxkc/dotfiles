@@ -218,6 +218,19 @@ twice. All corrected; `.zshrc` also had `.spicetify` three times, now once.
   step in "Adding a theme", the `BAT` token, the xsettingsd correction, and
   `KvDark` instead of `KvArcDark`.
 
+### Everything was uncommitted, and some of it untracked
+
+The repo had ~82 uncommitted changes and no remote, and four files had never been
+committed at all — including `hypr/modules/waybar-special-fullscreen.lua`, which
+`hyprland.lua` requires, so a fresh clone would have **failed to start
+Hyprland**. `docs/` and `README.md` were invisible to git entirely, hidden by the
+whitelist `.gitignore`.
+
+All committed, and the repo has since moved to GNU Stow at `~/dotfiles`, which
+retires the whitelist: the repo now contains only files worth tracking, so an
+ordinary ignore list does the job and a new package needs no `.gitignore` edit.
+→ [12](12-system-layer.md#the-dotfiles-repo)
+
 ### Dead files removed
 
 `hypr/hyprland1.conf` (a stub whose own first line said so), `hypr/install.log`
@@ -240,7 +253,7 @@ unused `music.conf` entry point sources it.
   It now sets only the session-identity trio and `HYPRCURSOR_SIZE`.
 - `udiskie &` in `autostart.lua` — `hl.exec_cmd` is already async. The `&` is gone.
 - `docs/` and `README.md` were invisible to git (the whitelist `.gitignore`).
-  Now allowed, along with an ignore rule for the new `theme/generated/`.
+  The whole whitelist is gone now — see the stow migration below.
 
 ---
 
@@ -286,30 +299,20 @@ same URL as the parent `.config` repo, which has no remote at all. One of the tw
 is pointing somewhere unintended, but which depends on what that GitHub repo
 actually holds. Check before pushing.
 
-### Nothing is backed up
+### Nothing is backed up off this machine
 
-`~/.config` has 16 commits and **no remote**. A commit is your only undo, and a
+`~/dotfiles` has 19 commits and **no remote**. A commit is your only undo, and a
 disk failure loses everything.
 
-### Uncommitted work
-
-`git status` shows substantial uncommitted changes, and these are untracked:
-
-| Path | If the repo were re-cloned |
-|---|---|
-| `hypr/modules/waybar-special-fullscreen.lua` | **Hyprland fails to start** — `hyprland.lua` requires it |
-| `hypr/scripts/screenrecord.sh` | SwayNC's record button breaks |
-| `theme/bin/wall-set`, `wall-pick`, `wall-audit` | `SUPER + SHIFT + W` silently does nothing |
-| `README.md`, `docs/` | this documentation |
-
-They're all visible to git now, but committing them bundles unrelated in-progress
-work, so that was left to you:
-
 ```sh
-cd ~/.config
-git status          # review first
-git add -A && git commit -m "Fix known issues; add documentation"
+cd ~/dotfiles
+git remote add origin git@github.com:you/dotfiles.git
+git push -u origin main
 ```
+
+⚠ Check what you're publishing first. `rclone.conf` holds an OAuth token and
+`spotify-player/app.toml` holds a client ID — neither is in this repo, and both
+should stay out.
 
 ### Inert-but-kept files
 

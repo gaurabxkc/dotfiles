@@ -422,9 +422,9 @@ wall-set   -> /home/gaurab/.config/theme/bin/wall-set
 `binds.lua` calls them by absolute path. See
 [02-hyprland.md § The PATH trap](02-hyprland.md#the-path-trap).
 
-> `wall-set`, `wall-pick` and `wall-audit` are **not yet committed to git**. They
-> work fine, but they'd be lost if the repo were re-cloned. See
-> [15-gotchas](15-gotchas-and-known-issues.md#uncommitted-work).
+> `wall-set`, `wall-pick` and `wall-audit` went uncommitted for a while; they are
+> tracked now. See
+> [15-gotchas](15-gotchas-and-known-issues.md#everything-was-uncommitted-and-some-of-it-untracked).
 
 ---
 

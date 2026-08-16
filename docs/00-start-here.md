@@ -138,8 +138,19 @@ here. See [02-hyprland.md](02-hyprland.md#layout).
 
 ## 6. Where everything lives
 
+Configs are managed with **GNU Stow**: the real files live in `~/dotfiles`, and
+`~/.config` is full of symlinks pointing at them.
+
+```console
+$ ls -l ~/.config/hypr
+~/.config/hypr -> ../dotfiles/hypr/.config/hypr
 ```
-~/.config/                  ← a git repo; most of this documentation is about it
+
+Editing either path edits the same file, so you can ignore the indirection most
+of the time and just open `~/.config/hypr/…` as these docs describe.
+
+```
+~/.config/                  ← mostly symlinks into ~/dotfiles
 ├── hypr/                   Hyprland: the compositor itself
 ├── waybar/                 the bar at the top
 ├── swaync/                 notifications + the control panel
@@ -153,15 +164,21 @@ here. See [02-hyprland.md](02-hyprland.md#layout).
 ├── sway/                   an alternate desktop session (a testbed)
 └── nvim/                   Neovim — a SEPARATE git repo, tracked on its own
 
-~/.zshrc                    the shell
-~/.config/starship.toml     the shell prompt
-~/.local/bin/               symlinks pointing back into ~/.config/theme/bin/
+~/.zshrc                    the shell            ← symlink
+~/.config/starship.toml     the shell prompt     ← symlink
+~/.local/bin/               symlinks into theme/bin/
+
+~/dotfiles/                 ★ the actual git repo — one directory per package
 ```
 
-Note `~/.config` is itself a git repository, so every change is tracked and
-revertible. See [12-system-layer.md](12-system-layer.md#the-config-repo) for how
-its unusual `.gitignore` works — it matters, because a new folder you add there
-will be invisible to git until you explicitly allow it.
+Every change is tracked and revertible:
+
+```sh
+cd ~/dotfiles && git status && git diff
+```
+
+See [12-system-layer.md](12-system-layer.md#the-dotfiles-repo) for how stow works
+here and what to do when adding a new config.
 
 ---
 

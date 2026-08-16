@@ -8,6 +8,64 @@ to apply it.
 
 ---
 
+## Stow
+
+The repo is `~/dotfiles`; `~/.config/*` and the `~` dotfiles are symlinks into it.
+Editing either path edits the same file.
+
+### Add a new config to the repo
+
+```sh
+mkdir -p ~/dotfiles/foo/.config
+mv ~/.config/foo ~/dotfiles/foo/.config/foo    # MOVE, not copy
+cd ~/dotfiles && stow -t ~ foo
+```
+
+⚠ **Move, don't copy.** Stow folds a whole directory into a single symlink only
+if the target doesn't already exist. If `~/.config/foo` is still there you get
+per-file symlinks instead — and `theme-set` destroys those on the next switch,
+because it rewrites files with `sed -i` and `mv` rather than writing through them.
+
+For a single file in `~`, the package is just the file:
+
+```sh
+mkdir ~/dotfiles/tmux && mv ~/.tmux.conf ~/dotfiles/tmux/.tmux.conf
+cd ~/dotfiles && stow -t ~ tmux
+```
+
+### After adding or deleting files in a package
+
+```sh
+cd ~/dotfiles && stow -R -t ~ hypr     # re-link
+```
+
+Not needed for edits — only when files appear or disappear.
+
+### Detach a package
+
+```sh
+cd ~/dotfiles && stow -D -t ~ wezterm  # removes the symlinks; files stay in the repo
+```
+
+### Check what's linked
+
+```sh
+ls -l ~/.config | grep dotfiles
+```
+
+### Set up a new machine
+
+```sh
+git clone <your-remote> ~/dotfiles && cd ~/dotfiles
+stow -t ~ hypr hyprlock waybar swaync sway rofi theme ghostty wezterm \
+         btop fastfetch xsettingsd nwg-look gtk qt xdg starship zsh bash vim x11
+```
+
+Stow refuses rather than overwrites when a real file is in the way, so a
+half-configured machine fails loudly instead of eating your data.
+
+---
+
 ## Reload commands
 
 Keep this handy. Most changes need one of these, not a reboot.
@@ -574,13 +632,13 @@ this is the fix.
 ### Undo everything since the last commit
 
 ```sh
-cd ~/.config
+cd ~/dotfiles
 git diff                  # look first
 git checkout -- .         # revert all tracked files
 ```
 
 ⚠ There is no remote, so a commit is your only backup. See
-[12-system-layer.md](12-system-layer.md#current-repo-state).
+[12-system-layer.md](12-system-layer.md#backups).
 
 ---
 

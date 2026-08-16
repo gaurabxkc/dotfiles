@@ -231,83 +231,143 @@ this layer — see [05-notifications.md](05-notifications.md#quick-toggles-butto
 
 ---
 
-## The config repo
+## The dotfiles repo
 
-`~/.config` is itself a git repository — 16 commits, and **no remote configured**.
+`~/dotfiles` is a git repository managed with **GNU Stow**. Your configs live
+there as real files; everything under `~/.config` and `~` is a **symlink** into
+it.
+
+```console
+$ ls -l ~/.config/hypr
+~/.config/hypr -> ../dotfiles/hypr/.config/hypr
+```
 
 ```sh
-cd ~/.config
+cd ~/dotfiles
 git status
 git log --oneline
 git diff
 git checkout -- <file>     # undo changes to one file
 ```
 
-Since everything lives here, `git diff` after a session of tinkering tells you
-exactly what you changed, and `git checkout` undoes it.
+Edit either path — `~/.config/hypr/modules/binds.lua` and
+`~/dotfiles/hypr/.config/hypr/modules/binds.lua` are the same file.
 
-### The whitelist gitignore
+### How stow works
 
-This is unusual and **will surprise you**. `~/.config` holds roughly 4.6 GB of
-browser and Electron caches, so instead of ignoring bad things, the `.gitignore`
-ignores **everything** and then re-allows specific directories:
+A **package** is a directory whose inside mirrors your home directory:
 
-```gitignore
-# Whitelist approach: ~/.config holds 4.6G of browser/Electron caches, so ignore
-# everything by default and explicitly un-ignore the config dirs worth tracking.
-
-*
-
-!theme/
-!theme/**
-!hypr/
-!hypr/**
-!waybar/
-!waybar/**
-…
+```
+~/dotfiles/
+├── hypr/
+│   └── .config/hypr/…        ->  ~/.config/hypr
+├── zsh/
+│   └── .zshrc                ->  ~/.zshrc
+└── gtk/
+    ├── .config/gtk-3.0/…     ->  ~/.config/gtk-3.0
+    ├── .config/gtk-4.0/…     ->  ~/.config/gtk-4.0
+    └── .gtkrc-2.0            ->  ~/.gtkrc-2.0
 ```
 
-**Consequence: a new config directory you create is invisible to git** until you
-add a `!newdir/` + `!newdir/**` pair. `git status` won't even list it as
-untracked. If you add something you want tracked, edit `.gitignore` first.
+```sh
+cd ~/dotfiles
+stow -t ~ hypr           # link it into place
+stow -D -t ~ hypr        # unlink (files stay in the repo)
+stow -R -t ~ hypr        # re-link, after adding or removing files
+```
 
-Currently whitelisted: `docs` `theme` `hypr` `waybar` `swaync` `sway` `hyprlock`
-`ghostty` `wezterm` `rofi` `gtk-3.0` `gtk-4.0` `xsettingsd` `Kvantum`
-`qt5ct` `qt6ct` `btop` `fastfetch`, plus `README.md`.
+`-t ~` sets the target. Without it stow defaults to the *parent* of the stow
+directory, which happens to be `~` here — but pass it anyway so the command
+reads unambiguously.
 
-Deliberately excluded, each for a reason:
+### The packages
+
+| Package | Links |
+|---|---|
+| `hypr` `hyprlock` `waybar` `swaync` `sway` `rofi` | the desktop |
+| `theme` | the colour system |
+| `ghostty` `wezterm` | terminals |
+| `btop` `fastfetch` `nwg-look` `xsettingsd` | tools |
+| `gtk` | `gtk-3.0` + `gtk-4.0` + `~/.gtkrc-2.0` |
+| `qt` | `qt5ct` + `qt6ct` + `Kvantum` |
+| `xdg` | `mimeapps.list` + `environment.d/` |
+| `zsh` `bash` `vim` `x11` `starship` | shell and editor dotfiles |
+
+`gtk` and `qt` group several directories because they are one concern, not one
+app — you would never want GTK3 themed and GTK4 not.
+
+`README.md` and `docs/` sit at the repo root and are **not** packages. They
+document the repo; they don't belong anywhere in `~`.
+
+### Why directory-level links matter
+
+Notice `~/.config/hypr` is a symlink to a **directory**, not a directory full of
+per-file symlinks. That is stow's default ("tree folding") and it is
+load-bearing here.
+
+`theme-set` rewrites generated files with `sed -i` and `mktemp` + `mv`. Both
+*replace* a file rather than writing through it — which would turn a per-file
+symlink into a regular file and silently detach it from stow. With a folded
+directory the write lands on a real file inside the repo, so nothing breaks.
+
+Two files can't be folded, because they sit directly in a directory stow doesn't
+own: `~/.gtkrc-2.0` and `~/.config/starship.toml`. Both are written by
+`theme-set`, so its writes are symlink-aware — every `sed -i` passes
+`--follow-symlinks`, and the `mv`-based writes resolve the target with
+`readlink -f` first.
+
+⚠ **Don't stow with `--no-folding`.** It forces per-file symlinks and reintroduces
+exactly this problem.
+
+### Adding a new config
+
+```sh
+mkdir -p ~/dotfiles/foo/.config
+mv ~/.config/foo ~/dotfiles/foo/.config/foo    # move, don't copy —
+cd ~/dotfiles && stow -t ~ foo                 # stow won't fold onto an
+                                               # existing directory
+```
+
+Moving rather than copying matters: if `~/.config/foo` still exists, stow links
+each file individually instead of folding the directory.
+
+No `.gitignore` edit needed — that was a quirk of the old layout, where the repo
+*was* `~/.config` and had to ignore 4.6 GB of browser cache by ignoring
+everything and re-allowing each directory by name.
+
+### Not in this repo
 
 | Path | Why |
 |---|---|
-| `nvim/` | Its own git repo, versioned independently |
-| `ghostty/shaders` | Also a cloned repo — git would stage it as a submodule pointer with no `.gitmodules` |
-| `hyprlock/wallpapers/` | 38 MB of images |
-| `theme/state`, `theme/generated/` | Runtime state, rewritten on every switch |
-| `**/*.log`, `**/cache/`, `**/__pycache__/` | Build output and noise |
+| `~/.config/nvim` | Its own git repo. Left in place, unstowed, versioned independently |
+| `ghostty/.config/ghostty/shaders/` | Also its own repo. It lives inside the ghostty package because `ghostty/config` references that path and it must travel with the folded directory — but it is gitignored |
+| `theme/…/state`, `theme/…/generated/` | Runtime, rewritten on every theme switch |
 
-### Current repo state
+### Backups
 
-Worth knowing, since these are things a fresh clone would lose:
-
-- **No remote.** Nothing is backed up anywhere off this machine.
-- **About 30 files are modified and uncommitted.**
-- **Several files are untracked**, including
-  `hypr/modules/waybar-special-fullscreen.lua`, which `hyprland.lua` requires —
-  so a fresh clone would **fail to start Hyprland**. Full list in
-  [15-gotchas](15-gotchas-and-known-issues.md#uncommitted-work).
-
-If you want a backup:
+**There is still no remote.** A commit is your only undo.
 
 ```sh
-cd ~/.config
-git add -A && git commit -m "Snapshot"
+cd ~/dotfiles
 git remote add origin git@github.com:you/dotfiles.git
 git push -u origin main
 ```
 
-⚠ **Before pushing anywhere public**, check what's included. `rclone.conf`
-contains an OAuth token and `spotify-player/app.toml` contains a client ID —
-neither is currently whitelisted, and both should stay that way.
+⚠ **Before pushing anywhere public**, check what's included. `rclone.conf` holds
+an OAuth token and `spotify-player/app.toml` holds a client ID — neither is in
+this repo, and both should stay out.
+
+### Setting up a new machine
+
+```sh
+git clone git@github.com:you/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+stow -t ~ hypr hyprlock waybar swaync sway rofi theme ghostty wezterm \
+         btop fastfetch xsettingsd nwg-look gtk qt xdg starship zsh bash vim x11
+```
+
+Stow refuses rather than overwrites if a real file is already in the way, so a
+half-configured machine fails loudly instead of losing your data.
 
 ---
 

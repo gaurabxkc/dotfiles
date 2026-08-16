@@ -1,6 +1,7 @@
-# ~/.config
+# dotfiles
 
-The configuration for one Arch Linux laptop running Hyprland.
+The configuration for one Arch Linux laptop running Hyprland, managed with
+**GNU Stow** — the files live in `~/dotfiles`, symlinked into `~/.config` and `~`.
 
 ```
   Arch Linux · Hyprland 0.56.2 (Lua config) · Waybar · SwayNC · Rofi
@@ -52,8 +53,8 @@ Others are only *partly* generated — one line inside a file you otherwise own.
 | [15 — Gotchas](docs/15-gotchas-and-known-issues.md) | Known rough edges, honestly listed |
 
 Three directories also carry their own README for a deeper dive:
-[`theme/`](theme/README.md) · [`waybar/`](waybar/README.md) ·
-[`swaync/`](swaync/README.md). The theme one is worth reading in full; the other
+[`theme/`](theme/.config/theme/README.md) · [`waybar/`](waybar/.config/waybar/README.md) ·
+[`swaync/`](swaync/.config/swaync/README.md). The theme one is worth reading in full; the other
 two are upstream READMEs with local notes added, so prefer the chapters above
 where they disagree.
 
@@ -61,26 +62,31 @@ where they disagree.
 
 ## Layout
 
+Each top-level directory is a **stow package** — its inside mirrors your home
+directory, and `stow -t ~ <pkg>` symlinks it into place.
+
 ```
 hypr/          Hyprland — hyprland.lua + modules/, scripts/, hypridle, hyprlock
-waybar/        the bar — config.jsonc (placement) + modules/ (definitions) + tokens/ (style)
-swaync/        notifications — config.json + tokens/
 hyprlock/      lock screen — one live layout, ~20 inert alternates
+waybar/        the bar — config.jsonc (placement) + modules/ + tokens/
+swaync/        notifications — config.json + tokens/
+sway/          alternate session (testbed) — plus the SwayNC toggle scripts
 rofi/          launcher
 theme/       ★ the colour system: palettes/, bin/, templates/
-ghostty/       terminal (primary)
-wezterm/       terminal (configured, not installed)
-btop/          system monitor
-fastfetch/     system info
-gtk-3.0/  gtk-4.0/  xsettingsd/     GTK appearance
-qt5ct/  qt6ct/  Kvantum/            Qt appearance
-sway/          alternate session (testbed) — plus the SwayNC toggle scripts
-nvim/          Neovim — a SEPARATE git repo, not tracked here
-docs/          this documentation
+ghostty/       terminal (primary)  ·  wezterm/  terminal (not installed)
+btop/  fastfetch/  nwg-look/  xsettingsd/       tools
+gtk/           gtk-3.0 + gtk-4.0 + ~/.gtkrc-2.0
+qt/            qt5ct + qt6ct + Kvantum
+xdg/           mimeapps.list + environment.d/
+zsh/  bash/  vim/  x11/  starship/              shell and editor dotfiles
+
+docs/          this documentation — repo root, not a package
+README.md      you are here
 ```
 
-Not in this repo but part of the setup: `~/.zshrc`, `~/.bashrc`,
-`~/.config/starship.toml`, and `~/.local/bin/` (symlinks into `theme/bin/`).
+Not in this repo: `~/.config/nvim` (its own git repo, left unstowed) and
+`ghostty/…/shaders` (also its own repo — it travels inside the ghostty package
+because `ghostty/config` references that path, but it is gitignored).
 
 ---
 
@@ -113,22 +119,27 @@ Ctrl + Shift + ,                 Ghostty (in each window)
 ## Working on this repo
 
 ```sh
-cd ~/.config
+cd ~/dotfiles
 git status
 git diff
 git checkout -- <file>     # undo
+
+stow -t ~ <pkg>            # link a package into place
+stow -D -t ~ <pkg>         # unlink it (files stay in the repo)
+stow -R -t ~ <pkg>         # re-link, after adding or removing files
 ```
 
-⚠ **Two things to know before you start:**
+Editing `~/.config/hypr/…` and `~/dotfiles/hypr/.config/hypr/…` are the same
+thing — one is a symlink to the other.
+
+⚠ **Two things to know:**
 
 **There is no remote.** Nothing is backed up off this machine. A commit is your
-only undo — and several files, including one Hyprland requires at startup, are
-still uncommitted. See
-[docs/15](docs/15-gotchas-and-known-issues.md#uncommitted-work).
+only undo.
 
-**The `.gitignore` is a whitelist.** `~/.config` holds ~4.6 GB of browser cache,
-so it ignores `*` and then re-allows specific directories. A new config directory
-is **invisible to git** — not even listed as untracked — until you add a
-`!newdir/` + `!newdir/**` pair.
+**Move, don't copy, when adding a package.** Stow folds a whole directory into
+one symlink only if the target doesn't already exist. Leave `~/.config/foo` in
+place and you get per-file symlinks instead — which `theme-set` will destroy on
+the next theme switch.
 
-Details: [docs/12-system-layer.md § The config repo](docs/12-system-layer.md#the-config-repo)
+Details: [docs/12-system-layer.md § The dotfiles repo](docs/12-system-layer.md#the-dotfiles-repo)
