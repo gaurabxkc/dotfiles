@@ -1,12 +1,25 @@
+-- catgoose's fork, not norcalli's: the original was last touched in April 2021
+-- and its calls to the removed `vim.tbl_flatten` were the only thing still
+-- printing a deprecation warning on startup.
+--
+-- The fork takes ONE table instead of setup(filetypes, options). The option
+-- names below are the legacy ones and it still migrates them internally, so
+-- the highlighting behaviour is unchanged.
 return {
-	"norcalli/nvim-colorizer.lua",
-	version = "*",
+	"catgoose/nvim-colorizer.lua",
 	event = { "BufReadPre", "BufNewFile" },
-	config = function()
-		require("colorizer").setup({ "*", "!vim" }, {
-			mode = "background", RGB = true, RRGGBB = true,
-			names = false, RRGGBBAA = true,
-			rgb_fn = true, hsl_fn = true, css = true, css_fn = true,
-		})
-	end,
+	opts = {
+		filetypes = { "*", "!vim" },
+		user_default_options = {
+			mode = "background",
+			RGB = true,
+			RRGGBB = true,
+			RRGGBBAA = true,
+			names = false,
+			rgb_fn = true,
+			hsl_fn = true,
+			css = true,
+			css_fn = true,
+		},
+	},
 }

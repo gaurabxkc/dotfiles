@@ -2,16 +2,20 @@
 -- LSP Setup
 -- How it works:
 --   Mason           = downloads LSP servers to your machine
---   mason-lspconfig = bridge between Mason and nvim-lspconfig
---   nvim-lspconfig  = configures and STARTS each server
---   handlers        = the missing piece that was causing LSP to be unreliable
+--   mason-lspconfig = installs what's missing, then vim.lsp.enable()s each one
+--   nvim-lspconfig  = ships the per-server defaults (cmd, root_markers, ...)
+--   vim.lsp.config  = where OUR overrides go, merged on top of those defaults
+--
+-- mason-lspconfig v2 dropped `handlers` and `automatic_installation`. They are
+-- not errors, just ignored — which is why every `settings` table below used to
+-- do nothing and basedpyright ran with diagnosticMode="openFilesOnly".
 -- =============================================================================
 return {
 	-- Mason: the LSP/tool installer
 	{
-		"williamboman/mason.nvim",
+		"mason-org/mason.nvim",
 		build = ":MasonUpdate",
-		opts  = {
+		opts = {
 			ui = { icons = { package_installed = "✓", package_pending = "➜", package_uninstalled = "✗" } },
 		},
 	},
@@ -19,7 +23,7 @@ return {
 	-- Auto-install formatters and linters
 	{
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
-		dependencies = { "williamboman/mason.nvim" },
+		dependencies = { "mason-org/mason.nvim" },
 		opts = { ensure_installed = { "prettier", "stylua", "eslint_d", "ruff" } },
 	},
 
@@ -27,62 +31,73 @@ return {
 	{
 		"neovim/nvim-lspconfig",
 		dependencies = {
-			"williamboman/mason.nvim",
-			"williamboman/mason-lspconfig.nvim",
+			"mason-org/mason.nvim",
+			"mason-org/mason-lspconfig.nvim",
 			"saghen/blink.cmp",
 		},
 		config = function()
-			local capabilities = require("blink.cmp").get_lsp_capabilities()
+			-- Applies to every server, including ones we never name below.
+			vim.lsp.config("*", {
+				capabilities = require("blink.cmp").get_lsp_capabilities(nil, true),
+			})
 
 			local servers = {
 				basedpyright = {
 					settings = {
 						basedpyright = {
 							analysis = {
-								typeCheckingMode      = "standard",
+								typeCheckingMode = "standard",
 								autoImportCompletions = true,
-								diagnosticMode        = "workspace",
+								diagnosticMode = "workspace",
 							},
 						},
 					},
 				},
-			lua_ls = {
-				settings = {
-					Lua = {
-						runtime     = { version = "LuaJIT" },
-						diagnostics = { globals = { "vim" } },
-						workspace   = { library = vim.api.nvim_get_runtime_file("", true), checkThirdParty = false },
-						telemetry   = { enable = false },
+				lua_ls = {
+					settings = {
+						Lua = {
+							runtime = { version = "LuaJIT" },
+							diagnostics = { globals = { "vim" } },
+							-- No `workspace.library` here on purpose: lazydev.nvim
+							-- adds only the modules you actually require, as you
+							-- require them. Handing lua_ls the whole runtime up
+							-- front is exactly what lazydev exists to avoid.
+							workspace = { checkThirdParty = false },
+							telemetry = { enable = false },
+						},
 					},
 				},
-			},
-			ts_ls = {
-				settings = {
-					typescript = { inlayHints = {
-						includeInlayParameterNameHints        = "all",
-						includeInlayFunctionParameterTypeHints = true,
-						includeInlayVariableTypeHints          = true,
-					}},
+				ts_ls = {
+					settings = {
+						typescript = {
+							inlayHints = {
+								includeInlayParameterNameHints = "all",
+								includeInlayFunctionParameterTypeHints = true,
+								includeInlayVariableTypeHints = true,
+							},
+						},
+					},
 				},
-			},
-			html       = {},
-			cssls      = {},
-			tailwindcss = {},
-			emmet_ls   = {},
-			eslint     = {},
-			ruff       = {},
-		}
+				html = {},
+				cssls = {},
+				tailwindcss = {},
+				emmet_ls = {},
+				eslint = {},
+				ruff = {},
+			}
 
+			for name, config in pairs(servers) do
+				vim.lsp.config(name, config)
+			end
+
+			-- automatic_enable (on by default) calls vim.lsp.enable() for every
+			-- server Mason has installed, picking up the configs registered above.
 			require("mason-lspconfig").setup({
-				ensure_installed       = vim.tbl_keys(servers),
-				automatic_installation = true,
-				handlers = {
-					function(server_name)
-						local config = servers[server_name] or {}
-						config.capabilities = capabilities
-						require("lspconfig")[server_name].setup(config)
-					end,
-				},
+				ensure_installed = vim.tbl_keys(servers),
+				-- stylua is installed as a formatter for conform, but lspconfig
+				-- also ships a `stylua --lsp` config — so automatic_enable was
+				-- starting it as a second client on every Lua buffer.
+				automatic_enable = { exclude = { "stylua" } },
 			})
 		end,
 	},

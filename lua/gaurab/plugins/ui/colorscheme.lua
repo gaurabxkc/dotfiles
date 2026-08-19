@@ -2,21 +2,30 @@ return {
 	-- Tokyo Night
 	{
 		"folke/tokyonight.nvim",
-		lazy = false, priority = 1000,
+		lazy = false,
+		priority = 1000,
 		config = function()
 			require("tokyonight").setup({
 				style = "night",
-				styles = { comments = { italic = true }, keywords = { italic = true } },
+				transparent = true,
+				styles = {
+					comments = { italic = true },
+					keywords = { italic = true },
+					sidebars = "transparent",
+					floats = "transparent",
+				},
 			})
+			-- Removed vim.cmd colorscheme here so your ThemePersistence module below actually works!
 		end,
 	},
 	-- Vesper
 	{
 		"datsfilipe/vesper.nvim",
 		lazy = false,
+		priority = 1000,
 		config = function()
 			require("vesper").setup({
-				transparent = false,
+				transparent = true, -- Changed to true
 				italics = { comments = true, keywords = true, functions = true },
 			})
 			vim.api.nvim_create_autocmd("ColorScheme", {
@@ -30,37 +39,128 @@ return {
 		end,
 	},
 	-- Catppuccin
-	{ "catppuccin/nvim", name = "catppuccin", lazy = false,
-		config = function() require("catppuccin").setup({ flavour = "mocha" }) end },
-	-- Gruvbox Material
-	{ "sainnhe/gruvbox-material", lazy = false,
+	{
+		"catppuccin/nvim",
+		name = "catppuccin",
+		lazy = false,
+		priority = 1000,
 		config = function()
-			vim.g.gruvbox_material_background    = "hard"
+			require("catppuccin").setup({
+				flavour = "mocha",
+				transparent_background = true, -- Added transparency flag
+			})
+		end,
+	},
+	-- Gruvbox Material
+	{
+		"sainnhe/gruvbox-material",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			-- "medium" to match the gruvbox-material palette used by theme-set
+			vim.g.gruvbox_material_background = "medium"
 			vim.g.gruvbox_material_enable_italic = 1
-		end },
-	-- Rose Pine (lazy — available to switch to but does not auto-apply)
-	{ "rose-pine/neovim", name = "rose-pine", lazy = true },
+			vim.g.gruvbox_material_transparent_background = 1 -- Correct way to set Gruvbox transparency
+		end,
+	},
+	-- Rose Pine
+	{
+		"rose-pine/neovim",
+		name = "rose-pine",
+		lazy = false, -- must be loaded eagerly for ThemePersistence to restore it
+		priority = 1000,
+		config = function()
+			require("rose-pine").setup({
+				styles = {
+					transparency = true, -- Added Rose Pine transparency flag
+				},
+			})
+		end,
+	},
+	-- Everforest
+	{
+		"sainnhe/everforest",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			-- "hard" to match the everforest palette used by theme-set
+			vim.g.everforest_background = "hard"
+			vim.g.everforest_enable_italic = 1
+			vim.g.everforest_transparent_background = 1
+		end,
+	},
+	-- Nord
+	{
+		"gbprod/nord.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("nord").setup({
+				transparent = true,
+				styles = {
+					comments = { italic = true },
+					keywords = { italic = true },
+				},
+			})
+		end,
+	},
+	-- Kanagawa
+	{
+		"rebelot/kanagawa.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("kanagawa").setup({
+				theme = "wave",
+				transparent = true,
+				commentStyle = { italic = true },
+				keywordStyle = { italic = true },
+			})
+		end,
+	},
+	-- Dracula
+	{
+		"Mofiqul/dracula.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("dracula").setup({
+				transparent_bg = true,
+				italic_comment = true,
+			})
+		end,
+	},
 
-	-- Theme persistence: remembers your last theme across restarts
+	-- Theme persistence: remembers your last theme across restarts.
+	--
+	-- priority 900 is deliberate and must stay BELOW every theme above (1000):
+	-- this block runs `:colorscheme`, and a theme whose setup() has not run yet
+	-- gets applied with its defaults. That is what silently dropped
+	-- catppuccin's transparent_background — it serves precompiled highlights,
+	-- so applying it before setup() meant a solid #1E1E2E background.
 	{
 		"Custom/ThemePersistence",
-		dir      = vim.fn.stdpath("config"),
-		lazy     = false,
+		dir = vim.fn.stdpath("config"),
+		lazy = false,
 		priority = 900,
-		config   = function()
+		config = function()
 			local theme_file = vim.fn.stdpath("data") .. "/last_theme.txt"
 			vim.api.nvim_create_autocmd("ColorScheme", {
 				callback = function()
 					local t = vim.g.colors_name
 					if t then
 						local f = io.open(theme_file, "w")
-						if f then f:write(t); f:close() end
+						if f then
+							f:write(t)
+							f:close()
+						end
 					end
 				end,
 			})
 			local f = io.open(theme_file, "r")
 			if f then
-				local t = f:read("*all"):gsub("%s+", ""); f:close()
+				local t = f:read("*all"):gsub("%s+", "")
+				f:close()
 				if not pcall(vim.cmd.colorscheme, t) then
 					vim.cmd.colorscheme("tokyonight")
 				end

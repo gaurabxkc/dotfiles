@@ -21,12 +21,14 @@ return {
 			mode = { "n", "x", "o" },
 			desc = "Flash treesitter",
 		},
+		-- Operator-pending only. It used to include "x" (visual), which shadowed
+		-- visual-line replace — the same reason "r" was dropped from this list.
 		{
 			"R",
 			function()
 				require("flash").treesitter_search()
 			end,
-			mode = { "o", "x" },
+			mode = { "o" },
 			desc = "Flash treesitter search",
 		},
 		{
