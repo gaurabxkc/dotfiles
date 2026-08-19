@@ -33,6 +33,15 @@ local parsers = {
 	"vim",
 	"vimdoc",
 	"query",
+	-- gitcommit and diff matter most here: gitsigns is in daily use, and
+	-- without them :Git messages and hunk previews are unhighlighted.
+	"gitcommit",
+	"diff",
+	"gitignore",
+	"dockerfile",
+	"sql",
+	"regex",
+	"xml",
 }
 
 -- Parsers are named after the parser, not the filetype, and a few differ.

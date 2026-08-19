@@ -52,6 +52,27 @@ return {
 			options = { theme = "auto" },
 			sections = {
 				lualine_x = {
+					-- Macro recording. Without this the only cue that you are
+					-- recording is the message line, which anything can clobber.
+					{
+						function()
+							local reg = vim.fn.reg_recording()
+							return reg ~= "" and ("recording @" .. reg) or ""
+						end,
+						color = { fg = colors.red, gui = "bold" },
+					},
+					-- Which servers are actually attached to this buffer. Answers
+					-- "is the LSP even running here?" without :LspInfo.
+					{
+						function()
+							local names = {}
+							for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+								names[#names + 1] = client.name
+							end
+							return #names > 0 and (" " .. table.concat(names, ",")) or ""
+						end,
+						color = { fg = colors.green },
+					},
 					{ lazy_status.updates, cond = lazy_status.has_updates, color = { fg = colors.orange } },
 					{ "encoding" },
 					{ "fileformat" },

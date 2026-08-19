@@ -31,16 +31,6 @@ opt.scrolloff = 8
 -- Python remote plugin host entirely (and with it molten-nvim).
 vim.g.python3_host_prog = "/usr/bin/python3"
 
--- conceallevel used to be global, which hid syntax in every filetype that has
--- conceal rules — quotes in JSON, anchors in YAML — not just markdown, which
--- is the only place it was wanted.
-vim.api.nvim_create_autocmd("FileType", {
-	group = vim.api.nvim_create_augroup("gaurab_conceal", { clear = true }),
-	pattern = { "markdown", "quarto" },
-	callback = function()
-		vim.opt_local.conceallevel = 2
-	end,
-})
 --
 -- vim.api.nvim_create_autocmd("FileType", {
 --   pattern = { "markdown", "quarto" },

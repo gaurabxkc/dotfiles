@@ -15,6 +15,23 @@ k.set("n", "<leader>tx", "<cmd>tabclose<CR>", { desc = "Close tab" })
 k.set("n", "<leader>tn", "<cmd>tabn<CR>", { desc = "Next tab" })
 k.set("n", "<leader>tp", "<cmd>tabp<CR>", { desc = "Prev tab" })
 k.set("n", "<leader>tf", "<cmd>tabnew %<CR>", { desc = "Buffer in new tab" })
+-- Buffers. There were five tab mappings and none for buffers, even though
+-- buffers are what you actually accumulate. [b/]b follow the same unimpaired
+-- convention as [d/]d, [h/]h, [t/]t already in this config.
+k.set("n", "]b", "<cmd>bnext<CR>", { desc = "Next buffer" })
+k.set("n", "[b", "<cmd>bprevious<CR>", { desc = "Prev buffer" })
+k.set("n", "<leader>bb", "<cmd>e #<CR>", { desc = "Alternate buffer" })
+k.set("n", "<leader>bd", "<cmd>bdelete<CR>", { desc = "Delete buffer" })
+k.set("n", "<leader>bD", "<cmd>bdelete!<CR>", { desc = "Delete buffer (force)" })
+k.set("n", "<leader>bo", function()
+	local cur = vim.api.nvim_get_current_buf()
+	for _, b in ipairs(vim.api.nvim_list_bufs()) do
+		if b ~= cur and vim.bo[b].buflisted and not vim.bo[b].modified then
+			vim.api.nvim_buf_delete(b, {})
+		end
+	end
+end, { desc = "Delete other buffers" })
+
 k.set("n", "<C-d>", "<C-d>zz", { desc = "Scroll down centered" })
 k.set("n", "<C-u>", "<C-u>zz", { desc = "Scroll up centered" })
 k.set("n", "<leader>xx", ":set wrap!<CR>", { desc = "Toggle word wrap" })
