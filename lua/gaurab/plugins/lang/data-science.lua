@@ -12,9 +12,15 @@
 --   image.nvim    shells out to ImageMagick (`magick`); not on PATH either.
 --
 -- To make the whole stack live:
---   sudo pacman -S python-pynvim imagemagick
---   pipx install jupytext          (or: pacman -S jupytext)
+--   sudo pacman -S python-pynvim imagemagick   # both in [extra]
+--   yay -S python-jupytext                     # AUR only, not in [extra]
 --   then, inside nvim:  :UpdateRemotePlugins   and restart
+--
+-- Do NOT reach for `pip install --user` here: this system's Python is
+-- PEP 668 externally-managed, so pip refuses to touch site-packages.
+-- pynvim in particular must land where /usr/bin/python3 can see it
+-- (that is what vim.g.python3_host_prog points at), which the pacman
+-- package does and a venv would not.
 --
 -- Check progress any time with `:checkhealth provider` and `:checkhealth image`.
 -- otter.nvim is pure Lua and works today regardless.
