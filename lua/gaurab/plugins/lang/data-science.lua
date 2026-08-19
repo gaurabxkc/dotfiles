@@ -1,20 +1,25 @@
 -- =============================================================================
 -- Notebook / REPL stack.
 --
--- THREE OF THESE FOUR PLUGINS CANNOT WORK UNTIL SYSTEM PACKAGES ARE INSTALLED.
--- They were loading eagerly at every startup and failing silently:
+-- Working as of 2026-08-19, verified end to end: a python3 kernel starts,
+-- cells evaluate, and .ipynb files open as markdown. What it took, in case any
+-- of it has to be redone on another machine:
 --
---   molten-nvim   needs pynvim. `~/.local/share/nvim/rplugin.vim` currently has
---                 no python3 section at all, which means :UpdateRemotePlugins
---                 never registered molten and :MoltenInit does not exist as a
---                 command — the <leader>m* maps below point at nothing.
---   jupytext.nvim shells out to a `jupytext` binary that is not on PATH.
---   image.nvim    shells out to ImageMagick (`magick`); not on PATH either.
---
--- To make the whole stack live:
 --   sudo pacman -S python-pynvim imagemagick   # both in [extra]
 --   yay -S python-jupytext                     # AUR only, not in [extra]
+--   mkdir -p ~/.local/share/jupyter/runtime
 --   then, inside nvim:  :UpdateRemotePlugins   and restart
+--
+-- The mkdir is not optional and not obvious. jupyter_client writes each
+-- kernel's connection file into that directory but never creates it, so
+-- MoltenInit failed with a bare ENOENT on kernel-<uuid>.json. Nothing had
+-- created it because the `jupyter` CLI has never been run on this box — the
+-- python3 kernelspec in use is the system one under /usr/share/jupyter.
+--
+-- Because molten is a :h remote-plugin, :UpdateRemotePlugins has to be able to
+-- SEE it — and the `ft` gating below means it is not loaded at startup. If the
+-- manifest ever needs regenerating, force it in first:
+--   :Lazy load molten-nvim | :UpdateRemotePlugins
 --
 -- Do NOT reach for `pip install --user` here: this system's Python is
 -- PEP 668 externally-managed, so pip refuses to touch site-packages.
@@ -22,8 +27,7 @@
 -- (that is what vim.g.python3_host_prog points at), which the pacman
 -- package does and a venv would not.
 --
--- Check progress any time with `:checkhealth provider` and `:checkhealth image`.
--- otter.nvim is pure Lua and works today regardless.
+-- Health checks: `:checkhealth provider` and `:checkhealth image`.
 -- =============================================================================
 return {
 	-- Otter: LSP inside markdown code blocks (great for .ipynb via jupytext)
