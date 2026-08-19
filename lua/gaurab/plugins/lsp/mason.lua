@@ -24,7 +24,10 @@ return {
 	{
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
 		dependencies = { "mason-org/mason.nvim" },
-		opts = { ensure_installed = { "prettier", "stylua", "eslint_d", "ruff" } },
+		-- Only tools conform.nvim actually invokes. eslint_d was dropped when
+		-- nvim-lint was disabled — the eslint language server covers those
+		-- filetypes now, so nothing shelled out to it any more.
+		opts = { ensure_installed = { "prettier", "stylua", "ruff" } },
 	},
 
 	-- The main event: configure + start every LSP server
