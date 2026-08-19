@@ -1,26 +1,24 @@
--- Animated cursor trail. Requires a GPU-accelerated terminal (WezTerm, Kitty).
--- If the cursor looks glitchy, set enabled = false.
 return {
 	"sphamba/smear-cursor.nvim",
+	enabled = false,
+
 	opts = {
-		-- enabled          = true,
-		-- stiffness        = 0.8,
-		-- trailing_stiffness       = 0.6,
-		-- stiffness_insert_mode    = 0.7,
-		-- trailing_stiffness_insert_mode = 0.7,
-		-- damping              = 0.95,
-		-- damping_insert_mode  = 0.95,
-		-- distance_stop_animating = 0.5,
-		stiffness = 0.9,
-		trailing_stiffness = 0.55,
-		stiffness_insert_mode = 0.85,
-		trailing_stiffness_insert_mode = 0.8,
-		damping = 0.97,
-		damping_insert_mode = 0.97,
-		time_interval = 7,
-		cursor_color = "#0096b5",
-		-- ✅ Required for WezTerm on Windows to render the cursor trail correctly
-		legacy_computing_symbols_support = true,
+		-- Smear cursor when switching buffers or windows.
 		smear_between_buffers = true,
+
+		-- Smear cursor when moving within line or to neighbor lines.
+		-- Use `min_horizontal_distance_smear` and `min_vertical_distance_smear` for finer control
+		smear_between_neighbor_lines = true,
+
+		-- Draw the smear in buffer space instead of screen space when scrolling
+		scroll_buffer_space = true,
+
+		-- Set to `true` if your font supports legacy computing symbols (block unicode symbols).
+		-- Smears and particles will look a lot less blocky.
+		legacy_computing_symbols_support = false,
+
+		-- Smear cursor in insert mode.
+		-- See also `vertical_bar_cursor_insert_mode` and `distance_stop_animating_vertical_bar`.
+		smear_insert_mode = true,
 	},
 }
