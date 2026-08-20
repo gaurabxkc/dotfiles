@@ -20,6 +20,11 @@ local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
 local themePicker = "~/.config/theme/bin/theme-pick"
 local wallpaperPicker = "~/.config/theme/bin/wall-pick"
+-- desk-menu is the nested control menu; every entry below is the same script
+-- reached by its path into the tree, so the menu and the keybinds can never
+-- disagree about what an action does.
+local deskMenu = "~/.config/desk/bin/desk-menu"
+local powerMenu = "~/.config/hypr/scripts/powermenu.sh"
 -- Screenshot Commands
 local shot_full_clip = "grim - | wl-copy"
 local shot_area_clip = 'grim -g "$(slurp)" - | wl-copy'
@@ -64,6 +69,19 @@ hl.bind(secondMod .. " + N", hl.dsp.exec_cmd(nightlight))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(themePicker))
 -- Same carousel one level down: the current theme's wallpapers, palette untouched.
 hl.bind(secondMod .. " + W", hl.dsp.exec_cmd(wallpaperPicker))
+
+-- Control menu. SUPER+ALT+Space opens the root; the rest jump straight to a
+-- leaf. SUPER+ALT is used throughout because SUPER and SUPER+SHIFT are both
+-- crowded -- and note which combos are already taken: ALT+L locks, ALT+M exits,
+-- ALT+F maximises, ALT+P is the presentation submap.
+hl.bind(mainMod .. " + ALT + Space", hl.dsp.exec_cmd(deskMenu))
+-- Joins SUPER+W (theme) and SUPER+SHIFT+W (wallpaper) as the third style picker.
+hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(deskMenu .. " style font"))
+hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(deskMenu .. " system wifi"))
+hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(deskMenu .. " system bluetooth"))
+hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(deskMenu .. " system audio"))
+hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(deskMenu .. " system displays"))
+hl.bind(mainMod .. " + ALT + Q", hl.dsp.exec_cmd(powerMenu))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
 hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())

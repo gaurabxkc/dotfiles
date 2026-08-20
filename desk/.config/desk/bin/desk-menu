@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# desk-menu -- one nested rofi menu over the desktop.
+#
+#   desk-menu                  the root menu
+#   desk-menu style            open a submenu directly
+#   desk-menu system wifi      jump straight to a leaf
+#
+# argv IS the path into the tree, which is what lets the direct keybinds in
+# hypr/modules/binds.lua reuse this script instead of duplicating its entries:
+# SUPER+ALT+N is just `desk-menu system wifi`.
+
+set -uo pipefail
+. "$HOME/.config/desk/lib/menu.sh"
+
+BIN="$HOME/.config/desk/bin"
+THEME_BIN="$HOME/.config/theme/bin"
+HYPR_SCRIPTS="$HOME/.config/hypr/scripts"
+
+# Launch and get out of the way. These are GUI programs and long-running menus;
+# holding the parent open would keep a stale rofi in the background.
+spawn() { setsid "$@" >/dev/null 2>&1 & exit 0; }
+
+style_menu() {
+    local choice
+    choice=$(menu "Style" "$BACK
+󰸌  Theme
+󰋩  Wallpaper
+󰛖  Font
+󰈈  Wallpaper audit") || return 1
+    case "$choice" in
+        "$BACK") return 1 ;;
+        *Theme*)     spawn "$THEME_BIN/theme-pick" ;;
+        *Wallpaper\ audit*) run_term "$THEME_BIN/wall-audit" --all; exit 0 ;;
+        *Wallpaper*) spawn "$THEME_BIN/wall-pick" ;;
+        *Font*)      spawn "$BIN/desk-font" ;;
+    esac
+}
+
+system_menu() {
+    local choice
+    choice=$(menu "System" "$BACK
+󰖩  Wi-Fi
+󰂯  Bluetooth
+󰕾  Audio
+󰓅  Power
+󰍹  Displays
+󰃠  Night light") || return 1
+    case "$choice" in
+        "$BACK") return 1 ;;
+        *Wi-Fi*)     spawn "$BIN/desk-wifi" ;;
+        *Bluetooth*) spawn "$BIN/desk-bluetooth" ;;
+        *Audio*)     spawn "$BIN/desk-audio" ;;
+        *Power*)     spawn "$BIN/desk-power" ;;
+        *Displays*)  spawn "$BIN/desk-monitor" ;;
+        *Night*)     "$HYPR_SCRIPTS/nightlight.sh"; exit 0 ;;
+    esac
+}
+
+root_menu() {
+    local choice
+    # No Back row at the root -- Escape is the way out, and an entry that only
+    # closes the menu would be one more thing to skip past every time.
+    choice=$(menu "Desk" "󰸌  Style
+󰒓  System
+󰐥  Session") || exit 0
+    case "$choice" in
+        *Style*)   style_menu ;;
+        *System*)  system_menu ;;
+        *Session*) exec "$HYPR_SCRIPTS/powermenu.sh" ;;
+    esac
+}
+
+# Direct entry: `desk-menu system wifi` skips both menus. Anything unrecognised
+# falls through to the root rather than erroring -- a typo in a keybind should
+# still get you a usable menu.
+case "${1-}" in
+    style)
+        case "${2-}" in
+            theme)     spawn "$THEME_BIN/theme-pick" ;;
+            wallpaper) spawn "$THEME_BIN/wall-pick" ;;
+            font)      spawn "$BIN/desk-font" ;;
+            *)         while style_menu; do :; done; exit 0 ;;
+        esac ;;
+    system)
+        case "${2-}" in
+            wifi)      spawn "$BIN/desk-wifi" ;;
+            bluetooth) spawn "$BIN/desk-bluetooth" ;;
+            audio)     spawn "$BIN/desk-audio" ;;
+            power)     spawn "$BIN/desk-power" ;;
+            displays)  spawn "$BIN/desk-monitor" ;;
+            *)         while system_menu; do :; done; exit 0 ;;
+        esac ;;
+    session) exec "$HYPR_SCRIPTS/powermenu.sh" ;;
+esac
+
+# Loop so that Back from a submenu returns here rather than exiting; every leaf
+# either exec's or spawn's, both of which end the process.
+while :; do root_menu; done

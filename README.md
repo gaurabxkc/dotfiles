@@ -51,12 +51,14 @@ Others are only *partly* generated — one line inside a file you otherwise own.
 | [13 — Sway session](docs/13-sway-session.md) | The alternate session (a testbed) |
 | **[14 — Recipes](docs/14-recipes.md)** | "How do I change X" — the cookbook |
 | [15 — Gotchas](docs/15-gotchas-and-known-issues.md) | Known rough edges, honestly listed |
+| [16 — Desk menu](docs/16-desk-menu.md) | The control menu — style, system, session |
 
-Three directories also carry their own README for a deeper dive:
-[`theme/`](theme/.config/theme/README.md) · [`waybar/`](waybar/.config/waybar/README.md) ·
-[`swaync/`](swaync/.config/swaync/README.md). The theme one is worth reading in full; the other
-two are upstream READMEs with local notes added, so prefer the chapters above
-where they disagree.
+Four directories also carry their own README for a deeper dive:
+[`theme/`](theme/.config/theme/README.md) · [`desk/`](desk/.config/desk/README.md) ·
+[`waybar/`](waybar/.config/waybar/README.md) ·
+[`swaync/`](swaync/.config/swaync/README.md). The theme and desk ones are worth reading in
+full; the other two are upstream READMEs with local notes added, so prefer the
+chapters above where they disagree.
 
 ---
 
@@ -72,7 +74,8 @@ waybar/        the bar — config.jsonc (placement) + modules/ + tokens/
 swaync/        notifications — config.json + tokens/
 sway/          alternate session (testbed) — plus the SwayNC toggle scripts
 rofi/          launcher
-theme/       ★ the colour system: palettes/, bin/, templates/
+theme/       ★ the colour system: palettes/, fonts/, bin/, templates/
+desk/        ★ the control menu: bin/desk-*, lib/menu.sh
 ghostty/       terminal (primary)  ·  wezterm/  terminal (not installed)
 btop/  fastfetch/  nwg-look/  xsettingsd/       tools
 gtk/           gtk-3.0 + gtk-4.0 + ~/.gtkrc-2.0

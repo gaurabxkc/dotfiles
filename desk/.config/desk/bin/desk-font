@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# desk-font -- pick a font profile.
+#
+# The profiles and all the generation live in the theme system (theme-set
+# --font); this is only the picker. Kept here rather than in theme/bin because
+# it is a rofi menu like the rest of desk, not part of the generator.
+
+set -uo pipefail
+. "$HOME/.config/desk/lib/menu.sh"
+
+THEME_SET="$HOME/.config/theme/bin/theme-set"
+FONT_DIR="$HOME/.config/theme/fonts"
+
+[[ -x $THEME_SET ]] || { note "Font" "theme-set not found"; exit 1; }
+
+# With a slug, apply it directly -- this is what the keybind and the menu both
+# use, so there is no second code path for "picked from a list".
+if (( $# )); then
+    exec "$THEME_SET" --font "$1"
+fi
+
+# Show "slug -- Human Name" so the list is readable without opening the files.
+# theme-set --list-fonts already stars the active one; reuse it rather than
+# re-deriving which profile is current.
+# IFS= keeps theme-set's leading indent, so the "*" on the active profile stays
+# in its own column instead of collapsing against the slug.
+list=$("$THEME_SET" --list-fonts 2>/dev/null | while IFS= read -r line; do
+    slug=${line##* }
+    name=$(sed -n 's/^NAME="\(.*\)"$/\1/p' "$FONT_DIR/$slug.sh" 2>/dev/null)
+    printf '%s  %s\n' "$line" "${name:+-- $name}"
+done)
+[[ -n $list ]] || { note "Font" "No font profiles found"; exit 1; }
+
+choice=$(menu "Font" "$BACK
+$list") || exit 0
+[[ $choice == "$BACK" ]] && exit 0
+
+# Strip the star/indent prefix and the "-- Name" suffix back to the bare slug.
+slug=$(awk '{print $1}' <<<"${choice#*\* }" | sed 's/^[[:space:]]*//')
+slug=${slug%% *}
+[[ -n $slug ]] || exit 1
+
+# theme-set prints a per-step summary worth seeing, and --font implies
+# --keep-wallpaper so the background does not change underneath.
+"$THEME_SET" --font "$slug" >/dev/null 2>&1 &&
+    note "Font" "$slug applied" || note "Font" "Could not apply $slug"

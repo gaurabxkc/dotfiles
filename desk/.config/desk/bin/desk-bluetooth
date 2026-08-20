@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# desk-bluetooth -- Bluetooth in a rofi menu, over bluetoothctl.
+#
+# The radio soft-block lives in rfkill, not bluetoothctl: `bluetoothctl power
+# on` fails while the adapter is soft-blocked, and blueman-applet toggles the
+# rfkill block rather than the controller. So unblock first, then power on --
+# same order sway/scripts/bluetooth-toggle.sh already uses.
+
+set -uo pipefail
+. "$HOME/.config/desk/lib/menu.sh"
+
+command -v bluetoothctl >/dev/null || { note "Bluetooth" "bluetoothctl not found"; exit 1; }
+
+blocked()  { rfkill list bluetooth 2>/dev/null | grep -q 'Soft blocked: yes'; }
+powered()  { bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; }
+
+power_on() {
+    blocked && rfkill unblock bluetooth
+    bluetoothctl power on >/dev/null 2>&1
+}
+
+# bluetoothctl prints "Device AA:BB:CC:DD:EE:FF Name" -- MAC is always field 2.
+device_list() {
+    local mac name paired connected
+    while read -r _ mac name; do
+        [[ -n $mac ]] || continue
+        local info; info=$(bluetoothctl info "$mac" 2>/dev/null)
+        grep -q 'Connected: yes' <<<"$info" && connected="󰂱" || connected=" "
+        grep -q 'Paired: yes'    <<<"$info" && paired="󰌾" || paired=" "
+        printf '%s %s %s  %s\n' "$connected" "$paired" "$name" "$mac"
+    done < <(bluetoothctl devices 2>/dev/null)
+}
+
+device_menu() {
+    local mac="$1" name="$2" info choice
+    info=$(bluetoothctl info "$mac" 2>/dev/null)
+    if grep -q 'Connected: yes' <<<"$info"; then
+        act="󰂲  Disconnect"
+    else
+        act="󰂯  Connect"
+    fi
+    choice=$(menu "$name" "$BACK
+$act
+󰆔  Pair
+󰒘  Trust
+󰆴  Remove") || return
+    case "$choice" in
+        "$BACK") return ;;
+        *Connect*)
+            note "Bluetooth" "Connecting to $name…"
+            bluetoothctl connect "$mac" >/dev/null 2>&1 &&
+                note "Bluetooth" "Connected to $name" ||
+                note "Bluetooth" "Could not connect to $name" ;;
+        *Disconnect*)
+            bluetoothctl disconnect "$mac" >/dev/null 2>&1
+            note "Bluetooth" "Disconnected $name" ;;
+        *Pair*)
+            # Pairing needs the agent to answer a passkey prompt;
+            # hyprpolkitagent is not it. bluetoothctl's own agent handles the
+            # common "just works" case, which is what most devices use.
+            bluetoothctl pair "$mac" >/dev/null 2>&1 &&
+                note "Bluetooth" "Paired $name" ||
+                note "Bluetooth" "Pairing failed -- try the Blueman manager" ;;
+        *Trust*)
+            bluetoothctl trust "$mac" >/dev/null 2>&1 &&
+                note "Bluetooth" "Trusted $name" ;;
+        *Remove*)
+            confirm "Remove $name?" || return
+            bluetoothctl remove "$mac" >/dev/null 2>&1 &&
+                note "Bluetooth" "Removed $name" ;;
+    esac
+}
+
+devices_menu() {
+    local list entry mac name
+    list=$(device_list)
+    [[ -n $list ]] || { note "Bluetooth" "No devices known -- scan first"; return; }
+    entry=$(menu "Devices" "$BACK
+$list") || return
+    [[ $entry == "$BACK" ]] && return
+    # Row is "<conn> <paired> <name>  <mac>" -- two icon fields, then the name,
+    # then a DOUBLE space before the mac. Split on that double space for the
+    # mac, and drop the two icon fields for the name.
+    mac=${entry##*  }
+    name=$(cut -d' ' -f3- <<<"${entry%  *}")
+    device_menu "$mac" "$name"
+}
+
+while :; do
+    if blocked; then
+        state="blocked"; toggle="󰂯  Turn Bluetooth on"
+    elif powered; then
+        state="on";      toggle="󰂲  Turn Bluetooth off"
+    else
+        state="off";     toggle="󰂯  Turn Bluetooth on"
+    fi
+
+    choice=$(menu "Bluetooth ($state)" "󰂯  Devices
+$toggle
+󰐷  Scan for 10s
+󰒓  Blueman manager") || exit 0
+
+    case "$choice" in
+        *Devices*) power_on; devices_menu ;;
+        *"Turn Bluetooth on"*)  power_on; note "Bluetooth" "On" ;;
+        *"Turn Bluetooth off"*) bluetoothctl power off >/dev/null 2>&1
+                                rfkill block bluetooth; note "Bluetooth" "Off" ;;
+        *Scan*)
+            power_on
+            note "Bluetooth" "Scanning for 10s…"
+            # --timeout returns when the scan ends, so this blocks for 10s and
+            # the device list is populated by the time the menu reopens.
+            bluetoothctl --timeout 10 scan on >/dev/null 2>&1
+            devices_menu ;;
+        *Blueman*) setsid blueman-manager >/dev/null 2>&1 & exit 0 ;;
+    esac
+done

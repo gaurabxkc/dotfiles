@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# desk-audio -- output/input device picker and volume, over wpctl (PipeWire).
+#
+# The volume/mute keybinds in hypr/modules/binds.lua already drive wpctl with
+# the same @DEFAULT_AUDIO_SINK@ target, so this menu and the media keys always
+# agree about what "the current device" means.
+
+set -uo pipefail
+. "$HOME/.config/desk/lib/menu.sh"
+
+command -v wpctl >/dev/null || { note "Audio" "wpctl not found"; exit 1; }
+
+# wpctl status is box-drawing formatted, and the id/default marker only exist
+# there -- there is no --json. Parse it, but bound the walk by BOTH the
+# top-level group and the section, because Video has its own "Sources:" header
+# (the webcam) and Filters carries its own "*" default marker.
+devices() {
+    wpctl status | awk -v want="$1" '
+        { line=$0; gsub(/^[ │├└─]+/, "", line) }
+        /^[A-Za-z]+$/            { group=$0; next }
+        line ~ /^[A-Za-z]+:$/    { sect=substr(line,1,length(line)-1); next }
+        group != "Audio" || sect != want { next }
+        match(line, /^(\*?)[ ]*([0-9]+)\. (.*)$/, m) {
+            name=m[3]; sub(/[ \t]*\[vol:.*$/, "", name); sub(/[ \t]+$/, "", name)
+            printf "%s %s\t%s\n", (m[1]=="*" ? "󰄬" : " "), m[2], name
+        }'
+}
+
+vol_of() {  # wpctl get-volume prints "Volume: 0.18" or "Volume: 0.18 [MUTED]"
+    local out; out=$(wpctl get-volume "$1" 2>/dev/null) || { printf '?'; return; }
+    local v; v=$(awk '{printf "%d", $2*100}' <<<"$out")
+    [[ $out == *MUTED* ]] && printf '%s%% muted' "$v" || printf '%s%%' "$v"
+}
+
+pick() {  # pick <Sinks|Sources> <prompt>
+    local sect="$1" prompt="$2" list entry id
+    list=$(devices "$sect")
+    [[ -n $list ]] || { note "Audio" "No $prompt devices found"; return; }
+    # Show the menu without the tab-separated id, then map back by line number
+    # -- device names are not unique (four identical HDMI ports here).
+    entry=$(menu "$prompt" "$BACK
+$(cut -f2- <<<"$list" | sed 's/^/  /')" -format i) || return
+    [[ $entry == 0 ]] && return          # index 0 is the Back row
+    id=$(sed -n "${entry}p" <<<"$list" | cut -f1 | grep -o '[0-9]\+')
+    [[ -n $id ]] || return
+    wpctl set-default "$id" >/dev/null 2>&1 &&
+        note "Audio" "$prompt: $(sed -n "${entry}p" <<<"$list" | cut -f2-)" ||
+        note "Audio" "Could not set default"
+}
+
+while :; do
+    sink_vol=$(vol_of @DEFAULT_AUDIO_SINK@)
+    sink_name=$(devices Sinks | awk -F'\t' '/^󰄬/ {print $2; exit}')
+    choice=$(menu "Audio (${sink_name:-none} ${sink_vol})" "󰓃  Output device
+󰍬  Input device
+󰝞  Volume down 5%
+󰝝  Volume up 5%
+󰝟  Toggle mute
+󰍭  Toggle mic mute
+󰒓  pavucontrol") || exit 0
+
+    case "$choice" in
+        *"Output device"*) pick Sinks   "Output" ;;
+        *"Input device"*)  pick Sources "Input" ;;
+        *"Volume down"*)   wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+        # -l 1 caps at 100%, matching the XF86AudioRaiseVolume bind.
+        *"Volume up"*)     wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+        *"Toggle mute"*)   wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+        *"mic mute"*)      wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
+        *pavucontrol*)     setsid pavucontrol >/dev/null 2>&1 & exit 0 ;;
+    esac
+done

@@ -28,6 +28,7 @@ The dozen you'll use constantly:
   SUPER + F           file manager          SUPER + SHIFT + 1…0  move window there
   SUPER + V           clipboard history     Print           screenshot
   SUPER + W           theme picker          SUPER + ALT + L lock
+  SUPER + ALT + Space control menu          SUPER + ALT + Q session menu
 ```
 
 ---
@@ -50,6 +51,29 @@ The dozen you'll use constantly:
 | `SUPER + W` | **Theme picker** | `~/.config/theme/bin/theme-pick` |
 | `SUPER + SHIFT + W` | **Wallpaper picker** | `~/.config/theme/bin/wall-pick` |
 | `SUPER + SHIFT + N` | Night light toggle | `~/.config/hypr/scripts/nightlight.sh` |
+
+---
+
+## Control menu
+
+One nested rofi menu over style, system and session — see
+[16 — Desk menu](16-desk-menu.md). `desk-menu`'s argv **is** the path into its
+tree, so each row below is the same script entered at a different depth; the
+menu and these keys cannot drift apart.
+
+| Keys | Opens | Command |
+|---|---|---|
+| `SUPER + ALT + Space` | **Control menu** (root) | `~/.config/desk/bin/desk-menu` |
+| `SUPER + ALT + W` | Font picker | `desk-menu style font` |
+| `SUPER + ALT + N` | Wi-Fi | `desk-menu system wifi` |
+| `SUPER + ALT + B` | Bluetooth | `desk-menu system bluetooth` |
+| `SUPER + ALT + A` | Audio devices | `desk-menu system audio` |
+| `SUPER + ALT + D` | Displays | `desk-menu system displays` |
+| `SUPER + ALT + Q` | Session / power | `~/.config/hypr/scripts/powermenu.sh` |
+
+> ⚠ `SUPER + ALT` is otherwise taken by `L` (lock), `M` (exit), `F` (maximise)
+> and `P` (the presentation submap in `input.lua`). Check those before adding a
+> bind on this modifier.
 
 **App mode** (`--app=<url>`) opens a website as its own window with no tabs, no
 address bar and no browser chrome — it behaves like a native application and gets

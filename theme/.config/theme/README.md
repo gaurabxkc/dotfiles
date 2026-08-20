@@ -4,9 +4,14 @@ One command repaints the whole desktop. Eight themes, each with a folder of matc
 minimal wallpapers -- one is picked at random every time you switch.
 
 ```sh
-theme-set                  # print current theme
+theme-set                  # print current theme + font
 theme-set --list           # list all 8, current one starred
 theme-set kanagawa         # switch
+
+# fonts -- families and sizes, the same idea one axis over
+theme-set --list-fonts     # iosevka, jetbrains, plain
+theme-set --font jetbrains # switch font, keep theme AND wallpaper
+theme-set nord --keep-wallpaper
 theme-fetch-wallpapers     # one-time; --force to re-download
 theme-pick                 # GUI carousel; ← → to browse, ↵ to apply
 
@@ -20,6 +25,9 @@ wall-audit [--all|--json]  # mean luminance check; the collection rule is <= 70
 Themes: `catppuccin` `dracula` `everforest` `gruvbox-material` `kanagawa` `nord`
 `rose-pine` `tokyo-night`
 
+Fonts: `iosevka` `jetbrains` `plain`. `desk-font` is the rofi picker for them
+(`SUPER + ALT + W`); see [`desk/`](../../../desk/.config/desk/README.md).
+
 ## How it works
 
 Each theme is **19 semantic colour tokens** in `palettes/<slug>.sh` — the single
@@ -29,6 +37,7 @@ nothing is hand-maintained per theme.
 ```
 ~/.config/theme/
   palettes/<slug>.sh    19 colour tokens + per-app theme names
+  fonts/<slug>.sh       font families + sizes
   templates/rofi.rasi   pristine rofi template (colours substituted in)
   bin/theme-set         the orchestrator
   bin/theme-pick        GTK4 coverflow picker -- the highlighted theme's cover
@@ -40,7 +49,7 @@ nothing is hand-maintained per theme.
                         the ACTIVE theme's folder. Bound to SUPER + SHIFT + W
   bin/wall-audit        measure mean luminance / saturation / bright% so the
                         "dark enough" rule is checked rather than eyeballed
-  state                 current theme + wallpaper (gitignored, runtime only)
+  state                 current theme + font + wallpaper (gitignored, runtime only)
   generated/shell.sh    BAT_THEME + FZF_DEFAULT_OPTS, sourced by ~/.zshrc
                         (gitignored, regenerated every switch)
 ```
@@ -74,6 +83,27 @@ BORDER_ACTIVE BORDER_INACTIVE
 ```
 
 Plus per-app theme names: `GHOSTTY` `WEZTERM` `GTK` `KVANTUM` `BTOP` `NVIM` `BAT`.
+
+### Font schema
+
+A font profile is families and sizes the way a palette is colours. Both are
+sourced per run; the only name they share is `NAME`.
+
+```
+MONO MONO_STYLE       terminal face + ghostty's font-style
+MONO_PROPO            the proportional Nerd cut -- waybar's block-glyph tier
+UI                    proportional face for waybar
+UI_GTK                proportional face for GTK 2/3/4 and xsettingsd
+ROFI ROFI_STYLE       launcher face
+SIZE_TERM SIZE_BAR SIZE_GTK SIZE_ROFI
+```
+
+`--font` implies `--keep-wallpaper`: changing typeface should not also reshuffle
+the desktop background. Fonts are checked with `fc-list` before being written --
+fontconfig *substitutes* a missing family rather than failing, so an unchecked
+name renders as something else with no error anywhere. That is exactly what had
+been happening: the rofi template asked for `FiraCode Nerd Font`, which is not
+installed here, and had been silently resolving to Noto Sans.
 `BTOP="__generate__"` means generate the theme file from the palette instead of
 pointing at a bundled one. `KVANTUM="__fallback__:KvDark"` means no dedicated
 Kvantum theme exists, so use a generic one and warn.
@@ -83,6 +113,10 @@ Kvantum theme exists, so use a generic one and warn.
 **Generated from the palette** (no packages needed): waybar, swaync (imports
 waybar's tokens), hyprland borders/shadow, hyprlock, rofi, btop, starship,
 zathura, and fzf's colours.
+
+**Generated from the font profile:** `waybar/tokens/fonts.css`, ghostty's
+family/style/size, GTK 2/3/4 `gtk-font-name`, xsettingsd's `Gtk/FontName`, and
+the rofi theme's `font:`.
 
 **Name-based** (needs the theme installed): GTK2/3/4, kvantum, xsettingsd,
 ghostty, wezterm, nvim, bat.
@@ -153,7 +187,9 @@ ghostty, wezterm, nvim, bat.
 ## Adding a theme
 
 1. Copy an existing `palettes/*.sh`, fill in the 19 tokens from the theme's
-   upstream palette.
+   upstream palette. (A **font** is the same shape: copy `fonts/*.sh`, then add
+   the slug to `FONTS=(...)` in `bin/theme-set`. Steps 4-6 below are
+   colour-only.)
 2. Set the per-app names. Check availability first:
    `ghostty +list-themes | grep -i <name>`, `ls /usr/share/themes`,
    `ls /usr/share/Kvantum`, `ls /usr/share/btop/themes`.

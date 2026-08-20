@@ -69,6 +69,38 @@ you an identical desktop.
         hyprctl reload · killall -SIGUSR2 waybar · swaync-client --reload-css
 ```
 
+### The font profile
+
+Colours are one axis; families and sizes are the other. `theme/fonts/<slug>.sh`
+holds the second, and `theme-set` sources it alongside the palette on every run.
+
+```sh
+NAME="Iosevka"
+MONO="Iosevka Nerd Font"; MONO_STYLE="SemiBold"
+MONO_PROPO="Iosevka Nerd Font Propo"   # waybar's block-glyph tier
+UI="Geist"                             # waybar proportional tier
+UI_GTK="Segoe UI Variable Static Text"
+ROFI="Iosevka Nerd Font"; ROFI_STYLE="Medium"
+SIZE_TERM=14; SIZE_BAR=10; SIZE_GTK=10; SIZE_ROFI=12
+```
+
+```sh
+theme-set --list-fonts            # iosevka, jetbrains, plain
+theme-set --font jetbrains        # implies --keep-wallpaper
+desk-font                         # the rofi picker  (SUPER + ALT + W)
+```
+
+Font names are checked with `fc-list` before anything is written. Fontconfig
+**substitutes** a missing family instead of failing, so an unchecked name
+renders as something else with no error anywhere — which is precisely what had
+been happening, undetected, with the rofi template's `FiraCode Nerd Font`
+(not installed here; it was resolving to Noto Sans). A family that is missing
+now warns and leaves the previous, working font in place.
+
+Anything that rewrites `theme/state` must carry every key through — it is a
+full rewrite, not a patch, so an un-emitted key is dropped. `wall-set` had to be
+taught about `FONT=` for this reason.
+
 ### The palette
 
 `theme/palettes/kanagawa.sh` — the entire file:
@@ -136,13 +168,14 @@ The whole file is rewritten. Anything you add is gone on the next switch.
 | File | Contains |
 |---|---|
 | `waybar/tokens/colors.css` | 40 `@define-color` declarations |
+| `waybar/tokens/fonts.css` | The bar's three-tier font stack + size (from the font profile) |
 | `hypr/modules/colors.lua` | Border and shadow colours |
 | `btop/themes/catppuccin.theme`, `btop/themes/rose-pine.theme` | Only these two — the rest use stock system themes |
 | `wezterm/theme.txt` | Just the scheme name |
 | `~/.local/share/nvim/last_theme.txt` | Just the colorscheme name |
 | `~/.local/share/rofi/themes/<slug>.rasi` | Built from `theme/templates/rofi.rasi` |
 | `theme/generated/shell.sh` | `BAT_THEME` + `FZF_DEFAULT_OPTS`, sourced by `.zshrc` |
-| `theme/state` | Current theme + wallpaper. Runtime only, gitignored |
+| `theme/state` | Current theme + font + wallpaper. Runtime only, gitignored |
 
 These all carry a header saying so:
 

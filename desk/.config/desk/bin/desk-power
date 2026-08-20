@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# desk-power -- power profile + battery-facing toggles.
+#
+# Profiles come from power-profiles-daemon. It is a separate install and this
+# machine had neither it nor tlp running when this was written, so every profile
+# action degrades to a notification telling you how to get it rather than
+# failing silently.
+#
+# The idle ladder lives in hypr/hypridle.conf (6 stages, 240s dim -> 1800s
+# suspend). "Keep awake" kills hypridle rather than editing that file, so the
+# ladder is never mutated and a restart restores it exactly.
+
+set -uo pipefail
+. "$HOME/.config/desk/lib/menu.sh"
+
+have_ppd() { command -v powerprofilesctl >/dev/null; }
+
+profile_menu() {
+    if ! have_ppd; then
+        note "Power" "power-profiles-daemon not installed
+sudo pacman -S power-profiles-daemon"
+        return
+    fi
+    if ! systemctl is-active --quiet power-profiles-daemon; then
+        note "Power" "power-profiles-daemon is installed but not running
+sudo systemctl enable --now power-profiles-daemon"
+        return
+    fi
+
+    local cur list choice
+    cur=$(powerprofilesctl get 2>/dev/null)
+    list=$(powerprofilesctl list 2>/dev/null |
+           awk '/^[ *]*[a-z-]+:/ { gsub(/[ *:]/, "", $0); print }')
+    [[ -n $list ]] || { note "Power" "No profiles available"; return; }
+
+    # Star the active one, the same way theme-set --list does.
+    list=$(while read -r p; do
+               [[ $p == "$cur" ]] && printf '  * %s\n' "$p" || printf '    %s\n' "$p"
+           done <<<"$list")
+
+    choice=$(menu "Power profile ($cur)" "$BACK
+$list") || return
+    [[ $choice == "$BACK" ]] && return
+    choice=${choice#*[ *]}; choice=$(tr -d ' *' <<<"$choice")
+    powerprofilesctl set "$choice" >/dev/null 2>&1 &&
+        note "Power" "Profile: $choice" || note "Power" "Could not set $choice"
+}
+
+idle_running() { pgrep -x hypridle >/dev/null; }
+
+battery_line() {
+    local cap status
+    cap=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -1)
+    status=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -1)
+    [[ -n $cap ]] && printf '%s%% %s' "$cap" "${status,,}" || printf 'no battery'
+}
+
+while :; do
+    if have_ppd && systemctl is-active --quiet power-profiles-daemon; then
+        prof=$(powerprofilesctl get 2>/dev/null)
+    else
+        prof="unavailable"
+    fi
+    idle_running && idle="󰒲  Keep awake (stop hypridle)" || idle="󰐥  Resume idle timeout"
+
+    choice=$(menu "Power ($(battery_line), $prof)" "󰓅  Power profile
+$idle
+󰃝  Screen brightness
+󰤄  Suspend now
+󰌾  Lock now") || exit 0
+
+    case "$choice" in
+        *"Power profile"*) profile_menu ;;
+        *"Keep awake"*)
+            pkill -x hypridle && note "Power" "Idle timeout off -- screen will stay on" ;;
+        *"Resume idle"*)
+            setsid hypridle >/dev/null 2>&1 &
+            note "Power" "Idle timeout back on" ;;
+        *brightness*)
+            command -v brightnessctl >/dev/null || { note "Power" "brightnessctl not found"; continue; }
+            lvl=$(menu "Brightness" "$BACK
+10%
+25%
+50%
+75%
+100%") || continue
+            [[ $lvl == "$BACK" ]] && continue
+            # -e4 matches the exponential curve the XF86MonBrightness binds use,
+            # so the menu and the keys move the backlight the same way.
+            brightnessctl -e4 -n2 set "$lvl" >/dev/null 2>&1 ;;
+        *Suspend*) systemctl suspend; exit 0 ;;
+        *Lock*)    exec hyprlock ;;
+    esac
+done
