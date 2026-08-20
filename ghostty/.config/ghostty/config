@@ -47,9 +47,20 @@ background-blur = 20
 # Set false if see-through statuslines and floats read as too busy.
 background-opacity-cells = true
 
-# Floor on the fg/bg contrast ratio. Cheap insurance for the dim ANSI colours
-# that go unreadable once there's a wallpaper showing through them.
+# Floor on the fg/bg contrast ratio (WCAG 2.0, 1 = anything goes, 21 = max).
+# NOT insurance against the wallpaper, whatever the old comment here claimed:
+# Ghostty measures against the *configured* background colour and has no idea
+# what is showing through the transparency. What 1.1 actually buys is the
+# guarantee that no cell is drawn in its own background colour, i.e. invisible.
+# Ghostty's own docs put the "comfortably readable" floor at 3 -- but that high
+# a value starts flattening the deliberately dim greys in Kanagawa's comments
+# and in dim/faint prompt segments, so it stays at the invisibility guard.
 minimum-contrast = 1.1
+
+# Dim/faint text (SGR 2) at Ghostty's default 0.5 half-disappears once the
+# background is 85% opaque and a wallpaper is behind it. 0.65 keeps faint
+# reading as faint without it dropping out of the picture entirely.
+faint-opacity = 0.65
 
 # Bold text uses the bright palette slot (bold red -> bright red).
 bold-color = bright
@@ -66,6 +77,18 @@ window-padding-x = 10
 window-padding-y = 0
 window-padding-balance = true
 
+# Let the padding take the colour of the cell it abuts instead of staying a
+# flat band of `background`. It is what stops the 10px side strips reading as
+# a border when a full-width selection or a coloured statusline runs to the
+# edge. Ghostty already declines to extend across prompt rows and powerline
+# glyphs, which is where the effect would look wrong.
+window-padding-color = extend
+
+# The transient "80x24" bubble on resize. Default is after-first, which on a
+# tiler means it fires on nearly every window open, close and split -- the
+# layout is constantly being resized around you. Nothing here needs it.
+resize-overlay = never
+
 # Nothing here to scroll with a pointer; the GTK overlay bar is just flicker.
 scrollbar = never
 
@@ -76,8 +99,12 @@ unfocused-split-opacity = 0.85
 # 5. CURSOR
 # ==========================================================
 cursor-style = block
-cursor-style-blink = true
 cursor-opacity = 0.9
+
+# Left on deliberately, but note it fights the trail shader below: the smear is
+# drawn from the cursor's own position, so a blink chops the tail mid-flight.
+# Set this to false if the trail ever looks like it is stuttering.
+cursor-style-blink = true
 
 # GLSL cursor trail. Siblings in shaders/: cursor_tail, cursor_warp,
 # ripple_cursor, ripple_rectangle_cursor, rectangle_boom_cursor,
@@ -129,6 +156,25 @@ scrollback-limit = 100000
 clipboard-read = allow
 clipboard-write = allow
 
+# copy-on-select above means a toast would fire on every drag of the mouse.
+# Only that one notification is suppressed -- config-reload stays on, and with
+# no reload-on-save it is the sole confirmation that Ctrl+Shift+, did anything.
+app-notifications = no-clipboard-copy
+
+# Touchpad scrolling (precision) at the stock 1.0 is a crawl next to how the
+# rest of the desktop scrolls; the wheel (discrete) is left at its default 3.
+mouse-scroll-multiplier = precision:1.5,discrete:3
+
+# Ghostty's default word-boundary set, minus the colon, so that double-clicking
+# a compiler error grabs `src/main.rs:42:10` whole instead of stopping at the
+# first colon. The cost is that `key:value` selects as one word too.
+selection-word-chars = " 	'\"│|`;,()[]{}<>$"
+
+# Considered and rejected: `scroll-to-bottom = keystroke,output`. Adding
+# `output` yanks the view back down on every line a background job prints,
+# which makes reading scrollback during a build impossible. The default
+# (`keystroke,no-output`) is the right one.
+
 # pacman owns this binary; the in-app updater has nothing to do.
 auto-update = off
 
@@ -153,7 +199,7 @@ auto-update = off
 # global keybinds or a quick-terminal D-Bus action on Linux.
 
 # ==========================================================
-# 10. KEYBINDINGS
+# 10. KEYBINDINGS & COMMAND PALETTE
 # ==========================================================
 # Everything else runs on Ghostty's defaults, which already cover the useful
 # ground -- run `ghostty +list-keybinds` to see them all. Highlights:
@@ -162,3 +208,23 @@ auto-update = off
 #   Ctrl+Shift+F          search scrollback         Ctrl+Shift+C/V  copy / paste
 #   Ctrl+Shift+PgUp/PgDn  jump between prompts      Ctrl+Shift+T/N  new tab / window
 #   Ctrl+= / Ctrl+-       font size                 Ctrl+0        reset font size
+
+# ----------------------------------------------------------
+# Command palette (Ctrl+Shift+P)
+# ----------------------------------------------------------
+# Ghostty preloads ~88 entries covering its own actions, so anything built in
+# is already there. These add the things that live *outside* Ghostty: the
+# `text:` action types straight into the running program, so an entry is really
+# "type this command and press Enter". That also means it lands wherever the
+# cursor is -- fire one inside vim and you will be typing into vim.
+#
+# Beware: `write_scrollback_file` and `write_screen_file` are rejected here in
+# 1.3.1 ("invalid value"), even though Ghostty ships palette entries using them
+# and both are fine in a `keybind`. To dump the *whole* scrollback rather than
+# the visible screen, use a binding instead:
+#     keybind = ctrl+shift+y=write_scrollback_file:open
+command-palette-entry = title:"Theme: Pick…",description:"Carousel of the eight desktop themes; Enter applies via theme-set.",action:"text:theme-pick\n"
+command-palette-entry = title:"Wallpaper: Pick…",description:"Carousel of the wallpapers inside the active theme's folder.",action:"text:wall-pick\n"
+command-palette-entry = title:"Wallpaper: Audit",description:"Report wallpapers that are missing, oversized or unreferenced.",action:"text:wall-audit\n"
+command-palette-entry = title:"Ghostty: Validate Config",description:"Parse this file and print any bad lines.",action:"text:ghostty +validate-config\n"
+command-palette-entry = title:"Ghostty: SSH Terminfo Cache",description:"List the hosts xterm-ghostty has been installed on.",action:"text:ghostty +ssh-cache\n"

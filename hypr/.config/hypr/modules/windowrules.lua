@@ -57,16 +57,25 @@ hl.window_rule({
 -- not class: every Ghostty window shares com.mitchellh.ghostty, so only the
 -- locked `--title=dropterm` tells this one apart.
 --
--- `size` here only takes pixels -- a percentage string ("100% 45%", or
--- { "100%", "45%" }) is accepted silently and then ignored, leaving the window
--- at Ghostty's 800x600 default. So the full-width / top-45% geometry is worked
--- out from the monitor, in *logical* pixels (width/scale), with this laptop's
--- panel as the fallback for the case where the monitor is not up yet at load.
-local dropW, dropH = 1600, 450
+-- Deliberately NOT a full-width Quake bar: it is a float parked in the upper
+-- left, inset from both edges so the window under it still reads as the thing
+-- you were doing. `silent` keeps the window from dragging its workspace open
+-- when it spawns.
+--
+-- `size` and `move` here only take pixels -- a percentage string ("55% 50%",
+-- or { "55%", "50%" }) is accepted silently and then ignored, leaving the
+-- window at Ghostty's 800x600 default. So the geometry is worked out from the
+-- monitor in *logical* pixels (width/scale), with this laptop's panel as the
+-- fallback for the case where the monitor is not up yet at load.
+local dropW, dropH, dropX, dropY = 880, 500, 64, 64
 local dropMon = hl.get_monitor("eDP-1") or hl.get_active_monitor()
 if dropMon then
-	dropW = math.floor(dropMon.width / dropMon.scale)
-	dropH = math.floor(dropMon.height / dropMon.scale * 0.45)
+	local logicalW = dropMon.width / dropMon.scale
+	local logicalH = dropMon.height / dropMon.scale
+	dropW = math.floor(logicalW * 0.55)
+	dropH = math.floor(logicalH * 0.5)
+	dropX = math.floor(logicalW * 0.04)
+	dropY = math.floor(logicalH * 0.06)
 end
 
 hl.window_rule({
@@ -76,5 +85,5 @@ hl.window_rule({
 	workspace = "special:term silent",
 	float = true,
 	size = { dropW, dropH },
-	move = { "0", "0" },
+	move = { tostring(dropX), tostring(dropY) },
 })
