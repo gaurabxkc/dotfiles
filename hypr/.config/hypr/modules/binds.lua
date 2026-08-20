@@ -107,6 +107,12 @@ hl.bind(mainMod .. " + N", hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + M", hl.dsp.workspace.toggle_special("music"))
 hl.bind(mainMod .. " + O", hl.dsp.workspace.toggle_special("scratchpad"))
 
+-- Drop-down terminal on special:term. Not a plain toggle_special: the script
+-- spawns the Ghostty window first if it is not around (you closed it, or this
+-- is the first press since login), so the workspace is never revealed empty.
+-- Ghostty's own quick terminal cannot be reached from here -- see the script.
+hl.bind(mainMod .. " + grave", hl.dsp.exec_cmd("~/.config/hypr/scripts/term-drop.sh"))
+
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:music" }))
 hl.bind(mainMod .. " + SHIFT + O", hl.dsp.window.move({ workspace = "special:scratchpad" }))

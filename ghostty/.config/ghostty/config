@@ -1,156 +1,164 @@
-# ==========================================================co
-# GHOSTTY CONFIGURATION (Ported from WezTerm)
 # ==========================================================
-# Ghostty handles Wayland and hardware acceleration natively.
-# No need for OpenGL/XWayland fallbacks!
+# GHOSTTY -- Arch / Hyprland / zsh
+# ==========================================================
+# Reference:
+#   ghostty +show-config --default --docs | less   every option, documented
+#   ghostty +list-keybinds                         the stock bindings
+#   ghostty +list-themes                           bundled colour schemes
+#   ghostty +validate-config                       check this file
+#
+# There is NO reload-on-save. Ctrl+Shift+, inside a window is the only way to
+# apply a change to a running Ghostty -- no signal, no CLI, no IPC socket.
+# theme-set works around this by synthesising that keypress per window.
 
-# 1. APPEARANCE (The "Vesper" Vibe)
-# theme = Dark Violet (base16)
-#theme = Gruvbox Material Dark
-theme = Gruvbox Material Dark
-# theme = Poimandres
-# theme = Catppuccin Mocha
+# ==========================================================
+# 1. THEME  (MACHINE-MANAGED -- do not hand-edit)
+# ==========================================================
+# theme-set rewrites the line below with
+#   sed -i "s|^theme = .*|theme = $GHOSTTY|"
+# so it must stay uncommented, at column 0, and must be the ONLY such line.
+theme = Kanagawa Wave
 
-# 2. FONT (JetBrains Mono Nerd Font)
-# font-family = "SF Mono"
-# Note: Ghostty embeds JetBrains Mono natively, but we specify the Nerd Font variant.
-font-family = Iosevka Nerd Font 
-#font-family = JetBrainsMono Nerd Font Mono
+# ==========================================================
+# 2. FONT
+# ==========================================================
+# Iosevka is narrow -- more columns at the same point size. SemiBold because
+# Regular reads thin on a dark background. The non-"Mono" Nerd Font variant is
+# deliberate: it keeps icons double-width, which is what most prompts expect.
+font-family = Iosevka Nerd Font
 font-style = SemiBold
-font-size = 14 
-#font-thicken = true
-#font-thicken = true
+font-size = 14
 
-# Line height — matches WezTerm's 1.4 setting
-#adjust-cell-height = 20%
+# 25% extra line spacing -- the single biggest readability win in this file.
 adjust-cell-height = 25%
 
-
-
-# Additional Setups
-cursor-style = block
-#background-blur = true
-
-
-
-
-# Ligatures — comment out if you prefer plain operators
+# Ligatures: calt drives contextual alternates, liga the -> => != forms.
 font-feature = calt
 font-feature = liga
 
-# 3. WINDOW LOOK (Minimalist)
-# Removes standard OS window borders
-window-decoration = false
+# ==========================================================
+# 3. COLOUR, CONTRAST & TRANSPARENCY
+# ==========================================================
 background-opacity = 0.85
-background-blur-radius = 20
+background-blur = 20
 
-# 4. TABS (Clean & Hidden)
-# Ghostty hides tabs by default if there is only one.
-# We disable native GTK tabs to keep it minimalist.
-gtk-tabs-location = bottom
+# Without this, any cell with an explicit background colour stays fully opaque,
+# so Neovim and tmux repaint over the transparency and look like solid slabs.
+# Set false if see-through statuslines and floats read as too busy.
+background-opacity-cells = true
+
+# Floor on the fg/bg contrast ratio. Cheap insurance for the dim ANSI colours
+# that go unreadable once there's a wallpaper showing through them.
+minimum-contrast = 1.1
+
+# Bold text uses the bright palette slot (bold red -> bright red).
+bold-color = bright
+
+# ==========================================================
+# 4. WINDOW
+# ==========================================================
+# No client-side decorations -- Hyprland draws the border.
+window-decoration = false
 gtk-titlebar = false
+gtk-tabs-location = bottom
 
-# 5. PERFORMANCE
-# Ghostty is strictly hardware-accelerated. No need to specify max_fps.
-
-# 6. DEFAULT SHELL
-# (Commented out Windows Git Bash path, uses default Linux shell natively)
-# command = /bin/bash
-
-# 7. BEHAVIOR
-confirm-close-surface = false
 window-padding-x = 10
 window-padding-y = 0
 window-padding-balance = true
 
-# Cursor
+# Nothing here to scroll with a pointer; the GTK overlay bar is just flicker.
+scrollbar = never
+
+# Default 0.7 dims unfocused splits harder than it needs to.
+unfocused-split-opacity = 0.85
+
+# ==========================================================
+# 5. CURSOR
+# ==========================================================
 cursor-style = block
 cursor-style-blink = true
 cursor-opacity = 0.9
 
-# Shell integration (enables better prompt, title, etc.)
-shell-integration = detect
-shell-integration-features = cursor,sudo,title
-
-# Copy on select — quality of life
-copy-on-select = true
-
-# Mouse hidden while typing
-mouse-hide-while-typing = true
-
-# ==========================================================
-# 8. MULTIPLEXING SETUP (The "Vim-like" features)
-# ==========================================================
-# In Ghostty, you don't need a separate "Leader" variable.
-# You define chorded sequences using the `>` symbol.
-# (Press Ctrl+B, let go, then press the next key).
-
-# === EXISTING SHORTCUTS (VS Code Style) ===
-# keybind = ctrl+v=paste_from_clipboard
-# keybind = ctrl+t=new_tab
-# keybind = ctrl+b>q=close_surface
-# keybind = f11=toggle_fullscreen
-# keybind = ctrl+m=toggle_split_zoom
-
-# === NEW MULTIPLEXING KEYS (Leader = Ctrl+B) ===
-
-# 1. SPLITS (Like Vim: v for vertical, s for horizontal/stacked)
-# Press: Ctrl+B -> v
-# keybind = ctrl+b>v=new_split:right
-# Press: Ctrl+B -> s
-# keybind = ctrl+b>s=new_split:down
-
-# 2. NAVIGATION (Move between panes using h/j/k/l)
-# Press: Ctrl+B -> h/j/k/l
-# keybind = ctrl+b>h=goto_split:left
-# keybind = ctrl+b>l=goto_split:right
-# keybind = ctrl+b>k=goto_split:up
-# keybind = ctrl+b>j=goto_split:down
-
-# 3. RESIZING (Shift + Arrows)
-# Press: Ctrl+B -> Shift+Arrow
-# keybind = ctrl+b>shift+left=resize_split:left,7
-# keybind = ctrl+b>shift+right=resize_split:right,7
-# keybind = ctrl+b>shift+up=resize_split:up,7
-# keybind = ctrl+b>shift+down=resize_split:down,7
-
-# 4. UTILITIES
-# Close Pane: Ctrl+B -> x
-# keybind = ctrl+b>x=close_surface
-# Maximize Pane (Zoom): Ctrl+B -> z
-# keybind = ctrl+b>z=toggle_split_zoom
-
-# 5. TAB NAVIGATION (Tmux style)
-# Go to next/previous tab: Leader -> n/p
-# keybind = ctrl+b>n=goto_tab:next
-# keybind = ctrl+b>p=goto_tab:previous
-
-# Jump to specific tabs by number: Leader -> 1-5
-# keybind = ctrl+b>1=goto_tab:1
-# keybind = ctrl+b>2=goto_tab:2
-# keybind = ctrl+b>3=goto_tab:3
-# keybind = ctrl+b>4=goto_tab:4
-# keybind = ctrl+b>5=goto_tab:5
-
-# Enable the Neovide-style liquid cursor smear
+# GLSL cursor trail. Siblings in shaders/: cursor_tail, cursor_warp,
+# ripple_cursor, ripple_rectangle_cursor, rectangle_boom_cursor,
+# sonic_boom_cursor. Swap the filename to change effect; delete both lines to
+# drop the (small) GPU cost. That directory is its own git repo.
 custom-shader = ~/.config/ghostty/shaders/cursor_sweep.glsl
-
-# Forces the animation to run smoothly even when switching windows
+# "always" keeps the animation running when the window loses focus -- without
+# it the boom/ripple shaders freeze mid-effect on unfocus.
 custom-shader-animation = always
 
 # ==========================================================
-# 9. ADDITIONS (System & Quality of Life)
+# 6. SHELL INTEGRATION
 # ==========================================================
+# This is a packed struct: naming a field turns it on, unnamed fields keep
+# their defaults. `path` and `cursor` are already on by default, which is what
+# makes new tabs/splits inherit the working directory.
+shell-integration = detect
+shell-integration-features = cursor,sudo,title,ssh-env,ssh-terminfo
+# ssh-terminfo  installs the xterm-ghostty entry on a remote host the first
+#               time you connect -- no more "unknown terminal type" over SSH.
+#               Inspect or clear the record with `ghostty +ssh-cache`.
+# ssh-env       fallback for hosts where the install can't happen: exports
+#               TERM=xterm-256color for that session.
 
+# ==========================================================
+# 7. NOTIFICATIONS & LINKS
+# ==========================================================
+# Needs OSC 133, which the shell integration above already emits. Only fires
+# when the surface is unfocused, and only for commands that ran long enough to
+# be worth walking away from.
+notify-on-command-finish = unfocused
+notify-on-command-finish-after = 15s
+notify-on-command-finish-action = no-bell,notify
 
-# Scrollback Buffer: Massively increases history so long compile logs never cut off
+# attention = Hyprland urgency hint. no-system keeps GTK from making a sound.
+bell-features = attention,title,no-system
+
+# Preview only real OSC 8 hyperlinks, not every URL-shaped run of text.
+link-previews = osc8
+
+# ==========================================================
+# 8. BEHAVIOUR
+# ==========================================================
+confirm-close-surface = false
+copy-on-select = true
+mouse-hide-while-typing = true
 scrollback-limit = 100000
 
-# Clipboard: Ensures flawless copy/paste integration with Hyprland and Wayland
 clipboard-read = allow
 clipboard-write = allow
 
-# Global Quick-Terminal (The "Quake" Drop-down)
-# Allows triggering a floating terminal from the top of your screen via a global bind
-quick-terminal-position = top
-quick-terminal-animation-duration = 0.2
+# pacman owns this binary; the in-app updater has nothing to do.
+auto-update = off
+
+# ==========================================================
+# 9. QUICK TERMINAL  (the Quake drop-down)  -- NOT USED HERE
+# ==========================================================
+# Ghostty's built-in quick terminal is deliberately left off. It can only be
+# toggled from a Ghostty surface that already has focus, which is the one
+# situation where you don't need it:
+#
+#   * `keybind = global:...` parses on Linux but is macOS-only in 1.3.1 -- it
+#     never reaches the GlobalShortcuts portal (`hyprctl globalshortcuts`
+#     stays empty with the binding loaded).
+#   * The D-Bus side is no help either: `gdbus call --session --dest
+#     com.mitchellh.ghostty --object-path /com/mitchellh/ghostty --method
+#     org.gtk.Actions.List` offers only open-config, present-surface, quit,
+#     new-window-command, new-window and reload-config.
+#
+# SUPER+grave instead drives a normal Ghostty window parked on Hyprland's
+# special:term workspace -- hypr/scripts/term-drop.sh, with the geometry in
+# hypr/modules/windowrules.lua. Re-check this if a Ghostty release lands
+# global keybinds or a quick-terminal D-Bus action on Linux.
+
+# ==========================================================
+# 10. KEYBINDINGS
+# ==========================================================
+# Everything else runs on Ghostty's defaults, which already cover the useful
+# ground -- run `ghostty +list-keybinds` to see them all. Highlights:
+#
+#   Ctrl+Shift+,          reload this file          Ctrl+Shift+P  command palette
+#   Ctrl+Shift+F          search scrollback         Ctrl+Shift+C/V  copy / paste
+#   Ctrl+Shift+PgUp/PgDn  jump between prompts      Ctrl+Shift+T/N  new tab / window
+#   Ctrl+= / Ctrl+-       font size                 Ctrl+0        reset font size
