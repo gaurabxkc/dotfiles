@@ -11,7 +11,9 @@ local runner = "rofi -show run"
 local browser = "~/.config/hypr/scripts/launch_brave.sh"
 local youtube = browser .. " --app=https://youtube.com"
 -- local spotify = browser .. " --app=https://spotify.com"
-local spotify = "spotify-launcher"
+-- --skip-update: never block launch on the (very slow) 171MB CDN download.
+-- Update deliberately instead: spotify-launcher --no-exec --download-attempts 0
+local spotify = "spotify-launcher --skip-update"
 local gemini = browser .. " --app=https://gemini.google.com/u/1/app?pageId=none"
 local discord = "vesktop"
 local canva = browser .. " --app=https://canva.com"

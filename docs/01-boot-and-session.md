@@ -157,8 +157,11 @@ matters if you ever edit them.
 
 ### 1. `~/.config/environment.d/wayland-toolkit.conf`
 
-Read by `systemd --user` at login, before any compositor starts. Shared by both
-the Hyprland and Sway sessions. Its own header explains the design rule:
+The shared half, holding everything that is not session-specific. Nominally
+this is a `systemd --user` feature read at login; on this machine `ly` execs the
+compositor directly, so the Hyprland session parses the file itself instead —
+see [Why Hyprland reads environment.d itself](#why-hyprland-reads-environmentd-itself)
+below. Its own header explains the design rule:
 
 > Session-identity vars (`XDG_CURRENT_DESKTOP` etc.) are intentionally NOT here
 > — those come from each session's `wayland-sessions/*.desktop` `DesktopNames`
@@ -185,16 +188,20 @@ XCURSOR_SIZE=16
 
 ### 2. `~/.config/hypr/modules/env.lua`
 
-Sets **only** what is specific to the Hyprland session:
+Sets **only** what is specific to the Hyprland session, plus the loader that
+pulls in the file above:
 
 ```lua
+-- Reads every ~/.config/environment.d/*.conf and hl.env()s the contents.
+local loaded, problems = load_environment_d()
+
 -- Session identity: hyprland and sway need different values,
 -- so each session supplies its own.
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 
--- Hyprland's own cursor implementation. XCURSOR_* come from environment.d.
+-- Hyprland's own cursor implementation, which has no environment.d equivalent.
 hl.env("HYPRCURSOR_SIZE", "16")
 ```
 
@@ -202,8 +209,12 @@ So there's one home for each:
 
 | File | Scope | Applying a change |
 |---|---|---|
-| `environment.d/wayland-toolkit.conf` | every session | log out and back in |
+| `environment.d/wayland-toolkit.conf` | every session | `hyprctl reload`, then restart affected apps |
 | `hypr/modules/env.lua` | Hyprland only | `hyprctl reload`, then restart affected apps |
+
+Either way you must restart the apps you care about. A process only ever sees
+the environment it was spawned with, so a reload changes nothing that is
+already running.
 
 > These two files used to duplicate roughly fifteen variables between them —
 > identical values, so nothing misbehaved, but *changing one appeared to do
@@ -211,8 +222,35 @@ So there's one home for each:
 > `env.lua`.
 > → [15-gotchas](15-gotchas-and-known-issues.md#smaller-things)
 
-**After editing `environment.d`, log out and back in.** systemd reads that
-directory once at session start; there is no reload.
+### Why Hyprland reads environment.d itself
+
+`environment.d` is a `systemd --user` feature: the user manager parses those
+files and hands the result to everything it launches. That only reaches a
+compositor started **through** the user manager, i.e. via `uwsm` or a session
+`.desktop` wired into systemd.
+
+`ly` does neither. It execs `/usr/bin/start-hyprland` directly from the tty, so
+nothing in the session is a child of `user@1000.service`. The user manager still
+parses the file perfectly — `systemctl --user show-environment` lists all
+thirteen variables — but there is no path from there into Hyprland, and every
+client it spawns was missing all of them.
+
+That failure is completely silent, because each variable's absence just means a
+toolkit uses its built-in default. It went unnoticed until the mouse cursor
+visibly grew: `XCURSOR_SIZE` was unset, so GTK, Qt and XWayland each fell back
+to 24 instead of 16.
+
+`load_environment_d()` in `env.lua` closes the gap by parsing the files in
+Lua — comments, quotes and `$VAR` expansion included — and calling `hl.env()`
+for each entry. `environment.d` remains the single source of truth, and it now
+works under a systemd session *and* under `ly`'s bare exec. If the directory
+ever goes missing or a line is malformed, the loader raises an `hl.notify()`
+rather than failing quietly again.
+
+**The Sway session is still affected.** It has no equivalent loader, so it runs
+without those thirteen variables. Booting Sway from `hyprland-uwsm.desktop`'s
+equivalent (`uwsm start sway`) would fix it properly, for both sessions, by
+making the compositor a real systemd user service.
 
 ---
 

@@ -80,7 +80,7 @@ Keep this handy. Most changes need one of these, not a reboot.
 | Ghostty | `Ctrl + Shift + ,` in each window |
 | zsh | `reload-zsh` (or open a new terminal) |
 | Rofi, btop, hyprlock, Qt apps | Nothing — next launch |
-| `environment.d/` | Log out and back in |
+| `environment.d/` | `hyprctl reload`, then relaunch the affected apps |
 
 ---
 

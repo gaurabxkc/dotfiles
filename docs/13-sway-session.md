@@ -77,11 +77,19 @@ There is no `bar {}` block on purpose — Waybar is the bar here too.
 | **Theme** | Waybar and SwayNC follow `theme-set` in both sessions |
 | **`launch_brave.sh`** | ⚠ `sway/config.d/00-vars.conf` points at `~/.config/hypr/scripts/launch_brave.sh` |
 | **`nightlight.sh`** | ⚠ also under `hypr/scripts/`, since the duplicate here was removed |
-| **Environment** | `environment.d/wayland-toolkit.conf` is read by both |
+| **Environment** | ⚠ `environment.d/wayland-toolkit.conf` reaches Hyprland only — Sway runs without those 13 vars |
 
 ⚠ **The Sway session depends on a file under `hypr/`.** If you ever reorganise
 `hypr/scripts/`, the Sway config breaks. This is intentional (no point duplicating
 the script) but easy to forget.
+
+⚠ **Sway does not get `environment.d`.** `ly` execs the compositor straight from
+the tty, so no session is a child of `systemd --user` and nothing applies those
+files; Hyprland works around it by parsing them in `env.lua`, and Sway has no
+equivalent. Expect wrong Qt theming (`QT_QPA_PLATFORMTHEME`), a 24px cursor
+(`XCURSOR_SIZE`) and X11-first toolkit fallbacks here. Starting Sway with
+`uwsm start sway` would fix it at the root, for both sessions.
+→ [01-boot-and-session](01-boot-and-session.md#why-hyprland-reads-environmentd-itself)
 
 And in the other direction: **the four scripts in `sway/scripts/` are used by
 SwayNC in the Hyprland session too.** The directory name is misleading — they

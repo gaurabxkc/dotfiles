@@ -251,6 +251,11 @@ unused `music.conf` entry point sources it.
 - `hypr/modules/env.lua` duplicated ~15 variables from
   `environment.d/wayland-toolkit.conf`, so editing one appeared to do nothing.
   It now sets only the session-identity trio and `HYPRCURSOR_SIZE`.
+  **Follow-up:** removing the duplicates exposed the fact that `environment.d`
+  never applied here at all — `ly` execs Hyprland outside `systemd --user`, so
+  the vars had *only* ever worked because `env.lua` set them too. The cursor
+  jumped to 24px. `env.lua` now parses `environment.d` itself.
+  → [01-boot-and-session](01-boot-and-session.md#why-hyprland-reads-environmentd-itself)
 - `udiskie &` in `autostart.lua` — `hl.exec_cmd` is already async. The `&` is gone.
 - `docs/` and `README.md` were invisible to git (the whitelist `.gitignore`).
   The whole whitelist is gone now — see the stow migration below.
