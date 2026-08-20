@@ -22,6 +22,7 @@ HYPRLOCK_LAYOUT="$HOME/.config/hyprlock/layouts/layout-dashboard.conf"
 
 current_theme()    { [[ -f $STATE_FILE ]] && sed -n 's/^THEME=//p' "$STATE_FILE" | head -1; }
 current_wallpaper() { [[ -f $STATE_FILE ]] && sed -n 's/^WALLPAPER=//p' "$STATE_FILE" | head -1; }
+current_font()      { [[ -f $STATE_FILE ]] && sed -n 's/^FONT=//p' "$STATE_FILE" | head -1; }
 
 THEME=$(current_theme)
 
@@ -112,11 +113,15 @@ if [[ -f $HYPRLOCK_LAYOUT ]]; then
         || echo "wall-set: warning -- could not update hyprlock layout" >&2
 fi
 
-# Rewrite state with both keys, preserving THEME. Full rewrite rather than a
-# patch, matching how theme-set treats every file it generates.
+# Rewrite state with every key, preserving the ones this script does not own.
+# Full rewrite rather than a patch, matching how theme-set treats every file it
+# generates -- which means anything NOT re-emitted here is silently dropped, so
+# a new key in state has to be added here too.
 mkdir -p "$THEME_DIR"
+FONT=$(current_font)
 {
     [[ -n $THEME ]] && printf 'THEME=%s\n' "$THEME"
+    [[ -n $FONT ]] && printf 'FONT=%s\n' "$FONT"
     printf 'WALLPAPER=%s\n' "$TARGET"
 } > "$STATE_FILE"
 

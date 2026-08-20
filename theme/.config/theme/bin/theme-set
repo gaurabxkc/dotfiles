@@ -12,11 +12,14 @@ set -uo pipefail
 
 THEME_DIR="$HOME/.config/theme"
 PALETTE_DIR="$THEME_DIR/palettes"
+FONT_DIR="$THEME_DIR/fonts"
 TEMPLATE_DIR="$THEME_DIR/templates"
 STATE_FILE="$THEME_DIR/state"
 WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
 
 THEMES=(catppuccin dracula everforest gruvbox-material kanagawa nord rose-pine tokyo-night)
+FONTS=(iosevka jetbrains plain)
+DEFAULT_FONT=iosevka
 
 # ---------------------------------------------------------------- reporting --
 RESULTS=()
@@ -26,39 +29,96 @@ err()  { RESULTS+=("  \033[31m✗\033[0m $1"); }
 
 current_theme() { [[ -f $STATE_FILE ]] && sed -n 's/^THEME=//p' "$STATE_FILE" | head -1; }
 
+# Fonts arrived after themes did, so an existing state file has no FONT= line.
+# Fall back to the default profile rather than erroring -- that profile is the
+# fonts this setup already used, so the fallback is a no-op.
+current_font() {
+    local f=""
+    [[ -f $STATE_FILE ]] && f=$(sed -n 's/^FONT=//p' "$STATE_FILE" | head -1)
+    printf '%s' "${f:-$DEFAULT_FONT}"
+}
+current_wallpaper() { [[ -f $STATE_FILE ]] && sed -n 's/^WALLPAPER=//p' "$STATE_FILE" | head -1; }
+
 usage() {
     cat <<USAGE
 theme-set -- apply a colour theme across the whole desktop
 
-  theme-set <slug>    apply a theme
-  theme-set --list    list available themes
-  theme-set           print the current theme
+  theme-set <slug>          apply a theme
+  theme-set --list          list available themes
+  theme-set                 print the current theme
 
-Available: ${THEMES[*]}
+  theme-set --font <slug>   apply a font profile, keeping the current theme
+  theme-set --list-fonts    list available font profiles
+
+  --keep-wallpaper          reuse the wallpaper already in state instead of
+                            re-rolling a random one from the theme's folder
+
+Themes: ${THEMES[*]}
+Fonts:  ${FONTS[*]}
 USAGE
 }
 
 # --------------------------------------------------------------- arg parsing --
-case "${1-}" in
-    "")
-        cur=$(current_theme)
-        if [[ -n $cur ]]; then echo "$cur"; else
-            echo "no theme set yet -- run: theme-set <slug>" >&2; exit 1
-        fi
-        exit 0 ;;
-    -h|--help) usage; exit 0 ;;
-    --list)
-        cur=$(current_theme)
-        for t in "${THEMES[@]}"; do
-            [[ $t == "$cur" ]] && printf '  * %s\n' "$t" || printf '    %s\n' "$t"
-        done
-        exit 0 ;;
-esac
+list_set() {  # list_set <current> <item>...   -- star the current one
+    local cur="$1"; shift
+    local i
+    for i in "$@"; do
+        [[ $i == "$cur" ]] && printf '  * %s\n' "$i" || printf '    %s\n' "$i"
+    done
+}
 
-THEME="$1"
+THEME=""
+FONT=""
+KEEP_WALLPAPER=0
+
+if (( $# == 0 )); then
+    cur=$(current_theme)
+    if [[ -n $cur ]]; then
+        printf '%s (font: %s)\n' "$cur" "$(current_font)"
+    else
+        echo "no theme set yet -- run: theme-set <slug>" >&2; exit 1
+    fi
+    exit 0
+fi
+
+while (( $# )); do
+    case "$1" in
+        -h|--help)    usage; exit 0 ;;
+        --list)       list_set "$(current_theme)" "${THEMES[@]}"; exit 0 ;;
+        --list-fonts) list_set "$(current_font)"  "${FONTS[@]}";  exit 0 ;;
+        # --font implies --keep-wallpaper: changing typeface should not also
+        # reshuffle the desktop background out from under you.
+        --font)
+            FONT="${2-}"
+            [[ -n $FONT ]] || { echo "theme-set: --font needs a profile name" >&2; exit 1; }
+            KEEP_WALLPAPER=1; shift 2 ;;
+        --font=*)
+            FONT="${1#*=}"; KEEP_WALLPAPER=1; shift ;;
+        --keep-wallpaper)
+            KEEP_WALLPAPER=1; shift ;;
+        -*)
+            echo "theme-set: unknown option '$1'" >&2; usage >&2; exit 1 ;;
+        *)
+            [[ -z $THEME ]] || { echo "theme-set: only one theme at a time" >&2; exit 1; }
+            THEME="$1"; shift ;;
+    esac
+done
+
+# A bare --font keeps the theme that is already applied.
+if [[ -z $THEME ]]; then
+    THEME=$(current_theme)
+    [[ -n $THEME ]] || { echo "theme-set: no theme set yet -- run: theme-set <slug>" >&2; exit 1; }
+fi
+[[ -n $FONT ]] || FONT=$(current_font)
+
 if ! printf '%s\n' "${THEMES[@]}" | grep -qx "$THEME"; then
     echo "theme-set: unknown theme '$THEME'" >&2
     echo "run 'theme-set --list' to see available themes" >&2
+    exit 1
+fi
+if ! printf '%s\n' "${FONTS[@]}" | grep -qx "$FONT"; then
+    echo "theme-set: unknown font profile '$FONT'" >&2
+    echo "run 'theme-set --list-fonts' to see available profiles" >&2
     exit 1
 fi
 
@@ -66,6 +126,17 @@ PALETTE="$PALETTE_DIR/$THEME.sh"
 [[ -f $PALETTE ]] || { echo "theme-set: missing palette $PALETTE" >&2; exit 1; }
 # shellcheck source=/dev/null
 . "$PALETTE"
+
+# The palette owns colours and per-app theme names; the font profile owns
+# families and sizes. The two sets are disjoint except for NAME, which both
+# define -- so stash the palette's before sourcing the profile over it.
+THEME_NAME="$NAME"
+FONT_PROFILE="$FONT_DIR/$FONT.sh"
+[[ -f $FONT_PROFILE ]] || { echo "theme-set: missing font profile $FONT_PROFILE" >&2; exit 1; }
+# shellcheck source=/dev/null
+. "$FONT_PROFILE"
+FONT_NAME="$NAME"
+NAME="$THEME_NAME"
 
 # Resolve the wallpaper path once; several steps reference it. Each theme has
 # a folder of several minimal wallpapers -- pick one at random on every run
@@ -88,6 +159,18 @@ done
 unset _all _f
 (( ${#CANDIDATES[@]} )) && WALLPAPER="${CANDIDATES[RANDOM % ${#CANDIDATES[@]}]}"
 
+# --keep-wallpaper (and therefore --font) reuses whatever is already applied,
+# so a font change is visually a font change and nothing else. Only honoured if
+# the recorded file still exists and belongs to the theme being applied --
+# otherwise fall through to the random pick above.
+if (( KEEP_WALLPAPER )); then
+    _kept=$(current_wallpaper)
+    if [[ -n $_kept && -f $_kept && $(dirname "$_kept") == "$WALLPAPER_DIR/$THEME" ]]; then
+        WALLPAPER="$_kept"
+    fi
+    unset _kept
+fi
+
 # Write to a temp file then move into place, so a failed generation never
 # leaves a half-written config behind.
 atomic_write() {
@@ -100,6 +183,54 @@ atomic_write() {
     tmp=$(mktemp) || return 1
     cat > "$tmp" || { rm -f "$tmp"; return 1; }
     mv "$tmp" "$dest"
+}
+
+# Fontconfig SUBSTITUTES a missing family rather than failing, so nothing
+# downstream ever errors -- the rofi template asked for "FiraCode Nerd Font"
+# for months and quietly got Noto Sans. fc-list is the only honest check.
+FONT_MISSING=()
+font_ok() {
+    command -v fc-list >/dev/null || return 0   # cannot check; assume present
+    fc-list -q "$1" && return 0
+    printf '%s\n' "${FONT_MISSING[@]}" | grep -qxF "$1" || FONT_MISSING+=("$1")
+    return 1
+}
+
+# ======================================================================
+# Fonts -- waybar's three-tier stack, regenerated from the font profile.
+# ======================================================================
+gen_fonts() {
+    local dest="$HOME/.config/waybar/tokens/fonts.css"
+    [[ -d ${dest%/*} ]] || { warn "fonts: waybar tokens dir missing, skipped"; return; }
+
+    font_ok "$UI" || warn "fonts: '$UI' not installed -- waybar text will substitute"
+    font_ok "$MONO_PROPO" || warn "fonts: '$MONO_PROPO' not installed -- waybar meter bars may tofu"
+    font_ok "Symbols Nerd Font" || warn "fonts: Symbols Nerd Font not installed -- waybar icons will tofu"
+
+    atomic_write "$dest" <<CSS || { err "fonts: write failed"; return; }
+/* Generated by theme-set (font: $FONT) -- do not edit manually */
+
+/* Three tiers, and every glyph in the bar has exactly one home:
+     $UI -- latin text, and … (U+2026, the media truncation mark)
+     Symbols Nerd Font -- all 86 icon glyphs the modules use
+     $MONO_PROPO -- ▁▂▃▄▅▆▇, the media equaliser bars
+   The UI face carries no icons and no block elements, and Symbols Nerd Font
+   carries no block elements, so dropping either of the last two leaves visible
+   tofu. Order matters: the mono face is itself Nerd-patched and would serve
+   the icons if it came first, at monospace metrics beside proportional text.
+
+   font-size is declared rather than inherited. With no size anywhere in this
+   config the bar silently took the GTK default from gtk-3.0/settings.ini, so
+   changing the desktop font resized the bar. Modules still bump their numbers
+   with <span size='11pt'> Pango markup, which is relative to nothing here --
+   revisit those if SIZE_BAR ever moves far from 10. */
+* {
+  font-family: "$UI", "Symbols Nerd Font", "$MONO_PROPO";
+  font-size: ${SIZE_BAR}pt;
+  font-weight: 500;
+}
+CSS
+    ok "fonts: $FONT_NAME (waybar tokens/fonts.css)"
 }
 
 # ======================================================================
@@ -251,7 +382,13 @@ gen_rofi() {
     local cfg="$HOME/.config/rofi/config.rasi"
     [[ -f $tpl ]] || { warn "rofi: template missing, skipped"; return; }
 
-    sed -e "s|^\(\s*bg0:\s*\).*|\1#$BG0;|" \
+    # The rofi theme file is rendered from the template on every run, so the font
+    # has to be substituted here too -- there is nowhere else it could persist.
+    local rofi_font="$ROFI $ROFI_STYLE $SIZE_ROFI"
+    font_ok "$ROFI" || warn "rofi: '$ROFI' not installed, falling back to a substitute"
+
+    sed -e "s|^\(\s*font:\s*\).*|\1\"$rofi_font\";|" \
+        -e "s|^\(\s*bg0:\s*\).*|\1#$BG0;|" \
         -e "s|^\(\s*bg1:\s*\).*|\1#$BG1;|" \
         -e "s|^\(\s*fg0:\s*\).*|\1#$FG0;|" \
         -e "s|^\(\s*accent-color:\s*\).*|\1#$ACCENT;|" \
@@ -350,6 +487,20 @@ gen_ghostty() {
     local cfg="$HOME/.config/ghostty/config"
     [[ -f $cfg ]] || { warn "ghostty: config missing, skipped"; return; }
     sed -i --follow-symlinks "s|^theme = .*|theme = $GHOSTTY|" "$cfg" || { err "ghostty: sed failed"; return; }
+
+    # Font family/style/size come from the font profile. Guarded separately from
+    # the theme: a missing family would be substituted silently by fontconfig,
+    # so leave the previous (working) font in place rather than writing a name
+    # that renders as something else entirely.
+    if font_ok "$MONO"; then
+        sed -i --follow-symlinks \
+            -e "s|^font-family = .*|font-family = $MONO|" \
+            -e "s|^font-style = .*|font-style = $MONO_STYLE|" \
+            -e "s|^font-size = .*|font-size = $SIZE_TERM|" \
+            "$cfg" || warn "ghostty: font sed failed, colours still applied"
+    else
+        warn "ghostty: '$MONO' not installed, font left unchanged"
+    fi
 
     # Ghostty does NOT watch its config file -- the only way to apply a change
     # to a running window is its reload_config keybind (ctrl+shift+comma), and
@@ -460,6 +611,20 @@ gen_gtk() {
     command -v gsettings >/dev/null &&
         gsettings set org.gnome.desktop.interface gtk-theme "$GTK" 2>/dev/null
 
+    # Font name, from the font profile. GTK wants one "Family Size" string.
+    if font_ok "$UI_GTK"; then
+        local gtk_font="$UI_GTK $SIZE_GTK"
+        for f in "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"; do
+            [[ -f $f ]] && sed -i --follow-symlinks "s|^gtk-font-name=.*|gtk-font-name=$gtk_font|" "$f"
+        done
+        [[ -f $HOME/.gtkrc-2.0 ]] &&
+            sed -i --follow-symlinks "s|^gtk-font-name=.*|gtk-font-name=\"$gtk_font\"|" "$HOME/.gtkrc-2.0"
+        command -v gsettings >/dev/null &&
+            gsettings set org.gnome.desktop.interface font-name "$gtk_font" 2>/dev/null
+    else
+        warn "gtk: '$UI_GTK' not installed, font left unchanged"
+    fi
+
     # GTK2 reads ~/.gtkrc-2.0, which nwg-look owns and theme-set used to ignore
     # entirely -- so legacy GTK2 apps stayed on whatever theme was set last time
     # nwg-look ran. Patch it too. (nwg-look will still clobber this if it is run
@@ -498,6 +663,16 @@ gen_xsettingsd() {
     [[ -d /usr/share/themes/$GTK ]] || { warn "xsettingsd: theme not installed, skipped"; return; }
     sed -i --follow-symlinks "s|^Net/ThemeName .*|Net/ThemeName \"$GTK\"|" "$cfg" \
         || { err "xsettingsd: sed failed"; return; }
+
+    # Gtk/FontName is how X11/XWayland apps learn the UI font. The key is not in
+    # the stock config, so append it the first time rather than only substituting.
+    if font_ok "$UI_GTK"; then
+        if grep -q '^Gtk/FontName ' "$cfg"; then
+            sed -i --follow-symlinks "s|^Gtk/FontName .*|Gtk/FontName \"$UI_GTK $SIZE_GTK\"|" "$cfg"
+        else
+            printf 'Gtk/FontName "%s %s"\n' "$UI_GTK" "$SIZE_GTK" >> "$(readlink -f "$cfg")"
+        fi
+    fi
 
     # Rewriting the file is not enough: xsettingsd only re-reads it on SIGHUP.
     # Without this, X11/XWayland apps that take their theme via XSETTINGS keep
@@ -630,6 +805,7 @@ reload_all() {
 
 # ================================================================== run it ==
 gen_waybar
+gen_fonts
 gen_hypr
 gen_hyprlock
 gen_rofi
@@ -651,9 +827,13 @@ reload_all
 mkdir -p "$THEME_DIR"
 {
     printf 'THEME=%s\n' "$THEME"
+    printf 'FONT=%s\n' "$FONT"
     [[ -n $WALLPAPER ]] && printf 'WALLPAPER=%s\n' "$WALLPAPER"
 } > "$STATE_FILE"
 
-printf '\n\033[1m%s\033[0m applied\n\n' "$NAME"
+printf '\n\033[1m%s\033[0m + \033[1m%s\033[0m applied\n\n' "$NAME" "$FONT_NAME"
 printf '%b\n' "${RESULTS[@]}"
+if (( ${#FONT_MISSING[@]} )); then
+    printf '\n\033[33mNot installed:\033[0m %s\n' "$(printf '%s, ' "${FONT_MISSING[@]}" | sed 's/, $//')"
+fi
 printf '\nNext-launch only: rofi, btop, Qt apps, nvim, hyprlock, zathura, new shells\n'
