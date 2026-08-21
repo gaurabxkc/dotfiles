@@ -9,5 +9,7 @@ application/pdf=org.pwmt.zathura.desktop
 x-scheme-handler/discord=vesktop.desktop
 x-scheme-handler/claude=com.anthropic.Claude.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+x-scheme-handler/koodo-reader=koodo-reader.desktop
+x-scheme-handler/discord-1490863275074781305=koodo-reader.desktop
 
 [Added Associations]
