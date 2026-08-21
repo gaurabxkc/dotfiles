@@ -72,28 +72,80 @@ you open a new window.
 ### The cursor shader
 
 ```ini
-custom-shader = ~/.config/ghostty/shaders/cursor_sweep.glsl
+cursor-style-blink = false
+custom-shader = ~/.config/ghostty/shaders-local/cursor_sweep_custom.glsl
+custom-shader = ~/.config/ghostty/shaders-local/ripple_cursor_custom.glsl
 custom-shader-animation = always
 ```
 
-A GLSL shader that animates the cursor as it moves. Seven are available:
+GLSL shaders that animate the cursor, in **two chained layers**. Ghostty runs
+them in the order listed, each reading the previous one's output through
+`iChannel0`, so the trail comes first and the pulse composites on top:
+
+1. **`cursor_sweep_custom`** — the trail. A block that shrinks from the previous
+   cell to the new one, fading along its length, with a soft halo around it.
+2. **`ripple_cursor_custom`** — a tight ring that fires whenever the cursor
+   *width* changes, i.e. block ↔ line, i.e. every Neovim mode switch.
+
+`cursor-style-blink` is off because the trail is drawn from the cursor's own
+position — a blink blanks the source and chops the tail mid-flight.
+
+#### Two directories, on purpose
 
 ```
-cursor_sweep.glsl              ← active
-cursor_tail.glsl
-cursor_warp.glsl
-ripple_cursor.glsl
-ripple_rectangle_cursor.glsl
-rectangle_boom_cursor.glsl
-sonic_boom_cursor.glsl
+shaders/          pristine upstream clone — never edited
+shaders-local/    the tuned derivatives — what the config actually loads
 ```
 
-Swap by changing the filename. They cost a little GPU time; remove the two lines
-entirely if you want it gone.
+`shaders/` is a clone of [sahaj-b/ghostty-cursor-shaders][gcs] with its remote
+intact. Leaving it untouched keeps `git -C ~/.config/ghostty/shaders pull`
+conflict-free and leaves a baseline to diff against:
 
-⚠ **`ghostty/shaders/` is its own git repo**, cloned separately, and is excluded
-from the `~/.config` repo — otherwise git would try to stage it as a submodule
-pointer with no `.gitmodules` backing it.
+```sh
+diff ~/.config/ghostty/shaders/cursor_sweep.glsl \
+     ~/.config/ghostty/shaders-local/cursor_sweep_custom.glsl
+```
+
+[gcs]: https://github.com/sahaj-b/ghostty-cursor-shaders
+
+⚠ **`ghostty/shaders/` is its own git repo**, cloned separately, and
+`.gitignore` excludes it from this repo — otherwise git would stage it as a
+submodule pointer with no `.gitmodules` behind it. That exclusion is also the
+reason tuned copies live in `shaders-local/` rather than next to their
+originals: **anything dropped inside `shaders/` is untracked and unbacked-up.**
+
+The other five effects are in `shaders/`, unused but available: `cursor_tail`
+(kitty-like comet), `cursor_warp` (Neovide-like, the most customizable of the
+set), `ripple_rectangle_cursor`, `rectangle_boom_cursor`, `sonic_boom_cursor`.
+To try one, point a `custom-shader` line at it — no copy needed until you want
+to change its numbers.
+
+#### Tuning
+
+Every knob is a `const` at the top of the two files in `shaders-local/`, each
+carrying the upstream default in a comment. The ones worth knowing:
+
+| Const | Set to | Does |
+|---|---|---|
+| `THRESHOLD_MIN_DISTANCE` | `0.8` | how far the cursor must move, in cursor heights, before a trail is drawn. Upstream hardcodes `1.5`, which only smears big jumps; `0.8` catches single-line `j`/`k` hops. **Raise this first if typing ever feels busy.** |
+| `TRAIL_LENGTH` | `0.85` | how far back the trail starts. `1.0` = at the previous cell |
+| `DURATION` | `0.25` | seconds for the trail to resolve |
+| `FADE_EXPONENT` | `2.5` | how hard the tail dissolves. `FADE_ENABLED = 0.0` restores upstream's flat alpha |
+| `GLOW_STRENGTH` | `0.35` | the halo. `0.0` disables it |
+| `MAX_RADIUS` | `0.03` | ripple size, in normalized units (screen height = `2.0`) |
+
+Both files pull their colour from `iCurrentCursorColor`, so the effect follows
+the desktop theme instead of needing a repaint on every switch.
+
+⚠ **The trail's easing must end at exactly 1.0.** Each file ships a stack of
+easing functions to comment in and out, but in `cursor_sweep_custom` the shrink
+is `mix(tailStart, head, ease(progress))` — pick a curve that overshoots
+(EaseOutBack, Elastic, the parametric Spring) and the trail extrapolates *past*
+the cursor and flips out the far side. Currently EaseOutQuint. The ripple has no
+such constraint; overshoot there just looks springy.
+
+The whole thing costs a little GPU time. Remove the three `custom-shader*` lines
+if you want it gone.
 
 ### Keybindings — all disabled
 
@@ -155,7 +207,9 @@ If you want to pin one theme permanently regardless of the desktop theme, remove
 | Opaque background | `background-opacity = 1.0` |
 | Tighter lines | `adjust-cell-height = 10%` |
 | No ligatures | Remove the two `font-feature` lines |
-| No cursor animation | Remove the two `custom-shader` lines |
+| Calmer cursor trail | `THRESHOLD_MIN_DISTANCE = 1.5` in `shaders-local/cursor_sweep_custom.glsl` |
+| Trail only, no mode pulse | Remove the second `custom-shader` line |
+| No cursor animation | Remove the three `custom-shader*` lines |
 
 `Ctrl + Shift + ,` after editing.
 

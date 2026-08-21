@@ -101,18 +101,40 @@ unfocused-split-opacity = 0.85
 cursor-style = block
 cursor-opacity = 0.9
 
-# Left on deliberately, but note it fights the trail shader below: the smear is
-# drawn from the cursor's own position, so a blink chops the tail mid-flight.
-# Set this to false if the trail ever looks like it is stuttering.
-cursor-style-blink = true
+# Off, and this is the resolved end of the argument the old comment here was
+# having with itself: the trail is drawn from the cursor's own position, so a
+# blink blanks the source and chops the tail mid-flight. With the longer,
+# glowing smear below that stopped being an occasional stutter and became the
+# normal case. What it costs is the blink as a find-the-cursor cue on a full
+# screen of text -- cursor-opacity above, and the trail itself, carry that now.
+cursor-style-blink = false
 
-# GLSL cursor trail. Siblings in shaders/: cursor_tail, cursor_warp,
-# ripple_cursor, ripple_rectangle_cursor, rectangle_boom_cursor,
-# sonic_boom_cursor. Swap the filename to change effect; delete both lines to
-# drop the (small) GPU cost. That directory is its own git repo.
-custom-shader = ~/.config/ghostty/shaders/cursor_sweep.glsl
+# GLSL cursor animation, in two chained layers. Shaders run in the order listed,
+# each reading the previous one's output through iChannel0, so the trail has to
+# come first and the mode pulse composites on top of it.
+#
+#   1. cursor_sweep_custom -- the trail: a block that shrinks from the previous
+#      cell to the new one, fading along its length with a soft halo.
+#   2. ripple_cursor_custom -- a tight ring that fires when the cursor WIDTH
+#      changes, i.e. block <-> line, i.e. every Neovim mode switch.
+#
+# TWO DIRECTORIES, on purpose:
+#   shaders/       pristine clone of github.com/sahaj-b/ghostty-cursor-shaders.
+#                  Never edited, so `git pull` there stays clean and there is a
+#                  baseline to diff against. It is its own git repo, and
+#                  dotfiles/.gitignore excludes it wholesale -- which is exactly
+#                  why nothing local may live in it: it would not be tracked.
+#                  The rest of the menu is in there: cursor_tail, cursor_warp,
+#                  ripple_rectangle_cursor, rectangle_boom_cursor, sonic_boom.
+#   shaders-local/ the tuned derivatives below. Tracked by the dotfiles repo.
+#
+# Tunables are at the top of each file, commented. Drop the second line for the
+# trail alone; drop all three to remove the (small) GPU cost entirely.
+custom-shader = ~/.config/ghostty/shaders-local/cursor_sweep_custom.glsl
+custom-shader = ~/.config/ghostty/shaders-local/ripple_cursor_custom.glsl
 # "always" keeps the animation running when the window loses focus -- without
-# it the boom/ripple shaders freeze mid-effect on unfocus.
+# it the ripple freezes mid-effect on unfocus (unfocusing swaps the cursor to a
+# hollow block, which is itself a width change, so it *triggers* the ripple).
 custom-shader-animation = always
 
 # ==========================================================
