@@ -5,6 +5,11 @@
 @import "tokens/widget.css";
 @import "tokens/batt-clock.css";
 @import "tokens/slider.css";
+/* shape.css is generated from the active BAR profile and must stay LAST:
+   GTK3 CSS has no length variables, so it overrides the geometry above
+   (margins, corner radii, capsule padding) rather than parameterising it,
+   and an override only wins if it is parsed after what it overrides. */
+@import "tokens/shape.css";
 
 * {
   margin: 0;

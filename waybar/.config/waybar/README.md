@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/150b7b3d-9b5d-4a0f-a7a4-47977d99e9e5
 
 ```
 waybar/
-├── config.jsonc                     # Entry point, loads all modules
+├── config.jsonc                     # ← GENERATED; edit theme/bars/ instead
 ├── style.css                        # Main stylesheet
 ├── modules/                         # Each module in its own file
 │   ├── audio.jsonc
@@ -32,12 +32,37 @@ waybar/
 ├── config-sway.jsonc                # bar entry point for the sway session
 └── tokens/                          # CSS variables
     ├── colors.css                   # ← GENERATED; edit theme/palettes/ instead
+    ├── fonts.css                    # ← GENERATED; edit theme/fonts/ instead
+    ├── shape.css                    # ← GENERATED; edit theme/bars/ instead
     ├── batt-clock.css
     ├── slider.css
     ├── state.css
     ├── widget.css
     └── workspace.css
 ```
+
+## What is generated
+
+`config.jsonc` and three of the token files are written by `theme-set` and
+overwritten on every switch — a hand edit to any of them is lost. They come from
+three independent axes in [`theme/`](../../../theme/.config/theme/README.md):
+
+| File | Source | Carries |
+| --- | --- | --- |
+| `config.jsonc` | `theme/bars/<slug>.sh` | position, height, spacing, module lists |
+| `tokens/shape.css` | `theme/bars/<slug>.sh` | capsule margins, radii, padding, bar background |
+| `tokens/colors.css` | `theme/palettes/<slug>.sh` | every colour |
+| `tokens/fonts.css` | `theme/fonts/<slug>.sh` | the three-tier glyph stack + size |
+
+`modules/*.jsonc` is the **library**, not a per-bar choice: every file is
+included whatever the active bar is, and a module nothing references is inert.
+A bar profile only picks names out of it, so adding a module means editing these
+files, while rearranging one means editing a bar profile.
+
+`shape.css` is imported **last** by `style.css` and overrides the geometry in
+`widget.css` / `workspace.css` rather than parameterising it — GTK3 CSS has no
+length variables, so parse order is the only mechanism available. Those two
+files keep their values as the defaults they already were.
 
 ---
 
