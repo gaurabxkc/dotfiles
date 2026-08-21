@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""wall-gen -- draw the collection's typeset wallpapers from the palettes.
+
+The wallpaper this started from was a single equation, Computer Modern on a
+flat field, and measuring it showed it was not a one-off: the background was
+BG0 exactly, the glyphs FG0 exactly, and the ink box sat dead centre at half
+the frame width. This generates the rest of that collection from the same rule,
+so a theme's wallpapers come out of `palettes/<slug>.sh` the way its waybar
+colours and its rofi theme already do -- matched by construction, not by eye.
+
+  wall-gen                every theme, skipping what is already there
+  wall-gen rose-pine      one theme
+  wall-gen --force        re-render over existing files
+  wall-gen --list         what would be written, and where
+  wall-gen --size WxH     something other than 2560x1600
+  wall-gen --out DIR      somewhere other than ~/Pictures/Wallpapers
+
+Non-destructive, like theme-fetch-wallpapers: it writes only the filenames in
+its own catalogue, never deletes, and leaves the hand-made theme-<slug>.* cover
+symlinks alone.
+
+Three kinds of entry, all composed by the same measure-and-centre rule in
+mathtype.fit():
+
+  math      a LaTeX subset, typeset by lib/mathtype.py
+  diagram   a line drawing from lib/walldraw.py, named by key
+  prose     lines of type, for the ones that are words
+
+`\\a{...}` marks the accent-coloured span. On an equation that is the result;
+on a definition, the term being defined; in a diagram, the one curve the
+drawing exists to show.
+"""
+
+import os
+import sys
+
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib")
+)
+
+import mathtype as mt  # noqa: E402
+import palette as pal  # noqa: E402
+import walldraw  # noqa: E402
+
+WALLPAPER_DIR = os.path.join(os.path.expanduser("~"), "Pictures/Wallpapers")
+SIZE = (2560, 1600)  # 16:10, the aspect of the panel this is built on
+
+# A single glyph is its own composition -- it wants to be a monolith, not a
+# line of type, so it gets more of the frame than an expression does.
+GLYPH = {"width": 0.34, "height": 0.62}
+
+# A diagram that is inherently tall -- stacked panels, a column, a circle --
+# hits the height cap while its width is still nowhere near the other one, and
+# comes out floating in a frame that is mostly margin. These get more of it.
+TALL = {"height": 0.60}
+
+CATALOGUE = {
+    # Soft, muted, elegant -- the two most beautiful results in mathematics,
+    # and the curve a cable hangs in.
+    "rose-pine": [
+        ("euler-identity", {"math": r"e^{i\pi} + 1 = \a{0}"}),
+        (
+            "gaussian-integral",
+            {"math": r"\int_{-\infty}^{\infty} e^{-x^2}\,dx = \a{\sqrt{\pi}}"},
+        ),
+        ("catenary-bridge", {"diagram": "catenary-bridge"}),
+        ("nirantar", {"prose": ["निरन्तर"], "family": mt.DEVANAGARI, "width": 0.42}),
+    ],
+    # Pastel and playful: the two results that surprise people the most.
+    "catppuccin": [
+        (
+            "basel-problem",
+            {"math": r"\sum_{n=1}^{\infty}\frac{1}{n^2} = \a{\frac{\pi^2}{6}}"},
+        ),
+        ("golden-ratio", {"math": r"\a{\phi} = \frac{1+\sqrt{5}}{2}"}),
+        ("golden-spiral", {"diagram": "golden-spiral"}),
+        ("phi", {"math": r"\a{\phi}", **GLYPH}),
+    ],
+    # Vivid and dramatic -- an imaginary power that comes out real, and the
+    # load at which a column stops being a column.
+    "dracula": [
+        ("i-to-the-i", {"math": r"i^i = \a{e^{-\pi/2}}"}),
+        ("euler-buckling", {"math": r"P_{\mathrm{cr}} = \a{\frac{\pi^2 EI}{(KL)^2}}"}),
+        ("buckling-modes", {"diagram": "buckling-modes", **TALL}),
+        ("infinity", {"math": r"\a{\infty}", **GLYPH}),
+    ],
+    # Green and unhurried: open channels and things that grow into a limit.
+    "everforest": [
+        ("mannings-equation", {"math": r"v = \a{\frac{1}{n}R^{2/3}S^{1/2}}"}),
+        ("logistic-growth", {"math": r"\frac{dN}{dt} = \a{rN\p{1 - \frac{N}{K}}}"}),
+        ("open-channel", {"diagram": "open-channel"}),
+        (
+            "patient-way",
+            {"prose": ["water finds", r"the \a{patient} way"], "width": 0.46},
+        ),
+    ],
+    # Warm, retro, workshop: the two numbers you actually size a member with.
+    "gruvbox-material": [
+        (
+            "beam-deflection",
+            {"math": r"\delta_{\mathrm{max}} = \a{\frac{5wL^4}{384EI}}"},
+        ),
+        ("darcy-weisbach", {"math": r"h_f = \a{f\,\frac{L}{D}\frac{v^2}{2g}}"}),
+        ("simply-supported-beam", {"diagram": "simply-supported-beam"}),
+        (
+            "measure-twice",
+            {"prose": ["measure twice.", r"\a{build} once."], "width": 0.46},
+        ),
+    ],
+    # Waves, after the print the palette is named for.
+    "kanagawa": [
+        (
+            "wave-equation",
+            {"math": r"\frac{\partial^2 u}{\partial t^2} = \a{c^2\nabla^2 u}"},
+        ),
+        ("wave-celerity", {"math": r"c = \a{\sqrt{gd}}"}),
+        ("wave-train", {"diagram": "wave-train"}),
+        ("contour-integral", {"math": r"\a{\oint}", **GLYPH}),
+    ],
+    # Cold and crystalline: a count that never changes, and a circle that holds
+    # every stress state at once.
+    "nord": [
+        ("euler-polyhedron", {"math": r"V - E + F = \a{2}"}),
+        (
+            "consolidation",
+            {
+                "math": r"\frac{\partial u}{\partial t} = \a{c_v\frac{\partial^2 u}{\partial z^2}}"
+            },
+        ),
+        ("mohrs-circle", {"diagram": "mohrs-circle", **TALL}),
+        ("nabla", {"math": r"\a{\nabla}", **GLYPH}),
+    ],
+    # Neon and vertical: what a tower stands on, and what shakes it.
+    "tokyo-night": [
+        ("natural-frequency", {"math": r"f_n = \a{\frac{1}{2\pi}\sqrt{\frac{k}{m}}}"}),
+        # Terzaghi runs to three terms and one line; at the usual measure its
+        # type would come out half the size of everything else in the folder.
+        (
+            "bearing-capacity",
+            {
+                "math": r"q_u = \a{cN_c + qN_q + \frac{1}{2}\gamma BN_\gamma}",
+                "width": 0.82,
+            },
+        ),
+        ("sfd-bmd", {"diagram": "sfd-bmd", **TALL}),
+        (
+            "every-tower",
+            {"prose": ["every tower is", r"a \a{frequency}"], "width": 0.46},
+        ),
+    ],
+}
+
+
+# The field these are drawn on is the theme's BG0 -- but BG0 is chosen to sit
+# *under* an editor's text, not to be an empty field, and one palette takes that
+# somewhere the others do not. Measured, the eight BG0s run:
+#
+#     catppuccin 17.7   kanagawa 22.5   tokyo-night 22.6   rose-pine 24.4
+#     everforest 34.2   dracula  34.5   gruvbox     40.0   nord      51.6
+#
+# Seven of them span 17.7-40.0. Nord's #2e3440 sits 22 above the top of that,
+# and a nord wallpaper came out washed for it: the same ink, with far less
+# behind it to push against.
+#
+# So a BG0 above the band gets scaled toward black -- which takes the lightness
+# only and leaves the hue, so nord stays its own blue-grey rather than becoming
+# a grey. Trigger and target are separate numbers on purpose: the trigger is
+# the top of the band, so only a genuine outlier is touched (gruvbox's #282828
+# sits exactly ON 40.0 and is left alone -- it is that theme's signature), and
+# the target is the band's dark cluster, so what is touched lands in the middle
+# rather than on the edge it was just pulled from.
+#
+# This is a composition decision about the art, not a correction to the
+# palette: nothing else on the desktop changes, and BG0 keeps meaning what it
+# means everywhere else.
+FIELD_TRIGGER = 40.0  # above this, BG0 is not behaving as a dark field
+FIELD_TARGET = 28.0  # where everforest and dracula sit
+
+
+def field(hex6):
+    """BG0, darkened toward black if it is lighter than the collection's band."""
+    r, g, b = (int(hex6[i : i + 2], 16) for i in (0, 2, 4))
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    if lum <= FIELD_TRIGGER or lum == 0:
+        return pal.rgb(hex6)
+    scale = FIELD_TARGET / lum
+    return (r * scale / 255.0, g * scale / 255.0, b * scale / 255.0)
+
+
+def colours(slug):
+    """The five roles the art uses, out of the theme's 19 tokens."""
+    p = pal.read_palette(slug)
+    if not p or not p.get("BG0"):
+        return None
+    return {
+        "bg": field(p["BG0"]),
+        "fg": pal.rgb(p["FG0"]),
+        "accent": pal.rgb(p["ACCENT"]),
+        # Structure reads at FG2 and the auxiliary furniture at FG3: a diagram
+        # drawn entirely in FG3 is legible as a shape but not as a drawing.
+        "struct": pal.rgb(p["FG2"]),
+        "dim": pal.rgb(p["FG3"]),
+    }
+
+
+def painter(entry, frame, c):
+    """The draw(ctx) for one catalogue entry."""
+    width = entry.get("width", 0.66)
+    height = entry.get("height", 0.455)
+
+    if "math" in entry:
+        return mt.draw_expression(
+            entry["math"], frame, c["fg"], c["accent"], width, height
+        )
+
+    if "prose" in entry:
+        return mt.draw_prose(
+            entry["prose"],
+            frame,
+            c["fg"],
+            c["accent"],
+            dim=c["dim"],
+            width_frac=width,
+            height_frac=height,
+            family=entry.get("family", mt.FAMILY),
+            scales=entry.get("scales"),
+        )
+
+    draw = walldraw.DIAGRAMS[entry["diagram"]]
+
+    def paint(ctx):
+        mt.fit(ctx, lambda c2: draw(c2, c), frame, width, height)
+
+    return paint
+
+
+def render(slug, entry, path, frame):
+    c = colours(slug)
+    if c is None:
+        raise KeyError(slug)
+    surf, ctx = mt.surface(frame, c["bg"])
+    painter(entry, frame, c)(ctx)
+    tmp = path + ".tmp"
+    surf.write_to_png(tmp)
+    os.replace(tmp, path)
+
+
+def main(argv):
+    force = listing = False
+    out_dir = WALLPAPER_DIR
+    frame = SIZE
+    slugs = []
+
+    args = list(argv)
+    while args:
+        arg = args.pop(0)
+        if arg in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        if arg == "--force":
+            force = True
+        elif arg == "--list":
+            listing = True
+        elif arg == "--out":
+            if not args:
+                print("wall-gen: --out needs a directory", file=sys.stderr)
+                return 1
+            out_dir = os.path.expanduser(args.pop(0))
+        elif arg == "--size":
+            if not args:
+                print("wall-gen: --size needs WxH", file=sys.stderr)
+                return 1
+            try:
+                w, h = args.pop(0).lower().split("x")
+                frame = (int(w), int(h))
+            except ValueError:
+                print("wall-gen: --size wants WxH, e.g. 2560x1600", file=sys.stderr)
+                return 1
+        elif arg.startswith("-"):
+            print("wall-gen: unknown option %s" % arg, file=sys.stderr)
+            return 1
+        else:
+            slugs.append(arg)
+
+    for slug in slugs:
+        if slug not in CATALOGUE:
+            print("wall-gen: no catalogue for theme '%s'" % slug, file=sys.stderr)
+            print("known: %s" % " ".join(sorted(CATALOGUE)), file=sys.stderr)
+            return 1
+    if not slugs:
+        slugs = sorted(CATALOGUE)
+
+    written = skipped = failed = 0
+    for slug in slugs:
+        folder = os.path.join(out_dir, slug)
+        print("\n\033[1m%s\033[0m  %s" % (slug, folder))
+        if not listing:
+            os.makedirs(folder, exist_ok=True)
+
+        for name, entry in CATALOGUE[slug]:
+            path = os.path.join(folder, name + ".png")
+            kind = (
+                "math"
+                if "math" in entry
+                else "prose"
+                if "prose" in entry
+                else "diagram"
+            )
+
+            if listing:
+                print("    %-26s %s" % (name + ".png", kind))
+                continue
+            if os.path.exists(path) and not force:
+                print("  \033[33m-\033[0m %-26s exists" % (name + ".png"))
+                skipped += 1
+                continue
+            try:
+                render(slug, entry, path, frame)
+            except Exception as exc:  # a bad catalogue entry should not stop the rest
+                print("  \033[31m✗\033[0m %-26s %s" % (name + ".png", exc))
+                failed += 1
+                continue
+            print(
+                "  \033[32m✓\033[0m %-26s %dx%d  %s"
+                % (name + ".png", frame[0], frame[1], kind)
+            )
+            written += 1
+
+    if listing:
+        return 0
+    print("\n%d written, %d skipped, %d failed" % (written, skipped, failed))
+    if skipped and not force:
+        print("re-run with --force to redraw the ones that already exist")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
