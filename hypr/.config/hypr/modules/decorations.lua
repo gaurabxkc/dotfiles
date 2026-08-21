@@ -10,8 +10,8 @@ local colors = dofile(os.getenv("HOME") .. "/.config/hypr/modules/colors.lua")
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 hl.config({
 	general = {
-		gaps_in = 2,
-		gaps_out = { top = 2, bottom = 5, left = 5, right = 5 },
+		gaps_in = 4,
+		gaps_out = { top = 4, bottom = 5, left = 5, right = 5 },
 		border_size = 2,
 
 		col = {

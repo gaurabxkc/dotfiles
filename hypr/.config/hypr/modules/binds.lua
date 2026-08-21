@@ -20,6 +20,10 @@ local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
 local themePicker = "~/.config/theme/bin/theme-pick"
 local wallpaperPicker = "~/.config/theme/bin/wall-pick"
+local barPicker = "~/.config/theme/bin/bar-pick"
+local launcherPicker = "~/.config/theme/bin/launcher-pick"
+local promptPicker = "~/.config/theme/bin/prompt-pick"
+local panelPicker = "~/.config/theme/bin/panel-pick"
 -- desk-menu is the nested control menu; every entry below is the same script
 -- reached by its path into the tree, so the menu and the keybinds can never
 -- disagree about what an action does.
@@ -69,13 +73,25 @@ hl.bind(secondMod .. " + N", hl.dsp.exec_cmd(nightlight))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(themePicker))
 -- Same carousel one level down: the current theme's wallpapers, palette untouched.
 hl.bind(secondMod .. " + W", hl.dsp.exec_cmd(wallpaperPicker))
+-- Element pickers. Palette and wallpaper get W above because they are the two
+-- everything else hangs off; each remaining element instead gets SUPER+CTRL and
+-- its own initial, because W ran out of modifiers at four and there are more
+-- elements coming. CTRL is used as a modifier nowhere else in this file, so the
+-- whole family is free and stays mnemonic: B for bar, R for rofi, P for prompt,
+-- N for the notification panel.
+hl.bind(mainMod .. " + CTRL + B", hl.dsp.exec_cmd(barPicker))
+hl.bind(mainMod .. " + CTRL + R", hl.dsp.exec_cmd(launcherPicker))
+hl.bind(mainMod .. " + CTRL + P", hl.dsp.exec_cmd(promptPicker))
+hl.bind(mainMod .. " + CTRL + N", hl.dsp.exec_cmd(panelPicker))
 
 -- Control menu. SUPER+ALT+Space opens the root; the rest jump straight to a
 -- leaf. SUPER+ALT is used throughout because SUPER and SUPER+SHIFT are both
 -- crowded -- and note which combos are already taken: ALT+L locks, ALT+M exits,
 -- ALT+F maximises, ALT+P is the presentation submap.
 hl.bind(mainMod .. " + ALT + Space", hl.dsp.exec_cmd(deskMenu))
--- Joins SUPER+W (theme) and SUPER+SHIFT+W (wallpaper) as the third style picker.
+-- Fonts are the odd one out: a rofi list rather than a carousel, so it goes
+-- through the menu -- and it keeps its long-standing SUPER+ALT+W rather than
+-- joining the SUPER+CTRL family above.
 hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(deskMenu .. " style font"))
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(deskMenu .. " system wifi"))
 hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(deskMenu .. " system bluetooth"))

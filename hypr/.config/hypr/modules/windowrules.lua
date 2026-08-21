@@ -48,8 +48,8 @@ hl.window_rule({
 	match = { class = "^(spotify)$" },
 	workspace = "special:music",
 	float = true,
-	size = { 1600, 450 },
-	move = { "50", "50" },
+	size = { 900, 400 },
+	move = { "50", "150" },
 	opacity = "1.0 0.8",
 })
 

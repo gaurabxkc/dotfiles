@@ -7,6 +7,15 @@
 theme/.config/theme/state
 theme/.config/theme/generated/
 
+# --- Per-machine Hyprland state, written by nwg-displays ---
+# monitors.conf describes THIS laptop's outputs and is rewritten by
+# nwg-displays (desk-monitor -> Arrange); modules/monitors.lua falls back to
+# its built-in defaults when the file is absent, so nothing breaks on a machine
+# that has never run it. workspaces.conf is the same tool's other output and
+# this config never reads it at all.
+hypr/.config/hypr/monitors.conf
+hypr/.config/hypr/workspaces.conf
+
 # --- Nested git repo: ghostty's shader collection ---
 # Cloned from upstream and versioned on its own. It lives inside the ghostty
 # package because ghostty/config references ~/.config/ghostty/shaders/... and
