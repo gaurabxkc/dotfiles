@@ -26,6 +26,10 @@ style_menu() {
 󰸌  Theme
 󰋩  Wallpaper
 󰛖  Font
+󰗰  Bar
+󰍉  Launcher
+󰊠  Prompt
+󰎟  Panel
 󰈈  Wallpaper audit") || return 1
     case "$choice" in
         "$BACK") return 1 ;;
@@ -33,6 +37,10 @@ style_menu() {
         *Wallpaper\ audit*) run_term "$THEME_BIN/wall-audit" --all; exit 0 ;;
         *Wallpaper*) spawn "$THEME_BIN/wall-pick" ;;
         *Font*)      spawn "$BIN/desk-font" ;;
+        *Bar*)       spawn "$THEME_BIN/bar-pick" ;;
+        *Launcher*)  spawn "$THEME_BIN/launcher-pick" ;;
+        *Prompt*)    spawn "$THEME_BIN/prompt-pick" ;;
+        *Panel*)     spawn "$THEME_BIN/panel-pick" ;;
     esac
 }
 
@@ -79,6 +87,10 @@ case "${1-}" in
             theme)     spawn "$THEME_BIN/theme-pick" ;;
             wallpaper) spawn "$THEME_BIN/wall-pick" ;;
             font)      spawn "$BIN/desk-font" ;;
+            bar)       spawn "$THEME_BIN/bar-pick" ;;
+            launcher)  spawn "$THEME_BIN/launcher-pick" ;;
+            prompt)    spawn "$THEME_BIN/prompt-pick" ;;
+            panel)     spawn "$THEME_BIN/panel-pick" ;;
             *)         while style_menu; do :; done; exit 0 ;;
         esac ;;
     system)

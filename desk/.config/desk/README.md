@@ -13,13 +13,15 @@ desk-wifi  desk-bluetooth  desk-audio  desk-power  desk-monitor
 ```
 
 ```
-Style                        System                      Session
-  Theme      → theme-pick      Wi-Fi        → nmcli        → powermenu.sh
-  Wallpaper  → wall-pick       Bluetooth    → bluetoothctl
-  Font       → desk-font       Audio        → wpctl
-  Wall audit → wall-audit      Power        → powerprofilesctl
-                               Displays     → hyprctl + nwg-displays
-                               Night light  → nightlight.sh
+Style                          System                      Session
+  Theme      → theme-pick        Wi-Fi        → nmcli        → powermenu.sh
+  Wallpaper  → wall-pick         Bluetooth    → bluetoothctl
+  Font       → desk-font         Audio        → wpctl
+  Bar        → bar-pick          Power        → powerprofilesctl
+  Launcher   → launcher-pick     Displays     → hyprctl + nwg-displays
+  Prompt     → prompt-pick       Night light  → nightlight.sh
+  Panel      → panel-pick
+  Wall audit → wall-audit
 ```
 
 ## How it works
@@ -44,18 +46,28 @@ there is one place to change that.
   lib/menu.sh      shared rofi helpers -- source, don't execute
   bin/desk-menu    the entry point; argv is the path into the tree
   bin/desk-font    font profile picker (the profiles live in theme/fonts/)
+                   -- the only style axis with a rofi picker rather than a
+                   carousel; the rest live in theme/bin/*-pick
   bin/desk-{wifi,bluetooth,audio,power,monitor}
 ```
 
 `bin/` is symlinked into `~/.local/bin`, same arrangement as the `theme`
 package, so the tools are on `$PATH` while living in the repo.
 
-## Fonts
+## Fonts and elements
 
 `desk-font` is only the picker. The profiles and every generated file live in
 the theme system — see [`theme/README.md`](../theme/README.md). A profile is
 families + sizes the way a palette is colours, and `theme-set --font <slug>`
 regenerates ghostty, waybar, GTK 2/3/4, xsettingsd and rofi from it.
+
+**Bar, Launcher, Prompt and Panel** are not `desk-*` scripts at all. Each is a
+`*-pick` in `theme/bin/` alongside `theme-pick` and `wall-pick`, because they are
+the same GTK carousel rather than a rofi list. The Style entries just spawn them
+by absolute path, the way Theme and Wallpaper already do, and each has its own
+keybind — `SUPER + CTRL` plus the element's initial: `B` bar, `R` rofi, `P`
+prompt, `N` notification panel. Font is the odd one out at `SUPER + ALT + W`,
+because it is the only one that really is a rofi list.
 
 ## Displays
 
