@@ -1,0 +1,48 @@
+# The git_status marker set, shared by every prompt that is allowed a glyph.
+#
+# Substituted into a template wherever `# @git-markers@` appears inside its
+# [git_status] table -- by `gen_starship` when theme-set writes starship.toml,
+# and by `prompt-pick` when it renders a card. One file rather than a copy in
+# each template: the markers are orthogonal to a prompt's shape, the same way
+# colours are, and nine copies is nine chances to drift.
+#
+# starship's own defaults are punctuation -- » ! ? + = $ and the arrows -- which
+# is dense and reads as line noise next to a branch name. This is the octicon
+# diff family instead, so the marks form one vocabulary. Each carries a
+# LEADING space: a Nerd Font icon draws roughly two cells of ink while
+# advancing one, so three of them packed tight overlap into a smudge. Leading
+# rather than trailing on purpose -- a trailing space would collide with the
+# space the *next* module already puts in front of itself and leave a double
+# gap. This way each template's git_status format keeps exactly the trailing
+# space it was written with, and simply drops its leading one.
+#
+#   working tree, boxed:     staged    modified    deleted    renamed
+#   odd states, circled:     untracked             conflicted
+#   the remote, arrows:     󰁝 ahead   󰁅 behind    diverged
+#    stashed
+#
+# ⚠ Not a free swap of one glyph for another: starship's defaults for ahead,
+# behind, diverged and deleted are U+21E1, U+21E3, U+21D5 and U+2718, and
+# **none of the four is in JetBrainsMono Nerd Font**. Under the `jetbrains` and
+# `plain` font profiles they were being drawn by whatever fontconfig fell back
+# to, at whatever metrics that font had. Every glyph below is present in all
+# three font profiles. To re-check after editing this file:
+#
+#   for f in "Iosevka Nerd Font" "JetBrainsMono Nerd Font" "JetBrainsMonoNL Nerd Font"
+#   do fc-list -f '%{charset}\n' "$f" | head -1 | tr ' ' '\n' | grep -iE '^f4[0-7]|^f0'
+#   done
+#
+# `bracketed` does not use this file. Its whole promise is that it renders with
+# no Nerd Font at all, so it keeps its own ASCII markers.
+
+conflicted = " "
+ahead = " 󰁝"
+behind = " 󰁅"
+diverged = " "
+up_to_date = ""
+untracked = " "
+stashed = " "
+modified = " "
+staged = " "
+renamed = " "
+deleted = " "

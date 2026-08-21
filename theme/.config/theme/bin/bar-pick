@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+"""bar-pick -- horizontal carousel to choose a waybar profile, then apply it.
+
+The same carousel as theme-pick and wall-pick, one axis over. A bar has no cover
+image to show, so each card is a *drawn mockup*: a miniature desktop with the
+profile's bar on it, in the palette that is active right now. Nothing is
+captured or cached -- edit a profile in ~/.config/theme/bars/ and the card
+follows on the next launch, and switching theme repaints every card.
+
+Enter applies by exec'ing `theme-set --bar <slug>`, Esc cancels.
+"""
+
+import os
+import sys
+
+HOME = os.path.expanduser("~")
+THEME_DIR = os.path.join(HOME, ".config/theme")
+BAR_DIR = os.path.join(THEME_DIR, "bars")
+THEME_SET = os.path.join(THEME_DIR, "bin/theme-set")
+
+LAYER_SHELL_LIB = "/usr/lib/libgtk4-layer-shell.so"
+
+# gtk4-layer-shell has to be loaded before libwayland-client, and importing gi's
+# Gtk pulls libwayland in immediately -- so for a Python caller the only reliable
+# way in is LD_PRELOAD. Re-exec ourselves with it set before touching gi at all;
+# without this the layer surface silently degrades to an ordinary window. This
+# cannot move into carousel.py: importing that module is already too late.
+if os.path.exists(LAYER_SHELL_LIB) and LAYER_SHELL_LIB not in os.environ.get(
+    "LD_PRELOAD", ""
+):
+    _env = dict(os.environ)
+    _prev = _env.get("LD_PRELOAD", "")
+    _env["LD_PRELOAD"] = LAYER_SHELL_LIB + (":" + _prev if _prev else "")
+    os.execve(
+        sys.executable,
+        [sys.executable, os.path.abspath(__file__)] + sys.argv[1:],
+        _env,
+    )
+
+# realpath, not abspath: bin/ is symlinked into ~/.local/bin, so under a $PATH
+# invocation __file__ is the symlink and ../lib would resolve to ~/.local/lib.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+
+import glob  # noqa: E402
+import math  # noqa: E402
+import subprocess  # noqa: E402
+
+import carousel  # noqa: E402
+from gi.repository import Gtk  # noqa: E402
+
+# Scalars read straight out of a profile. The MODULES_* arrays need bash's
+# "${arr[*]}" and are fetched alongside these, below.
+BAR_SCALARS = (
+    "NAME POSITION HEIGHT SPACING BAR_BACKGROUND "
+    "CAPSULE_RADIUS CAPSULE_MARGIN CAPSULE_PADDING WS_BUTTON_RADIUS"
+).split()
+
+# How wide each module is drawn, in card pixels.
+#
+# Deliberately NOT to scale. At a true 340px-wide miniature of a 1600px screen
+# a capsule lands around 19px, too small to show an icon and a label -- so the
+# card exaggerates horizontally and keeps only the vertical metrics (bar height,
+# corner radius, margins) proportional. The point of the card is which modules
+# sit where and what shape they are, not a pixel-accurate scale model.
+MODULE_W = {
+    "group/distro-group": 30,
+    "group/storage": 40,
+    "group/system": 40,
+    "custom/media": 58,
+    "hyprland/workspaces": 70,
+    "group/brightness": 22,
+    "group/audio": 22,
+    "group/connections": 34,
+    "battery": 34,
+    "clock": 44,
+    "group/tray-group": 30,
+    "custom/power": 22,
+}
+DEFAULT_MODULE_W = 30
+
+VIRTUAL_SCREEN_H = 420  # what the card's height stands in for, for scaling
+
+
+# ------------------------------------------------------------------- loading --
+def read_bar(path):
+    """Source a bar profile with bash and read every field back.
+
+    bash, not sh: MODULES_* are arrays, and expanding them needs a shell that
+    has arrays at all. /bin/sh is bash on this machine, but relying on that
+    would break the moment it is not.
+    """
+    fields = list(BAR_SCALARS)
+    script = '. "$1"; printf "%s\\n" ' + " ".join('"$' + k + '"' for k in fields)
+    script += ' "${MODULES_LEFT[*]}" "${MODULES_CENTER[*]}" "${MODULES_RIGHT[*]}"'
+    try:
+        out = subprocess.run(
+            ["bash", "-c", script, "bash", path],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    values = out.split("\n")
+    data = {k: (values[i].strip() if i < len(values) else "") for i, k in enumerate(fields)}
+    for offset, key in enumerate(("MODULES_LEFT", "MODULES_CENTER", "MODULES_RIGHT")):
+        i = len(fields) + offset
+        data[key] = values[i].split() if i < len(values) else []
+    return data
+
+
+def load_bars():
+    bars = []
+    for path in sorted(glob.glob(os.path.join(BAR_DIR, "*.sh"))):
+        slug = os.path.basename(path)[:-3]
+        profile = read_bar(path)
+        if not profile:
+            continue
+        profile["slug"] = slug
+        profile["name"] = profile.get("NAME") or slug
+        bars.append(profile)
+    return bars
+
+
+# ---------------------------------------------------------------- card art --
+def number(value, fallback=0.0):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return fallback
+
+
+def margins(value):
+    """CSS-ish shorthand into (vertical, horizontal): '4px 5px' -> (4, 5)."""
+    parts = [number(p.replace("px", "")) for p in str(value).split()]
+    if not parts:
+        return (0.0, 0.0)
+    if len(parts) == 1:
+        return (parts[0], parts[0])
+    return (parts[0], parts[1])
+
+
+def rounded(cr, x, y, w, h, r):
+    r = max(0.0, min(r, w / 2.0, h / 2.0))
+    if r <= 0.5:
+        cr.rectangle(x, y, w, h)
+        return
+    cr.new_sub_path()
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.close_path()
+
+
+def draw_module(cr, name, x, y, w, h, colors, ws_radius, hpad):
+    """One module's contents: workspace pills, or an icon dot plus a label bar."""
+    fg, dim, accent = colors["fg"], colors["dim"], colors["accent"]
+
+    if name == "hyprland/workspaces":
+        # Four pills, the second one active and stretched -- the same shape the
+        # real module takes, where the focused workspace widens and takes @primary.
+        pad = max(1.5, h * 0.18)
+        pill_h = h - 2 * pad
+        gap = 2.0
+        widths = [pill_h, pill_h * 2.0, pill_h, pill_h]
+        total = sum(widths) + gap * (len(widths) - 1)
+        # Four pills sized off the bar height are wider than the module is once
+        # a crowded bar has been shrunk to fit, and they would spill over the
+        # neighbouring capsules. Squeeze them back inside their own module.
+        room = w * 0.92
+        if total > room:
+            squeeze = room / total
+            widths = [pw * squeeze for pw in widths]
+            gap *= squeeze
+            total = room
+        px = x + (w - total) / 2.0
+        for i, pw in enumerate(widths):
+            cr.set_source_rgb(*(accent if i == 1 else dim))
+            rounded(cr, px, y + pad, pw, pill_h, ws_radius)
+            cr.fill()
+            px += pw + gap
+        return
+
+    # Everything else: a round icon glyph, then a label bar if there is room.
+    # The horizontal inset comes from the profile's CAPSULE_PADDING, which is
+    # what keeps a zero-margin bar (solid) from running its modules together.
+    dot = min(h * 0.42, 4.0)
+    cx = x + hpad + dot / 2.0
+    cy = y + h / 2.0
+    cr.set_source_rgb(*(accent if name == "group/distro-group" else fg))
+    cr.arc(cx, cy, dot / 2.0, 0, 2 * math.pi)
+    cr.fill()
+
+    label_x = cx + dot / 2.0 + 2.5
+    label_w = x + w - hpad - label_x
+    if label_w > 3:
+        cr.set_source_rgb(*dim)
+        rounded(cr, label_x, cy - 1.25, label_w, 2.5, 1.25)
+        cr.fill()
+
+
+def make_draw(profile, palette):
+    def draw(_area, cr, width, height):
+        bg0 = carousel.rgb(palette.get("BG0"), (0.09, 0.09, 0.11))
+        bg1 = carousel.rgb(palette.get("BG1"), (0.13, 0.13, 0.16))
+        bg2 = carousel.rgb(palette.get("BG2"), (0.17, 0.17, 0.21))
+        bg3 = carousel.rgb(palette.get("BG3"), (0.22, 0.22, 0.27))
+        fg1 = carousel.rgb(palette.get("FG1"), (0.80, 0.80, 0.80))
+        fg3 = carousel.rgb(palette.get("FG3"), (0.45, 0.45, 0.45))
+        accent = carousel.rgb(palette.get("ACCENT"), (0.48, 0.64, 0.97))
+
+        # -- the miniature desktop ----------------------------------------
+        cr.set_source_rgb(*bg0)
+        cr.rectangle(0, 0, width, height)
+        cr.fill()
+
+        scale = height / float(VIRTUAL_SCREEN_H)
+        bar_h = max(11.0, number(profile.get("HEIGHT"), 42) * scale)
+        at_top = (profile.get("POSITION") or "top") != "bottom"
+        bar_y = 0.0 if at_top else height - bar_h
+
+        # Two tiled windows below (or above) the bar, so the bar has somewhere
+        # to sit and the card reads as a desktop rather than a floating strip.
+        gap = 6.0
+        wins_y = (bar_h + gap) if at_top else gap
+        wins_h = height - bar_h - 2 * gap
+        if wins_h > 8:
+            split = (width - 3 * gap) / 2.0
+            # Kept deliberately low-contrast: they are scenery that tells you
+            # where the bar sits, not the thing being chosen.
+            for i in range(2):
+                cr.set_source_rgb(*bg1)
+                rounded(cr, gap + i * (split + gap), wins_y, split, wins_h, 4)
+                cr.fill()
+                cr.set_source_rgb(*bg2)
+                rounded(cr, gap + i * (split + gap), wins_y, split, 6, 3)
+                cr.fill()
+
+        # -- the bar -------------------------------------------------------
+        solid = (profile.get("BAR_BACKGROUND") or "transparent") == "surface"
+        if solid:
+            cr.set_source_rgb(*bg1)
+            cr.rectangle(0, bar_y, width, bar_h)
+            cr.fill()
+
+        mv, mh = margins(profile.get("CAPSULE_MARGIN"))
+        mv, mh = mv * scale, mh * scale
+        cap_h = max(6.0, bar_h - 2 * mv)
+        cap_y = bar_y + mv
+        radius = number(profile.get("CAPSULE_RADIUS"), 0) * scale
+        ws_radius = number(profile.get("WS_BUTTON_RADIUS"), 0) * scale
+        hpad = max(2.0, margins(profile.get("CAPSULE_PADDING"))[1] * scale)
+        colors = {"fg": fg1, "dim": fg3, "accent": accent}
+
+        left = profile.get("MODULES_LEFT") or []
+        center = profile.get("MODULES_CENTER") or []
+        right = profile.get("MODULES_RIGHT") or []
+
+        # waybar's own `spacing` is the gap between modules; the capsule margin
+        # adds to it on both sides.
+        gap_x = number(profile.get("SPACING"), 0) * scale + mh * 2
+
+        # Twelve modules at their drawn widths overflow a 340px card, and
+        # overlapping blobs read as a bug rather than as a crowded bar. Shrink
+        # everything by one factor until the row fits, leaving a little slack so
+        # the three groups keep visible space between them.
+        count = len(left) + len(center) + len(right)
+        raw = [MODULE_W.get(n, DEFAULT_MODULE_W) for n in left + center + right]
+        needed = sum(raw) + gap_x * max(0, count - 1)
+        avail = width - 2 * mh
+        fit = min(1.0, (avail * 0.96) / needed) if needed > 0 else 1.0
+        gap_x *= fit
+
+        def widths(names):
+            return [MODULE_W.get(n, DEFAULT_MODULE_W) * fit for n in names]
+
+        def span(names):
+            ws = widths(names)
+            return sum(ws) + gap_x * max(0, len(ws) - 1)
+
+        def place(names, start_x):
+            x = start_x
+            for name, w in zip(names, widths(names)):
+                if not solid:
+                    cr.set_source_rgb(*bg1)
+                    rounded(cr, x, cap_y, w, cap_h, radius)
+                    cr.fill()
+                draw_module(cr, name, x, cap_y, w, cap_h, colors, ws_radius, hpad * fit)
+                x += w + gap_x
+
+        left_end = mh + span(left)
+        right_start = width - mh - span(right)
+        place(left, mh)
+        place(right, right_start)
+        if center:
+            # Centred in the space actually left over, not in the card -- with
+            # asymmetric left and right groups, centring on the card is exactly
+            # how the groups end up overlapping.
+            free = right_start - left_end
+            place(center, left_end + (free - span(center)) / 2.0)
+
+    return draw
+
+
+def main():
+    bars = load_bars()
+    if not bars:
+        print("bar-pick: no bar profiles found in %s" % BAR_DIR, file=sys.stderr)
+        return 1
+
+    # One palette for every card: the bar axis is orthogonal to the palette, so
+    # a mockup is drawn in whatever theme is on screen right now.
+    palette = carousel.read_palette(carousel.state_value("THEME"))
+
+    def make_card(profile):
+        area = Gtk.DrawingArea()
+        area.set_draw_func(make_draw(profile, palette))
+        return area
+
+    chosen = carousel.run(
+        bars,
+        make_card=make_card,
+        palette_for=lambda _profile: palette,
+        applied=carousel.state_value("BAR"),
+        app_id="dev.gaurab.barpick",
+        namespace="bar-pick",
+    )
+    if not chosen:
+        return 0
+
+    return carousel.exec_setter(THEME_SET, ["--bar", chosen["slug"]], "bar-pick")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

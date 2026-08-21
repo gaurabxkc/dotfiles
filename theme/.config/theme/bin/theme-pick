@@ -9,6 +9,9 @@ Themes and their pretty names come from ~/.config/theme/palettes/*.sh -- the sam
 source of truth theme-set reads. Preview art is each theme's cover wallpaper at
 ~/Pictures/Wallpapers/<slug>/theme-<slug>.*, downscaled once into a thumbnail
 cache so launching stays instant (the originals run up to 13 megapixels).
+
+The carousel itself lives in ../lib/carousel.py, shared with wall-pick and
+bar-pick. Only the loading, the card art and the hand-off are here.
 """
 
 import os
@@ -17,7 +20,6 @@ import sys
 HOME = os.path.expanduser("~")
 THEME_DIR = os.path.join(HOME, ".config/theme")
 PALETTE_DIR = os.path.join(THEME_DIR, "palettes")
-STATE_FILE = os.path.join(THEME_DIR, "state")
 THEME_SET = os.path.join(THEME_DIR, "bin/theme-set")
 WALLPAPER_DIR = os.path.join(HOME, "Pictures/Wallpapers")
 CACHE_DIR = os.path.join(
@@ -29,7 +31,8 @@ LAYER_SHELL_LIB = "/usr/lib/libgtk4-layer-shell.so"
 # gtk4-layer-shell has to be loaded before libwayland-client, and importing gi's
 # Gtk pulls libwayland in immediately -- so for a Python caller the only reliable
 # way in is LD_PRELOAD. Re-exec ourselves with it set before touching gi at all;
-# without this the layer surface silently degrades to an ordinary window.
+# without this the layer surface silently degrades to an ordinary window. This
+# cannot move into carousel.py: importing that module is already too late.
 if os.path.exists(LAYER_SHELL_LIB) and LAYER_SHELL_LIB not in os.environ.get(
     "LD_PRELOAD", ""
 ):
@@ -42,56 +45,17 @@ if os.path.exists(LAYER_SHELL_LIB) and LAYER_SHELL_LIB not in os.environ.get(
         _env,
     )
 
+# realpath, not abspath: bin/ is symlinked into ~/.local/bin, so under a $PATH
+# invocation __file__ is the symlink and ../lib would resolve to ~/.local/lib.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+
 import glob  # noqa: E402
-import math  # noqa: E402
-import subprocess  # noqa: E402
 
-import gi  # noqa: E402
-
-gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-gi.require_version("Gsk", "4.0")
-gi.require_version("GdkPixbuf", "2.0")
-gi.require_version("Graphene", "1.0")
-from gi.repository import Gdk, GdkPixbuf, GLib, Graphene, Gsk, Gtk  # noqa: E402
-
-# ------------------------------------------------------------------ geometry --
-CARD_W, CARD_H = 340, 191  # 16:9 -- every cover is cropped to this
-SPACING = 212  # centre-to-centre; less than CARD_W, so cards overlap
-STAGE_W, STAGE_H = 700, 205
-MIN_SCALE = 0.55
-VISIBLE_SPAN = 1.5  # only the immediate neighbour each side stays on stage
-FADE_BAND = 0.5  # distance over which an outgoing card fades out entirely
-EASE_TAU = 0.055  # exponential time constant -- settles in ~180ms
-THUMB_W = 720
-
-PALETTE_KEYS = (
-    "NAME BG0 BG1 BG2 BG3 FG0 FG1 FG2 FG3 ACCENT ACCENT2 BORDER_ACTIVE"
-).split()
+import carousel  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 
 
 # ------------------------------------------------------------------- loading --
-def read_palette(path):
-    """Source a palette with sh and echo the keys back.
-
-    Palettes pack several assignments onto one line separated by ';', so a
-    line-based parse would miss most values -- sourcing matches how theme-set
-    consumes them.
-    """
-    script = '. "$1"; printf "%s\\n" ' + " ".join('"$' + k + '"' for k in PALETTE_KEYS)
-    try:
-        out = subprocess.run(
-            ["sh", "-c", script, "sh", path],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        ).stdout
-    except (OSError, subprocess.SubprocessError):
-        return {}
-    values = out.split("\n")
-    return {k: (values[i].strip() if i < len(values) else "") for i, k in enumerate(PALETTE_KEYS)}
-
-
 def find_cover(slug):
     for ext in ("png", "jpg", "jpeg", "webp"):
         path = os.path.join(WALLPAPER_DIR, slug, "theme-%s.%s" % (slug, ext))
@@ -100,22 +64,11 @@ def find_cover(slug):
     return None
 
 
-def current_slug():
-    try:
-        with open(STATE_FILE) as fh:
-            for line in fh:
-                if line.startswith("THEME="):
-                    return line[len("THEME=") :].strip()
-    except OSError:
-        pass
-    return None
-
-
 def load_themes():
     themes = []
     for path in sorted(glob.glob(os.path.join(PALETTE_DIR, "*.sh"))):
         slug = os.path.basename(path)[:-3]
-        palette = read_palette(path)
+        palette = carousel.read_palette(slug)
         themes.append(
             {
                 "slug": slug,
@@ -127,6 +80,7 @@ def load_themes():
     return themes
 
 
+# ---------------------------------------------------------------- card art --
 def swatch(theme):
     """Flat accent-coloured stand-in for a theme with no usable cover."""
     accent = theme["palette"].get("ACCENT") or "808080"
@@ -154,7 +108,9 @@ def texture_for(theme):
         )
         if not fresh:
             if cover:
-                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(cover, THUMB_W, -1, True)
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    cover, carousel.THUMB_W, -1, True
+                )
             else:
                 pixbuf = swatch(theme)
             os.makedirs(CACHE_DIR, exist_ok=True)
@@ -164,258 +120,11 @@ def texture_for(theme):
         return Gdk.Texture.new_for_pixbuf(swatch(theme))
 
 
-# ------------------------------------------------------------------- the app --
-class ThemePicker:
-    def __init__(self, app, themes, applied):
-        self.app = app
-        self.themes = themes
-        self.applied = applied
-        self.chosen = None
-
-        self.count = len(themes)
-        self.index = next(
-            (i for i, t in enumerate(themes) if t["slug"] == applied), 0
-        )
-        self.pos = float(self.index)  # animated, unbounded; wraps via modulo
-        self.target = float(self.index)
-        self.tick_id = None
-        self.last_frame = 0
-
-        self.provider = Gtk.CssProvider()
-        self.win = self._build()
-        self._restyle()
-        self._reorder()
-        self._layout()
-
-    # -- construction ------------------------------------------------------
-    def _build(self):
-        win = Gtk.ApplicationWindow(application=self.app)
-        win.set_decorated(False)
-        win.add_css_class("picker")
-
-        # Above USER priority on purpose: theme-set symlinks the active GTK theme
-        # into ~/.config/gtk-4.0/gtk.css, which GTK loads as the user stylesheet
-        # (800). At the usual APPLICATION priority (600) that theme's opaque
-        # window background would win and tint everything behind the carousel.
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            self.provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_USER + 1,
-        )
-
-        self.stage = Gtk.Fixed()
-
-        # The spread-out cards make the Fixed measure far larger than the stage
-        # we laid out, which inflates the whole panel. Overlay children are
-        # excluded from measurement, so a fixed-size spacer underneath pins the
-        # stage to exactly STAGE_W x STAGE_H.
-        spacer = Gtk.Box()
-        spacer.set_size_request(STAGE_W, STAGE_H)
-        self.viewport = Gtk.Overlay()
-        self.viewport.set_child(spacer)
-        self.viewport.add_overlay(self.stage)
-        self.viewport.set_measure_overlay(self.stage, False)
-
-        self.cards = []
-        for i, theme in enumerate(self.themes):
-            card = Gtk.Picture()
-            card.set_paintable(texture_for(theme))
-            card.set_content_fit(Gtk.ContentFit.COVER)
-            card.set_size_request(CARD_W, CARD_H)
-            card.set_overflow(Gtk.Overflow.HIDDEN)
-            card.add_css_class("card")
-
-            click = Gtk.GestureClick()
-            click.connect("released", self._on_card_clicked, i)
-            card.add_controller(click)
-
-            self.stage.put(card, 0, 0)
-            self.cards.append(card)
-
-        self.title = Gtk.Label()
-        self.title.add_css_class("title")
-
-        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        panel.add_css_class("panel")
-        panel.append(self.viewport)
-        panel.append(self.title)
-        win.set_child(panel)
-
-        keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self._on_key)
-        win.add_controller(keys)
-
-        self._init_layer_shell(win)
-        return win
-
-    def _init_layer_shell(self, win):
-        """Overlay layer, no anchors -- the compositor centres it for us."""
-        try:
-            gi.require_version("Gtk4LayerShell", "1.0")
-            from gi.repository import Gtk4LayerShell as LayerShell
-
-            LayerShell.init_for_window(win)
-            LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
-            LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
-            LayerShell.set_namespace(win, "theme-pick")
-        except (ImportError, ValueError, AttributeError):
-            # No layer shell: still usable as an ordinary centred window.
-            win.set_resizable(False)
-
-    # -- carousel geometry -------------------------------------------------
-    def _offset(self, i):
-        """Signed distance from centre, taking the short way around the ring."""
-        n = self.count
-        return ((i - self.pos + n / 2.0) % n) - n / 2.0
-
-    def _layout(self):
-        cx, cy = STAGE_W / 2.0, STAGE_H / 2.0
-        for i, card in enumerate(self.cards):
-            d = self._offset(i)
-            if abs(d) > VISIBLE_SPAN:
-                card.set_child_visible(False)
-                continue
-            card.set_child_visible(True)
-
-            scale = max(MIN_SCALE, 1.0 - 0.34 * abs(d))
-            # Hold full opacity out to the neighbour, then fade to nothing by the
-            # cutoff so a card slides off smoothly instead of popping out.
-            fade = min(1.0, max(0.0, (VISIBLE_SPAN - abs(d)) / FADE_BAND))
-            card.set_opacity(max(0.20, 1.0 - 0.42 * abs(d)) * fade)
-
-            x = cx + d * SPACING - (CARD_W * scale) / 2.0
-            y = cy - (CARD_H * scale) / 2.0
-            transform = Gsk.Transform()
-            transform = transform.translate(Graphene.Point().init(x, y))
-            transform = transform.scale(scale, scale)
-            self.stage.set_child_transform(card, transform)
-
-    def _reorder(self):
-        """Draw far cards first so the centre one ends up on top.
-
-        Keyed off the selected index rather than the animated position, which
-        still points at the outgoing card when a move begins -- ordering by that
-        would leave the old centre stacked above the new one.
-        """
-        n = self.count
-        order = sorted(
-            range(n), key=lambda i: -abs(((i - self.index + n / 2) % n) - n / 2)
-        )
-        previous = None
-        for i in order:
-            self.cards[i].insert_after(self.stage, previous)
-            previous = self.cards[i]
-
-        for i, card in enumerate(self.cards):
-            if i == self.index:
-                card.add_css_class("sel")
-            else:
-                card.remove_css_class("sel")
-
-    # -- animation ---------------------------------------------------------
-    def _start_animation(self):
-        if self.tick_id is None:
-            self.last_frame = 0
-            self.tick_id = self.win.add_tick_callback(self._tick)
-
-    def _tick(self, _widget, clock):
-        now = clock.get_frame_time()
-        dt = (now - self.last_frame) / 1e6 if self.last_frame else 0.0
-        self.last_frame = now
-        dt = min(dt, 0.05)  # a long stall shouldn't teleport the carousel
-
-        remaining = self.target - self.pos
-        if abs(remaining) < 0.001:
-            self.pos = self.target
-            self._layout()
-            self.tick_id = None
-            return GLib.SOURCE_REMOVE
-
-        self.pos += remaining * (1.0 - math.exp(-dt / EASE_TAU))
-        self._layout()
-        return GLib.SOURCE_CONTINUE
-
-    # -- selection ---------------------------------------------------------
-    def _go_to(self, index):
-        index %= self.count
-        if index == self.index:
-            return
-        # Move by the shortest signed step so wrapping 7->0 slides one card,
-        # not back across the whole ring.
-        n = self.count
-        step = ((index - self.index + n / 2) % n) - n / 2
-        self.index = index
-        self.target += step
-        self._restyle()
-        self._reorder()
-        self._start_animation()
-
-    def _move(self, delta):
-        self._go_to(self.index + delta)
-
-    def _restyle(self):
-        theme = self.themes[self.index]
-        palette = theme["palette"]
-
-        def color(key, fallback):
-            value = palette.get(key)
-            return "#" + value if value else fallback
-
-        self.title.set_text(theme["name"])
-
-        css = """
-        /* The window keeps GTK's .background class, whose theme background the
-           `background` shorthand does not reliably clear -- unset both parts
-           explicitly or the surface tints everything behind it. */
-        window.picker, window.picker > * {{
-            background-color: transparent;
-            background-image: none;
-            box-shadow: none;
-        }}
-        /* No panel background or border -- the cards float straight over the
-           desktop, so the text carries a shadow to stay legible on any
-           wallpaper. */
-        .panel {{ background-color: transparent; padding: 6px 10px 4px 10px; }}
-        .card {{ border-radius: 10px; background-color: {bg1}; }}
-        .card.sel {{ box-shadow: 0 0 0 2px {accent}; }}
-        .title {{
-            color: {fg0};
-            font-size: 17px;
-            font-weight: 700;
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-        }}
-        """.format(
-            bg1=color("BG1", "#2a2a2a"),
-            fg0=color("FG0", "#eeeeee"),
-            accent=color("ACCENT", "#7aa2f7"),
-        )
-        self.provider.load_from_string(css)
-
-    # -- input -------------------------------------------------------------
-    def _on_key(self, _controller, keyval, _keycode, _state):
-        if keyval in (Gdk.KEY_Left, Gdk.KEY_h):
-            self._move(-1)
-        elif keyval in (Gdk.KEY_Right, Gdk.KEY_l):
-            self._move(1)
-        elif keyval == Gdk.KEY_Home:
-            self._go_to(0)
-        elif keyval == Gdk.KEY_End:
-            self._go_to(self.count - 1)
-        elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
-            self.chosen = self.themes[self.index]["slug"]
-            self.app.quit()
-        elif keyval in (Gdk.KEY_Escape, Gdk.KEY_q):
-            self.app.quit()
-        else:
-            return Gdk.EVENT_PROPAGATE
-        return Gdk.EVENT_STOP
-
-    def _on_card_clicked(self, _gesture, _n_press, _x, _y, index):
-        if index == self.index:
-            self.chosen = self.themes[index]["slug"]
-            self.app.quit()
-        else:
-            self._go_to(index)
+def make_card(theme):
+    card = Gtk.Picture()
+    card.set_paintable(texture_for(theme))
+    card.set_content_fit(Gtk.ContentFit.COVER)
+    return card
 
 
 def main():
@@ -424,30 +133,20 @@ def main():
         print("theme-pick: no palettes found in %s" % PALETTE_DIR, file=sys.stderr)
         return 1
 
-    app = Gtk.Application(application_id="dev.gaurab.themepick")
-    picker = {}
-
-    def on_activate(application):
-        picker["ui"] = ThemePicker(application, themes, current_slug())
-        picker["ui"].win.present()
-
-    app.connect("activate", on_activate)
-    app.run([])
-
-    chosen = picker.get("ui").chosen if picker.get("ui") else None
+    chosen = carousel.run(
+        themes,
+        make_card=make_card,
+        # Each card carries its own palette, so the picker recolours as you
+        # browse -- the selection ring and title always match the theme in front.
+        palette_for=lambda theme: theme["palette"],
+        applied=carousel.state_value("THEME"),
+        app_id="dev.gaurab.themepick",
+        namespace="theme-pick",
+    )
     if not chosen:
         return 0
 
-    if not os.access(THEME_SET, os.X_OK):
-        print("theme-pick: %s is not executable" % THEME_SET, file=sys.stderr)
-        return 1
-
-    # Hand off to theme-set. exec (not spawn) so its ✓/⚠ summary lands on the
-    # caller's terminal, with LD_PRELOAD dropped so the shell script doesn't
-    # inherit our layer-shell shim.
-    env = dict(os.environ)
-    env.pop("LD_PRELOAD", None)
-    os.execve(THEME_SET, [THEME_SET, chosen], env)
+    return carousel.exec_setter(THEME_SET, [chosen["slug"]], "theme-pick")
 
 
 if __name__ == "__main__":

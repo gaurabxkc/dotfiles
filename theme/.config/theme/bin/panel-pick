@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""panel-pick -- horizontal carousel to choose a swaync panel, then apply it.
+
+Same carousel as the other pickers, and the same drawn mockup as bar-pick: a
+miniature desktop with the notification centre open on it, at the profile's
+width and carrying exactly the widgets the profile lists, in the palette that is
+active right now. Nothing is captured or cached -- edit a profile in
+~/.config/theme/panels/ and the card follows on the next launch.
+
+Enter applies by exec'ing `theme-set --panel <slug>`, Esc cancels.
+"""
+
+import os
+import sys
+
+HOME = os.path.expanduser("~")
+THEME_DIR = os.path.join(HOME, ".config/theme")
+PANEL_DIR = os.path.join(THEME_DIR, "panels")
+THEME_SET = os.path.join(THEME_DIR, "bin/theme-set")
+
+LAYER_SHELL_LIB = "/usr/lib/libgtk4-layer-shell.so"
+
+# gtk4-layer-shell has to be loaded before libwayland-client, and importing gi's
+# Gtk pulls libwayland in immediately -- so for a Python caller the only reliable
+# way in is LD_PRELOAD. Re-exec ourselves with it set before touching gi at all;
+# without this the layer surface silently degrades to an ordinary window. This
+# cannot move into carousel.py: importing that module is already too late.
+if os.path.exists(LAYER_SHELL_LIB) and LAYER_SHELL_LIB not in os.environ.get(
+    "LD_PRELOAD", ""
+):
+    _env = dict(os.environ)
+    _prev = _env.get("LD_PRELOAD", "")
+    _env["LD_PRELOAD"] = LAYER_SHELL_LIB + (":" + _prev if _prev else "")
+    os.execve(
+        sys.executable,
+        [sys.executable, os.path.abspath(__file__)] + sys.argv[1:],
+        _env,
+    )
+
+# realpath, not abspath: bin/ is symlinked into ~/.local/bin, so under a $PATH
+# invocation __file__ is the symlink and ../lib would resolve to ~/.local/lib.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+
+import glob  # noqa: E402
+import math  # noqa: E402
+import subprocess  # noqa: E402
+
+import carousel  # noqa: E402
+from gi.repository import Gtk  # noqa: E402
+
+PANEL_SCALARS = "NAME PANEL_POSITION PANEL_WIDTH NOTIFICATION_WIDTH".split()
+
+# swaync's own screen width, for scaling the panel. Fixed rather than the real
+# monitor so the cards compare against each other identically everywhere.
+VIRTUAL_SCREEN_W = 1600
+
+# Rough height of each widget as swaync draws it, in the same virtual pixels as
+# the widths above. Only the proportions matter: what the card is showing is how
+# much of the panel each profile spends on what.
+WIDGET_H = {
+    "title": 46,
+    "dnd": 44,
+    "buttons-grid": 96,
+    "mpris": 120,
+    "volume": 52,
+    "backlight": 52,
+    "notifications": 300,
+}
+DEFAULT_WIDGET_H = 48
+
+
+def kind(widget):
+    """'buttons-grid#toggles' -> 'buttons-grid'. swaync's #id suffix names an
+    instance, not a different widget, so both grids draw the same."""
+    return widget.split("#", 1)[0]
+
+
+# ------------------------------------------------------------------- loading --
+def read_panel(path):
+    """Source a panel profile with bash and read every field back.
+
+    bash, not sh: PANEL_WIDGETS is an array, and expanding it needs a shell that
+    has arrays at all.
+    """
+    script = '. "$1"; printf "%s\\n" ' + " ".join('"$' + k + '"' for k in PANEL_SCALARS)
+    script += ' "${PANEL_WIDGETS[*]}"'
+    try:
+        out = subprocess.run(
+            ["bash", "-c", script, "bash", path],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    values = out.split("\n")
+    data = {k: (values[i].strip() if i < len(values) else "") for i, k in enumerate(PANEL_SCALARS)}
+    index = len(PANEL_SCALARS)
+    data["PANEL_WIDGETS"] = values[index].split() if index < len(values) else []
+    return data
+
+
+def load_panels():
+    panels = []
+    for path in sorted(glob.glob(os.path.join(PANEL_DIR, "*.sh"))):
+        profile = read_panel(path)
+        if not profile or not profile.get("PANEL_WIDGETS"):
+            continue
+        profile["slug"] = os.path.basename(path)[:-3]
+        profile["name"] = profile.get("NAME") or profile["slug"]
+        panels.append(profile)
+    return panels
+
+
+# ---------------------------------------------------------------- card art --
+def number(value, fallback=0.0):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return fallback
+
+
+def rounded(cr, x, y, w, h, r):
+    r = max(0.0, min(r, w / 2.0, h / 2.0))
+    if r <= 0.5:
+        cr.rectangle(x, y, w, h)
+        return
+    cr.new_sub_path()
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.close_path()
+
+
+def bar(cr, colour, x, y, w, h, alpha=1.0):
+    cr.set_source_rgba(colour[0], colour[1], colour[2], alpha)
+    rounded(cr, x, y, w, h, min(h / 2.0, 2.0))
+    cr.fill()
+
+
+def draw_widget(cr, name, x, y, w, h, colors):
+    """One widget's contents, drawn as the shape swaync gives it."""
+    fg, dim, accent, surface = colors["fg"], colors["dim"], colors["accent"], colors["surface"]
+    inner = 4.0
+
+    if name == "title":
+        bar(cr, fg, x, y + h / 2.0 - 1.5, w * 0.45, 3.0)
+        # the Clear All button, right-aligned
+        cr.set_source_rgb(*surface)
+        rounded(cr, x + w - w * 0.3, y + h * 0.2, w * 0.3, h * 0.6, 3)
+        cr.fill()
+        bar(cr, dim, x + w - w * 0.24, y + h / 2.0 - 1.0, w * 0.18, 2.0)
+        return
+
+    if name == "dnd":
+        bar(cr, dim, x, y + h / 2.0 - 1.0, w * 0.4, 2.5)
+        # the switch
+        cr.set_source_rgb(*surface)
+        rounded(cr, x + w - 14, y + h / 2.0 - 3.5, 14, 7, 3.5)
+        cr.fill()
+        cr.set_source_rgb(*dim)
+        cr.arc(x + w - 10.5, y + h / 2.0, 2.6, 0, 2 * math.pi)
+        cr.fill()
+        return
+
+    if name == "buttons-grid":
+        # Four square toggles across, the first one on -- which is what the
+        # grid looks like with wifi connected.
+        cols = 4
+        size = min((w - inner * (cols - 1)) / cols, h - 2)
+        left = x + (w - (size * cols + inner * (cols - 1))) / 2.0
+        top = y + (h - size) / 2.0
+        for index in range(cols):
+            cr.set_source_rgb(*(accent if index == 0 else surface))
+            rounded(cr, left + index * (size + inner), top, size, size, size * 0.28)
+            cr.fill()
+            cr.set_source_rgb(*(colors["bg"] if index == 0 else fg))
+            cr.arc(left + index * (size + inner) + size / 2.0, top + size / 2.0, size * 0.16, 0, 2 * math.pi)
+            cr.fill()
+        return
+
+    if name == "mpris":
+        cr.set_source_rgb(*surface)
+        rounded(cr, x, y, w, h, 4)
+        cr.fill()
+        art = min(h - 8, w * 0.3)
+        cr.set_source_rgb(*accent)
+        rounded(cr, x + 4, y + (h - art) / 2.0, art, art, 3)
+        cr.fill()
+        text_x = x + art + 8
+        bar(cr, fg, text_x, y + h * 0.26, w * 0.4, 2.5)
+        bar(cr, dim, text_x, y + h * 0.48, w * 0.28, 2.0)
+        for index in range(3):
+            cr.set_source_rgb(*dim)
+            cr.arc(text_x + 2 + index * 8, y + h * 0.76, 1.8, 0, 2 * math.pi)
+            cr.fill()
+        return
+
+    if name in ("volume", "backlight"):
+        cr.set_source_rgb(*fg)
+        cr.arc(x + 4, y + h / 2.0, 2.6, 0, 2 * math.pi)
+        cr.fill()
+        track_x = x + 11
+        track_w = w - 11
+        bar(cr, surface, track_x, y + h / 2.0 - 1.5, track_w, 3.0)
+        fill = track_w * (0.62 if name == "volume" else 0.4)
+        bar(cr, accent, track_x, y + h / 2.0 - 1.5, fill, 3.0)
+        cr.set_source_rgb(*accent)
+        cr.arc(track_x + fill, y + h / 2.0, 3.0, 0, 2 * math.pi)
+        cr.fill()
+        return
+
+    if name == "notifications":
+        # As many cards as fit, sized to fill the slot exactly -- a panel that
+        # spends less on widgets shows more notifications, which is the whole
+        # reason a minimal profile is worth having, and a half-filled slot would
+        # hide that.
+        gap = 4.0
+        count = max(1, int((h + gap) / (16.0 + gap)))
+        card_h = (h - gap * (count - 1)) / count
+        for index in range(count):
+            top = y + index * (card_h + gap)
+            cr.set_source_rgb(*surface)
+            rounded(cr, x, top, w, card_h, 4)
+            cr.fill()
+            icon = min(8.0, card_h - 8.0)
+            cr.set_source_rgb(*(accent if index == 0 else dim))
+            rounded(cr, x + 4, top + 4, icon, icon, icon * 0.3)
+            cr.fill()
+            text_x = x + icon + 8
+            bar(cr, fg, text_x, top + 5, w * 0.4, 2.5)
+            bar(cr, dim, text_x, top + 11, w * 0.55, 2.0)
+            if card_h > 22:
+                bar(cr, dim, text_x, top + 16, w * 0.3, 2.0, 0.6)
+        return
+
+    bar(cr, dim, x, y + h / 2.0 - 1.0, w * 0.5, 2.5)
+
+
+def make_draw(profile, palette):
+    widgets = profile["PANEL_WIDGETS"]
+
+    def draw(_area, cr, width, height):
+        bg0 = carousel.rgb(palette.get("BG0"), (0.09, 0.09, 0.11))
+        bg1 = carousel.rgb(palette.get("BG1"), (0.13, 0.13, 0.16))
+        bg2 = carousel.rgb(palette.get("BG2"), (0.17, 0.17, 0.21))
+        bg3 = carousel.rgb(palette.get("BG3"), (0.22, 0.22, 0.27))
+        fg1 = carousel.rgb(palette.get("FG1"), (0.80, 0.80, 0.80))
+        fg3 = carousel.rgb(palette.get("FG3"), (0.45, 0.45, 0.45))
+        accent = carousel.rgb(palette.get("ACCENT"), (0.48, 0.64, 0.97))
+
+        # -- the miniature desktop ----------------------------------------
+        # Same language as bar-pick: a bar strip and a window behind, kept
+        # low-contrast because the panel is the subject.
+        cr.set_source_rgb(*bg0)
+        cr.rectangle(0, 0, width, height)
+        cr.fill()
+
+        scenery = tuple(bg0[i] + (bg1[i] - bg0[i]) * 0.5 for i in range(3))
+        bar_h = 9.0
+        cr.set_source_rgb(*scenery)
+        rounded(cr, 5, 3, width - 10, bar_h, 4)
+        cr.fill()
+        cr.set_source_rgb(*scenery)
+        rounded(cr, 5, bar_h + 7, width - 10, height - bar_h - 12, 4)
+        cr.fill()
+
+        # -- the panel ------------------------------------------------------
+        scale = width / float(VIRTUAL_SCREEN_W)
+        panel_w = max(60.0, min(width * 0.55, number(profile.get("PANEL_WIDTH"), 360) * scale))
+        margin = 5.0
+        panel_y = bar_h + 6.0
+        panel_h = height - panel_y - margin
+
+        position = (profile.get("PANEL_POSITION") or "right").lower()
+        if position == "left":
+            panel_x = margin
+        elif position == "center":
+            panel_x = (width - panel_w) / 2.0
+        else:
+            panel_x = width - panel_w - margin
+
+        cr.set_source_rgba(0, 0, 0, 0.3)
+        rounded(cr, panel_x + 1.5, panel_y + 2.5, panel_w, panel_h, 7)
+        cr.fill()
+        cr.set_source_rgb(*bg1)
+        rounded(cr, panel_x, panel_y, panel_w, panel_h, 7)
+        cr.fill_preserve()
+        cr.set_source_rgb(*bg3)
+        cr.set_line_width(1.0)
+        cr.stroke()
+
+        # -- the widgets ----------------------------------------------------
+        # Heights are proportional: the profile's widget list is laid out at its
+        # natural sizes and then scaled as a whole to exactly fill the panel, so
+        # dropping mpris really does give the notification list its space.
+        pad = 5.0
+        gap = 4.0
+        inner_w = panel_w - 2 * pad
+        inner_h = panel_h - 2 * pad
+        raw = [WIDGET_H.get(kind(w), DEFAULT_WIDGET_H) for w in widgets]
+        total = sum(raw) + gap * max(0, len(raw) - 1)
+        fit = (inner_h - gap * max(0, len(raw) - 1)) / max(1.0, sum(raw))
+
+        colors = {
+            "fg": fg1,
+            "dim": fg3,
+            "accent": accent,
+            "surface": bg2,
+            "bg": bg0,
+        }
+
+        y = panel_y + pad
+        for widget, natural in zip(widgets, raw):
+            h = natural * fit
+            cr.save()
+            rounded(cr, panel_x, panel_y, panel_w, panel_h, 7)
+            cr.clip()
+            draw_widget(cr, kind(widget), panel_x + pad, y, inner_w, h, colors)
+            cr.restore()
+            y += h + gap
+
+    return draw
+
+
+def main():
+    panels = load_panels()
+    if not panels:
+        print("panel-pick: no panel profiles found in %s" % PANEL_DIR, file=sys.stderr)
+        return 1
+
+    # One palette for every card: the panel axis is orthogonal to the palette,
+    # so a mockup is drawn in whatever theme is on screen right now.
+    palette = carousel.read_palette(carousel.state_value("THEME"))
+
+    def make_card(profile):
+        area = Gtk.DrawingArea()
+        area.set_draw_func(make_draw(profile, palette))
+        return area
+
+    chosen = carousel.run(
+        panels,
+        make_card=make_card,
+        palette_for=lambda _profile: palette,
+        applied=carousel.state_value("PANEL"),
+        app_id="dev.gaurab.panelpick",
+        namespace="panel-pick",
+    )
+    if not chosen:
+        return 0
+
+    return carousel.exec_setter(THEME_SET, ["--panel", chosen["slug"]], "panel-pick")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

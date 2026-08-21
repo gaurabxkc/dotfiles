@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""launcher-pick -- horizontal carousel to choose a rofi layout, then apply it.
+
+Same carousel as theme-pick, wall-pick and bar-pick. A launcher layout has no
+cover image, so each card is a *drawn mockup*: a miniature desktop with the rofi
+window on it, in the palette that is active right now.
+
+The mockup is read out of the profile's own .rasi template -- window width and
+location, how many lines and columns the listview has, whether there is a prompt
+label, how big the icons are -- so editing a template moves the card with it and
+nothing has to be kept in sync by hand.
+
+Enter applies by exec'ing `theme-set --launcher <slug>`, Esc cancels.
+"""
+
+import os
+import sys
+
+HOME = os.path.expanduser("~")
+THEME_DIR = os.path.join(HOME, ".config/theme")
+LAUNCHER_DIR = os.path.join(THEME_DIR, "launchers")
+TEMPLATE_DIR = os.path.join(THEME_DIR, "templates")
+THEME_SET = os.path.join(THEME_DIR, "bin/theme-set")
+
+LAYER_SHELL_LIB = "/usr/lib/libgtk4-layer-shell.so"
+
+# gtk4-layer-shell has to be loaded before libwayland-client, and importing gi's
+# Gtk pulls libwayland in immediately -- so for a Python caller the only reliable
+# way in is LD_PRELOAD. Re-exec ourselves with it set before touching gi at all;
+# without this the layer surface silently degrades to an ordinary window. This
+# cannot move into carousel.py: importing that module is already too late.
+if os.path.exists(LAYER_SHELL_LIB) and LAYER_SHELL_LIB not in os.environ.get(
+    "LD_PRELOAD", ""
+):
+    _env = dict(os.environ)
+    _prev = _env.get("LD_PRELOAD", "")
+    _env["LD_PRELOAD"] = LAYER_SHELL_LIB + (":" + _prev if _prev else "")
+    os.execve(
+        sys.executable,
+        [sys.executable, os.path.abspath(__file__)] + sys.argv[1:],
+        _env,
+    )
+
+# realpath, not abspath: bin/ is symlinked into ~/.local/bin, so under a $PATH
+# invocation __file__ is the symlink and ../lib would resolve to ~/.local/lib.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+
+import glob  # noqa: E402
+import math  # noqa: E402
+import re  # noqa: E402
+
+import carousel  # noqa: E402
+from gi.repository import Gtk  # noqa: E402
+
+# rofi's window width is given in real screen pixels, so the card needs a screen
+# to scale it against. A fixed reference rather than the actual monitor: the
+# cards should look the same on any display, and what they are showing is the
+# relative proportion between the three layouts, not a measurement.
+VIRTUAL_SCREEN_W = 1600
+
+
+# ------------------------------------------------------------------- loading --
+_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+_BLOCK = re.compile(r"([^{}]+)\{([^{}]*)\}", re.S)
+
+
+def read_rasi(path):
+    """A .rasi file into {selector: {property: value}}.
+
+    Deliberately shallow -- rofi's grammar has media queries, inheritance and
+    expressions, none of which the stock templates use. Anything it cannot make
+    sense of simply does not appear, and every reader below has a fallback.
+    """
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return {}
+    text = _COMMENT.sub(" ", text)
+
+    blocks = {}
+    for selectors, body in _BLOCK.findall(text):
+        props = {}
+        for line in body.split(";"):
+            if ":" not in line:
+                continue
+            key, _, value = line.partition(":")
+            props[key.strip()] = value.strip()
+        for selector in selectors.split(","):
+            selector = selector.strip()
+            if selector:
+                blocks.setdefault(selector, {}).update(props)
+    return blocks
+
+
+def read_launcher(path):
+    """A launcher profile: NAME and TEMPLATE, read without invoking a shell.
+
+    Unlike a bar profile there are no arrays and no expansion to do, so a
+    two-key regex is enough and avoids spawning bash per card.
+    """
+    data = {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                match = re.match(r'\s*(NAME|ROFI_TEMPLATE)=(.*)', line)
+                if match:
+                    data[match.group(1)] = match.group(2).strip().strip('"').strip("'")
+    except OSError:
+        return {}
+    return data
+
+
+def px(value, fallback=0.0):
+    """The leading length out of a rasi value: '14px 6px' -> 14.0."""
+    if value is None:
+        return fallback
+    match = re.search(r"-?\d+(?:\.\d+)?", str(value))
+    return float(match.group(0)) if match else fallback
+
+
+def load_launchers():
+    launchers = []
+    for path in sorted(glob.glob(os.path.join(LAUNCHER_DIR, "*.sh"))):
+        slug = os.path.basename(path)[:-3]
+        profile = read_launcher(path)
+        template = profile.get("ROFI_TEMPLATE")
+        if not template:
+            continue
+        blocks = read_rasi(os.path.join(TEMPLATE_DIR, template))
+        window = blocks.get("window", {})
+        listview = blocks.get("listview", {})
+        element = blocks.get("element", {})
+
+        launchers.append(
+            {
+                "slug": slug,
+                "name": profile.get("NAME") or slug,
+                "width": px(window.get("width"), 480),
+                "location": (window.get("location") or "center").strip(),
+                "y_offset": px(window.get("y-offset"), 0),
+                "radius": px(window.get("border-radius"), 0),
+                "lines": int(px(listview.get("lines"), 8)),
+                "columns": int(px(listview.get("columns"), 1)),
+                # A template that hands inputbar an explicit children list and
+                # leaves prompt out of it is showing a bare field.
+                "prompt": "prompt" in (blocks.get("inputbar", {}).get("children") or "prompt"),
+                "grid": (element.get("orientation") or "").strip() == "vertical",
+                "row_radius": px(element.get("border-radius"), 0),
+            }
+        )
+    return launchers
+
+
+# ---------------------------------------------------------------- card art --
+def rounded(cr, x, y, w, h, r):
+    r = max(0.0, min(r, w / 2.0, h / 2.0))
+    if r <= 0.5:
+        cr.rectangle(x, y, w, h)
+        return
+    cr.new_sub_path()
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.close_path()
+
+
+def mix(a, b, t):
+    """Blend two rgb triples. The scenery behind the launcher is drawn between
+    BG0 and BG1 rather than at BG1, because the launcher window is itself BG1 --
+    at equal value the subject of the card disappears into its own backdrop."""
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def make_draw(profile, palette):
+    def draw(_area, cr, width, height):
+        bg0 = carousel.rgb(palette.get("BG0"), (0.09, 0.09, 0.11))
+        bg1 = carousel.rgb(palette.get("BG1"), (0.13, 0.13, 0.16))
+        bg2 = carousel.rgb(palette.get("BG2"), (0.17, 0.17, 0.21))
+        bg3 = carousel.rgb(palette.get("BG3"), (0.22, 0.22, 0.27))
+        fg1 = carousel.rgb(palette.get("FG1"), (0.80, 0.80, 0.80))
+        fg3 = carousel.rgb(palette.get("FG3"), (0.45, 0.45, 0.45))
+        accent = carousel.rgb(palette.get("ACCENT"), (0.48, 0.64, 0.97))
+
+        # -- the miniature desktop ----------------------------------------
+        # Same scenery as bar-pick, dimmer: a bar strip and one window, there to
+        # give the launcher somewhere to sit. The launcher is the subject, so
+        # everything behind it stays low-contrast.
+        cr.set_source_rgb(*bg0)
+        cr.rectangle(0, 0, width, height)
+        cr.fill()
+
+        scenery = mix(bg0, bg1, 0.5)
+        bar_h = 9.0
+        cr.set_source_rgb(*scenery)
+        rounded(cr, 5, 3, width - 10, bar_h, 4)
+        cr.fill()
+
+        cr.set_source_rgb(*scenery)
+        rounded(cr, 5, bar_h + 7, width - 10, height - bar_h - 12, 4)
+        cr.fill()
+
+        # -- the launcher window ------------------------------------------
+        scale = width / float(VIRTUAL_SCREEN_W)
+        win_w = max(70.0, min(width - 16.0, profile["width"] * scale))
+        radius = max(0.0, profile["radius"] * scale * 2.0)
+
+        pad = 5.0
+        input_h = 13.0
+        columns = max(1, profile["columns"])
+        rows = max(1, profile["lines"])
+
+        if profile["grid"]:
+            # A grid cell is icon-over-label, so it is roughly square; a list row
+            # is icon-beside-label and stays short. That difference in shape is
+            # most of what separates the two layouts at a glance.
+            cell_w = (win_w - 2 * pad) / columns
+            cell_h = min(30.0, cell_w * 0.78)
+        else:
+            cell_w = (win_w - 2 * pad) / columns
+            cell_h = 9.5
+            rows = min(rows, 8)  # a tall list would run off the card
+
+        win_h = input_h + 2 * pad + rows * cell_h
+        win_h = min(win_h, height - 12.0)
+        # Re-derive the row count from the height actually available, so a
+        # clipped window shows fewer rows rather than rows sliced in half.
+        rows = max(1, int((win_h - input_h - 2 * pad) / cell_h))
+        win_h = input_h + 2 * pad + rows * cell_h
+
+        win_x = (width - win_w) / 2.0
+        if profile["location"] == "north":
+            win_y = max(bar_h + 6.0, profile["y_offset"] * scale)
+            win_y = min(win_y, height - win_h - 6.0)
+        else:
+            win_y = (height - win_h) / 2.0
+
+        # A soft drop shadow: the window has to read as floating above the
+        # desktop, and at this size a border is heavier than the whole mockup.
+        cr.set_source_rgba(0, 0, 0, 0.28)
+        rounded(cr, win_x + 1.5, win_y + 2.5, win_w, win_h, radius)
+        cr.fill()
+
+        cr.set_source_rgb(*bg1)
+        rounded(cr, win_x, win_y, win_w, win_h, radius)
+        cr.fill_preserve()
+        cr.set_source_rgb(*bg3)
+        cr.set_line_width(1.0)
+        cr.stroke()
+
+        # -- input bar -----------------------------------------------------
+        cr.set_source_rgb(*bg2)
+        cr.save()
+        rounded(cr, win_x, win_y, win_w, win_h, radius)
+        cr.clip()
+        cr.rectangle(win_x, win_y, win_w, input_h)
+        cr.fill()
+        cr.restore()
+
+        text_x = win_x + 7.0
+        text_y = win_y + input_h / 2.0
+        if profile["prompt"]:
+            cr.set_source_rgb(*accent)
+            rounded(cr, text_x, text_y - 2.0, 14.0, 4.0, 2.0)
+            cr.fill()
+            text_x += 18.0
+        cr.set_source_rgb(*fg3)
+        rounded(cr, text_x, text_y - 1.5, max(6.0, win_w * 0.42), 3.0, 1.5)
+        cr.fill()
+
+        # -- results -------------------------------------------------------
+        row_radius = max(0.0, profile["row_radius"] * scale * 2.0)
+        list_y = win_y + input_h + pad
+        selected = 0 if profile["grid"] else 1
+
+        for index in range(rows * columns):
+            col, row = index % columns, index // columns
+            x = win_x + pad + col * cell_w
+            y = list_y + row * cell_h
+            w, h = cell_w - 1.5, cell_h - 1.5
+            is_sel = index == selected
+
+            if is_sel:
+                cr.set_source_rgb(*accent)
+                rounded(cr, x, y, w, h, row_radius)
+                cr.fill()
+
+            ink = bg0 if is_sel else fg1
+            dim = bg0 if is_sel else fg3
+
+            if profile["grid"]:
+                icon = min(w * 0.42, h * 0.42)
+                cr.set_source_rgb(*ink)
+                rounded(cr, x + (w - icon) / 2.0, y + h * 0.18, icon, icon, icon * 0.28)
+                cr.fill()
+                label_w = w * 0.6
+                cr.set_source_rgb(*dim)
+                rounded(cr, x + (w - label_w) / 2.0, y + h * 0.72, label_w, 2.5, 1.25)
+                cr.fill()
+            else:
+                cy = y + h / 2.0
+                icon = min(4.5, h * 0.5)
+                cr.set_source_rgb(*ink)
+                cr.arc(x + 4.0 + icon / 2.0, cy, icon / 2.0, 0, 2 * math.pi)
+                cr.fill()
+                label_x = x + 4.0 + icon + 3.0
+                # Ragged lengths -- every row the same width reads as a table,
+                # not as a list of application names.
+                label_w = (w - (label_x - x) - 6.0) * (0.85 - 0.11 * (index % 4))
+                if label_w > 3:
+                    cr.set_source_rgb(*dim)
+                    rounded(cr, label_x, cy - 1.5, label_w, 3.0, 1.5)
+                    cr.fill()
+
+    return draw
+
+
+def main():
+    launchers = load_launchers()
+    if not launchers:
+        print(
+            "launcher-pick: no launcher profiles found in %s" % LAUNCHER_DIR,
+            file=sys.stderr,
+        )
+        return 1
+
+    # One palette for every card: the launcher axis is orthogonal to the
+    # palette, so a mockup is drawn in whatever theme is on screen right now.
+    palette = carousel.read_palette(carousel.state_value("THEME"))
+
+    def make_card(profile):
+        area = Gtk.DrawingArea()
+        area.set_draw_func(make_draw(profile, palette))
+        return area
+
+    chosen = carousel.run(
+        launchers,
+        make_card=make_card,
+        palette_for=lambda _profile: palette,
+        applied=carousel.state_value("LAUNCHER"),
+        app_id="dev.gaurab.launcherpick",
+        namespace="launcher-pick",
+    )
+    if not chosen:
+        return 0
+
+    return carousel.exec_setter(
+        THEME_SET, ["--launcher", chosen["slug"]], "launcher-pick"
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())

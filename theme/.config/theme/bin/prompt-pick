@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""prompt-pick -- horizontal carousel to choose a starship prompt, then apply it.
+
+Same carousel as theme-pick, wall-pick, bar-pick and launcher-pick. The card is
+a miniature terminal window -- but unlike the other element pickers, nothing on
+it is a mockup: starship itself is run against the profile's template plus the
+palette block from the live config, and its real ANSI output is drawn with
+Pango. So the card is the prompt, in the colours and the font on screen right
+now, and it cannot drift from what applying the profile would give you.
+
+Enter applies by exec'ing `theme-set --prompt <slug>`, Esc cancels.
+"""
+
+import os
+import sys
+
+HOME = os.path.expanduser("~")
+THEME_DIR = os.path.join(HOME, ".config/theme")
+PROMPT_DIR = os.path.join(THEME_DIR, "prompts")
+TEMPLATE_DIR = os.path.join(THEME_DIR, "templates")
+FONT_DIR = os.path.join(THEME_DIR, "fonts")
+THEME_SET = os.path.join(THEME_DIR, "bin/theme-set")
+STARSHIP_CFG = os.path.join(HOME, ".config/starship.toml")
+
+PALETTE_BEGIN = "# >>> theme-set palette >>>"
+
+LAYER_SHELL_LIB = "/usr/lib/libgtk4-layer-shell.so"
+
+# gtk4-layer-shell has to be loaded before libwayland-client, and importing gi's
+# Gtk pulls libwayland in immediately -- so for a Python caller the only reliable
+# way in is LD_PRELOAD. Re-exec ourselves with it set before touching gi at all;
+# without this the layer surface silently degrades to an ordinary window. This
+# cannot move into carousel.py: importing that module is already too late.
+if os.path.exists(LAYER_SHELL_LIB) and LAYER_SHELL_LIB not in os.environ.get(
+    "LD_PRELOAD", ""
+):
+    _env = dict(os.environ)
+    _prev = _env.get("LD_PRELOAD", "")
+    _env["LD_PRELOAD"] = LAYER_SHELL_LIB + (":" + _prev if _prev else "")
+    os.execve(
+        sys.executable,
+        [sys.executable, os.path.abspath(__file__)] + sys.argv[1:],
+        _env,
+    )
+
+# realpath, not abspath: bin/ is symlinked into ~/.local/bin, so under a $PATH
+# invocation __file__ is the symlink and ../lib would resolve to ~/.local/lib.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+
+import glob  # noqa: E402
+import math  # noqa: E402
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+import tempfile  # noqa: E402
+
+import cairo  # noqa: E402
+
+import carousel  # noqa: E402
+import gi  # noqa: E402
+
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Gtk, Pango, PangoCairo  # noqa: E402
+
+# Where the sample prompt is rendered. A git worktree, so the branch and status
+# segments actually have something to say -- a prompt card that shows the git
+# section empty would misrepresent every profile equally.
+SAMPLE_DIRS = [os.path.join(HOME, "dotfiles"), HOME]
+
+# Typed after the first copy of the prompt on each card. Short, and true of the
+# directory the prompt is rendered in.
+SAMPLE_COMMAND = "git status"
+
+# Handed to `starship prompt --cmd-duration`. Above every profile's min_time, so
+# the duration segment is drawn on the cards: with a zero here the segment is
+# suppressed everywhere, and the profiles that differ mainly in where they put
+# their trailing information all collapse to the same path-and-caret line.
+SAMPLE_DURATION = 2300
+
+# Card geometry, needed before anything is drawn: the $fill module stretches to
+# whatever --terminal-width it is handed, and starship's default is 80. Handed
+# 80 for a card that holds ~50, the `rule` profile would draw a rule half again
+# as long as the card and push its right-hand group off the edge. So the width
+# is measured, in characters, from the same font and card the drawing uses.
+CARD_PAD = 9.0
+CARD_TEXT_INSET = 7.0
+CARD_TRAILING = 5.0
+FALLBACK_COLUMNS = 52
+
+
+def card_columns(font_desc):
+    """How many characters of the card's own mono font fit across a card."""
+    avail = carousel.CARD_W - (CARD_PAD + CARD_TEXT_INSET) - CARD_PAD - CARD_TRAILING
+    try:
+        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1)
+        layout = PangoCairo.create_layout(cairo.Context(surface))
+        layout.set_font_description(Pango.FontDescription("%s 7.5" % font_desc))
+        layout.set_text("0" * 40, -1)
+        advance = layout.get_pixel_extents()[1].width / 40.0
+    except Exception:
+        return FALLBACK_COLUMNS
+    if advance <= 0:
+        return FALLBACK_COLUMNS
+    return max(20, int(avail / advance))
+
+
+# ------------------------------------------------------------------- loading --
+def read_prompt(path):
+    """A prompt profile: NAME and PROMPT_TEMPLATE, without invoking a shell."""
+    data = {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                match = re.match(r"\s*(NAME|PROMPT_TEMPLATE)=(.*)", line)
+                if match:
+                    data[match.group(1)] = match.group(2).strip().strip('"').strip("'")
+    except OSError:
+        return {}
+    return data
+
+
+MARKERS_FILE = os.path.join(TEMPLATE_DIR, "git-markers.toml")
+MARKERS_PLACEHOLDER = "# @git-markers@"
+
+
+def expand_markers(body):
+    """Splice templates/git-markers.toml in wherever a template asks for it.
+
+    The same substitution `gen_starship` does when theme-set writes
+    starship.toml. It has to happen here too, because the picker renders a
+    template directly rather than going through theme-set -- without it the
+    cards would show starship's default punctuation markers while the live
+    prompt showed the octicons, which is exactly the drift the card is supposed
+    to make impossible. `bracketed` has no placeholder and passes through.
+    """
+    if MARKERS_PLACEHOLDER not in body:
+        return body
+    try:
+        with open(MARKERS_FILE, encoding="utf-8") as fh:
+            keys = [line for line in fh
+                    if line.strip() and not line.lstrip().startswith("#")]
+    except OSError:
+        keys = []
+    return body.replace(MARKERS_PLACEHOLDER, "".join(keys).rstrip("\n"))
+
+
+def palette_block():
+    """The generated [palettes.theme] block out of the live starship.toml.
+
+    Taking it from the live file rather than rebuilding it means the cards use
+    exactly the colours theme-set last wrote, with no second implementation of
+    the palette mapping to keep in step.
+    """
+    try:
+        with open(STARSHIP_CFG, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return ""
+    index = text.find(PALETTE_BEGIN)
+    return text[index:] if index >= 0 else ""
+
+
+def sample_dir():
+    for path in SAMPLE_DIRS:
+        if os.path.isdir(path):
+            return path
+    return HOME
+
+
+def render_prompt(template_path, block, workdir, columns):
+    """starship's own output for one template, as raw ANSI: (left, right).
+
+    STARSHIP_SHELL is set to empty on purpose: with a shell named, starship
+    wraps every escape in that shell's "this is zero-width" markers (%{ %} for
+    zsh), which would then have to be stripped back out.
+
+    The right prompt is a SECOND invocation -- `starship prompt --right` -- and
+    not part of the left one's output. A profile that puts its git and clock in
+    right_format (jetpack does) would otherwise show up on its card as a bare
+    path and a caret, which is the half that makes it look like every other
+    minimal prompt. Profiles with no right_format return an empty string here,
+    so this costs the other six nothing but the extra process.
+    """
+    if not shutil.which("starship") or not os.path.isfile(template_path):
+        return "", ""
+    try:
+        with open(template_path, encoding="utf-8") as fh:
+            body = expand_markers(fh.read())
+    except OSError:
+        return "", ""
+
+    with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as tmp:
+        tmp.write(body)
+        tmp.write("\n")
+        tmp.write(block)
+        config = tmp.name
+    try:
+        env = dict(os.environ)
+        env["STARSHIP_CONFIG"] = config
+        env["STARSHIP_SHELL"] = ""
+        # starship reads $PWD in preference to getcwd(), so cwd= alone leaves it
+        # rendering the path of whatever directory the picker was launched from.
+        env["PWD"] = workdir
+        env.pop("LD_PRELOAD", None)  # the layer-shell shim is ours, not starship's
+
+        def run(*extra):
+            return subprocess.run(
+                ["starship", "prompt", "--status=0",
+                 "--cmd-duration=%d" % SAMPLE_DURATION,
+                 "--terminal-width=%d" % columns, *extra],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                cwd=workdir,
+                env=env,
+            ).stdout
+
+        return run(), run("--right")
+    except (OSError, subprocess.SubprocessError):
+        return "", ""
+    finally:
+        try:
+            os.unlink(config)
+        except OSError:
+            pass
+
+
+def load_prompts(columns):
+    block = palette_block()
+    workdir = sample_dir()
+    prompts = []
+    for path in sorted(glob.glob(os.path.join(PROMPT_DIR, "*.sh"))):
+        slug = os.path.basename(path)[:-3]
+        profile = read_prompt(path)
+        template = profile.get("PROMPT_TEMPLATE")
+        if not template:
+            continue
+        ansi, right = render_prompt(
+            os.path.join(TEMPLATE_DIR, template), block, workdir, columns
+        )
+        right_lines = parse_ansi(right) if right.strip() else []
+        prompts.append(
+            {
+                "slug": slug,
+                "name": profile.get("NAME") or slug,
+                "lines": parse_ansi(ansi),
+                "right": right_lines[-1] if right_lines else [],
+            }
+        )
+    return prompts
+
+
+# ---------------------------------------------------------------- ANSI -> runs --
+_SGR = re.compile(r"\x1b\[([0-9;]*)m")
+
+
+def parse_ansi(text):
+    """ANSI SGR text into [[run, ...], ...], one list per line.
+
+    A run is (text, fg, bg, bold) with fg/bg as '#rrggbb' or None. Only what
+    starship actually emits is handled: reset, bold, and 24-bit 38;2 / 48;2
+    colours. Anything else is skipped rather than guessed at.
+    """
+    lines = [[]]
+    fg = bg = None
+    bold = False
+
+    def emit(chunk):
+        # A newline inside a text segment starts a row; the segment's colours
+        # carry across it, which is what makes a two-line prompt's frame keep
+        # its colour on the second line.
+        parts = chunk.split("\n")
+        for offset, part in enumerate(parts):
+            if offset:
+                lines.append([])
+            if part:
+                lines[-1].append((part, fg, bg, bold))
+
+    position = 0
+    for match in _SGR.finditer(text):
+        emit(text[position : match.start()])
+        position = match.end()
+
+        codes = [c for c in match.group(1).split(";") if c != ""] or ["0"]
+        index = 0
+        while index < len(codes):
+            code = codes[index]
+            if code == "0":
+                fg = bg = None
+                bold = False
+            elif code == "1":
+                bold = True
+            elif code == "22":
+                bold = False
+            elif code in ("38", "48") and codes[index + 1 : index + 2] == ["2"]:
+                parts = (codes[index + 2 : index + 5] + ["0", "0", "0"])[:3]
+                colour = "#%02x%02x%02x" % tuple(int(c) & 0xFF for c in parts)
+                if code == "38":
+                    fg = colour
+                else:
+                    bg = colour
+                index += 4
+            index += 1
+    emit(text[position:])
+
+    return [line for line in lines if line] or [[]]
+
+
+# ---------------------------------------------------------------- card art --
+def rounded(cr, x, y, w, h, r):
+    r = max(0.0, min(r, w / 2.0, h / 2.0))
+    if r <= 0.5:
+        cr.rectangle(x, y, w, h)
+        return
+    cr.new_sub_path()
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.close_path()
+
+
+def escape(text):
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def hexrgb(value, fallback=(0.5, 0.5, 0.5)):
+    return carousel.rgb((value or "").lstrip("#"), fallback)
+
+
+def mono_font():
+    """The active font profile's mono family, so the card matches the terminal."""
+    slug = carousel.state_value("FONT") or "iosevka"
+    profile = carousel.read_profile(
+        os.path.join(FONT_DIR, "%s.sh" % slug), ["MONO", "MONO_STYLE"]
+    )
+    family = profile.get("MONO") or "monospace"
+    style = profile.get("MONO_STYLE") or ""
+    return ("%s %s" % (family, style)).strip()
+
+
+def make_draw(profile, palette, font_desc):
+    def draw(_area, cr, width, height):
+        bg0 = carousel.rgb(palette.get("BG0"), (0.09, 0.09, 0.11))
+        bg1 = carousel.rgb(palette.get("BG1"), (0.13, 0.13, 0.16))
+        bg2 = carousel.rgb(palette.get("BG2"), (0.17, 0.17, 0.21))
+        bg3 = carousel.rgb(palette.get("BG3"), (0.22, 0.22, 0.27))
+        fg0 = carousel.rgb(palette.get("FG0"), (0.85, 0.85, 0.85))
+        fg3 = carousel.rgb(palette.get("FG3"), (0.45, 0.45, 0.45))
+        fg2_hex = "#" + (palette.get("FG2") or "9a9a9a")
+        green = carousel.rgb(palette.get("GREEN"), (0.4, 0.7, 0.4))
+
+        # -- the terminal window ------------------------------------------
+        cr.set_source_rgb(*bg2)
+        cr.rectangle(0, 0, width, height)
+        cr.fill()
+
+        pad = 9.0
+        title_h = 13.0
+        cr.set_source_rgb(*bg1)
+        rounded(cr, pad, pad, width - 2 * pad, height - 2 * pad, 6)
+        cr.fill()
+        cr.set_source_rgb(*bg3)
+        cr.save()
+        rounded(cr, pad, pad, width - 2 * pad, height - 2 * pad, 6)
+        cr.clip()
+        cr.rectangle(pad, pad, width - 2 * pad, title_h)
+        cr.fill()
+        cr.restore()
+        for index in range(3):
+            cr.set_source_rgb(*fg3)
+            cr.arc(pad + 8 + index * 7.0, pad + title_h / 2.0, 2.0, 0, 2 * math.pi)
+            cr.fill()
+
+        cr.set_source_rgb(*bg0)
+        cr.rectangle(pad + 1, pad + title_h, width - 2 * pad - 2, height - 2 * pad - title_h - 1)
+        cr.fill()
+
+        # -- the prompt ----------------------------------------------------
+        # Drawn twice: once with a command typed after it and a little output
+        # under that, then again waiting. Two copies is what shows how much
+        # vertical room a profile costs per command, which is most of the
+        # difference between a one-line prompt and a framed two-line one.
+        layout = PangoCairo.create_layout(cr)
+        layout.set_font_description(Pango.FontDescription("%s 7.5" % font_desc))
+
+        text_x = pad + 7.0
+        y = pad + title_h + 6.0
+        avail = width - text_x - pad - 5.0
+
+        def line_markup(runs, extra=None):
+            markup = []
+            for text, fg, bg, bold in runs:
+                attrs = []
+                if fg:
+                    attrs.append('foreground="%s"' % fg)
+                if bg:
+                    attrs.append('background="%s"' % bg)
+                if bold:
+                    attrs.append('weight="bold"')
+                body = escape(text)
+                markup.append("<span %s>%s</span>" % (" ".join(attrs), body) if attrs else body)
+            if extra:
+                markup.append('<span foreground="%s">%s</span>' % (fg2_hex, escape(extra)))
+            return "".join(markup)
+
+        def draw_right(runs, row_y, row_h):
+            """The right prompt, flush to the card's right edge."""
+            if not runs:
+                return
+            layout.set_markup(line_markup(runs), -1)
+            _ink, logical = layout.get_pixel_extents()
+            if not logical.width:
+                return
+            scale = min(1.0, (avail * 0.55) / logical.width)
+            cr.save()
+            cr.translate(text_x + avail - logical.width * scale,
+                         row_y + (row_h - logical.height * scale))
+            if scale < 1.0:
+                cr.scale(scale, scale)
+            cr.set_source_rgb(*fg0)
+            PangoCairo.show_layout(cr, layout)
+            cr.restore()
+
+        def draw_line(runs, extra=None):
+            """One prompt row. Returns (height, end_x) in card pixels."""
+            nonlocal y
+            layout.set_markup(line_markup(runs, extra), -1)
+            _ink, logical = layout.get_pixel_extents()
+            # A prompt too wide for the card is scaled down rather than clipped:
+            # cutting it off would hide the very segments that make the profile
+            # different from the others.
+            scale = min(1.0, avail / logical.width) if logical.width else 1.0
+            cr.save()
+            cr.translate(text_x, y)
+            if scale < 1.0:
+                cr.scale(scale, scale)
+            cr.set_source_rgb(*fg0)
+            PangoCairo.show_layout(cr, layout)
+            cr.restore()
+            height = logical.height * scale
+            y += height + 1.0
+            return height, text_x + logical.width * scale
+
+        lines = profile["lines"] or [[]]
+        for index, runs in enumerate(lines):
+            draw_line(runs, SAMPLE_COMMAND if index == len(lines) - 1 else None)
+
+        # Two dim bars standing in for the command's output. Deliberately not
+        # real text: inventing plausible git output on a card about prompt shape
+        # would be the only thing on it that is made up.
+        for offset, fraction in enumerate((0.62, 0.38)):
+            cr.set_source_rgba(fg3[0], fg3[1], fg3[2], 0.5)
+            rounded(cr, text_x, y + 2.5, avail * fraction, 2.0, 1.0)
+            cr.fill()
+            y += 7.0
+        y += 3.0
+
+        end_x = text_x
+        row_h = 8.0
+        for index, runs in enumerate(lines):
+            row_y = y
+            row_h, end_x = draw_line(runs)
+            # Only on this second, waiting copy -- and only on its last row.
+            # zsh erases RPROMPT when the line is accepted, so drawing it beside
+            # the copy that already has a command typed after it would show a
+            # state the shell never actually holds.
+            if index == len(lines) - 1:
+                draw_right(profile.get("right") or [], row_y, row_h)
+
+        # A block cursor after the waiting prompt, so the card reads as one
+        # asking for input rather than as a screenshot that has scrolled past.
+        cr.set_source_rgb(*green)
+        cr.rectangle(end_x + 1.0, y - row_h - 1.0, 3.5, row_h)
+        cr.fill()
+
+    return draw
+
+
+def main():
+    if not shutil.which("starship"):
+        print("prompt-pick: starship is not installed", file=sys.stderr)
+        return 1
+
+    # The font is resolved before the prompts are rendered, not after: it is
+    # what sets how many characters fit on a card, and that is what $fill is
+    # measured against.
+    font_desc = mono_font()
+    prompts = load_prompts(card_columns(font_desc))
+    if not prompts:
+        print("prompt-pick: no prompt profiles found in %s" % PROMPT_DIR, file=sys.stderr)
+        return 1
+
+    palette = carousel.read_palette(carousel.state_value("THEME"))
+
+    def make_card(profile):
+        area = Gtk.DrawingArea()
+        area.set_draw_func(make_draw(profile, palette, font_desc))
+        return area
+
+    chosen = carousel.run(
+        prompts,
+        make_card=make_card,
+        palette_for=lambda _profile: palette,
+        applied=carousel.state_value("PROMPT"),
+        app_id="dev.gaurab.promptpick",
+        namespace="prompt-pick",
+    )
+    if not chosen:
+        return 0
+
+    return carousel.exec_setter(THEME_SET, ["--prompt", chosen["slug"]], "prompt-pick")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

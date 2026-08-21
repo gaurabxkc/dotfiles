@@ -1,0 +1,88 @@
+/* Grid -- five icons across, label underneath. Built for `rofi -show drun`.
+   Colours and font are substituted by theme-set; the values below are only
+   placeholders so the file is valid on its own. */
+
+* {
+    font:   "Iosevka Nerd Font Medium 12";
+
+    bg0:     #1f1f28;
+    bg1:     #2a2a37;
+    fg0:     #dcd7ba;
+
+    accent-color:     #957fb8;
+    urgent-color:     #ff9e3b;
+
+    background-color:   transparent;
+    text-color:         @fg0;
+
+    margin:     0;
+    padding:    0;
+    spacing:    0;
+}
+
+window {
+    location:       center;
+    width:          880px;
+    border-radius:  14px;
+
+    background-color:   @bg0;
+}
+
+inputbar {
+    spacing:    10px;
+    padding:    14px 18px;
+
+    background-color:   @bg1;
+}
+
+prompt {
+    text-color:     @accent-color;
+    vertical-align: 0.5;
+}
+
+entry {
+    vertical-align: 0.5;
+}
+
+listview {
+    padding:        14px;
+    columns:        5;
+    lines:          3;
+    fixed-height:   false;
+    scrollbar:      false;
+    spacing:        6px;
+}
+
+/* Vertical element: the icon stacks above its label, which is what turns a
+   list into a grid -- columns alone would just give five narrow columns of
+   icon-beside-text. */
+element {
+    orientation:    vertical;
+    padding:        14px 6px;
+    spacing:        8px;
+    border-radius:  10px;
+}
+
+element-icon {
+    size:               48px;
+    horizontal-align:   0.5;
+}
+
+element-text {
+    horizontal-align:   0.5;
+    text-color:         inherit;
+}
+
+element normal normal { text-color: @fg0; }
+element normal urgent { text-color: @urgent-color; }
+element normal active { text-color: @accent-color; }
+element alternate active { text-color: @accent-color; }
+
+element selected {
+    text-color:         @bg0;
+    background-color:   @accent-color;
+}
+
+element selected urgent {
+    background-color:   @urgent-color;
+}

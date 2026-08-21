@@ -22,7 +22,6 @@ HYPRLOCK_LAYOUT="$HOME/.config/hyprlock/layouts/layout-dashboard.conf"
 
 current_theme()    { [[ -f $STATE_FILE ]] && sed -n 's/^THEME=//p' "$STATE_FILE" | head -1; }
 current_wallpaper() { [[ -f $STATE_FILE ]] && sed -n 's/^WALLPAPER=//p' "$STATE_FILE" | head -1; }
-current_font()      { [[ -f $STATE_FILE ]] && sed -n 's/^FONT=//p' "$STATE_FILE" | head -1; }
 
 THEME=$(current_theme)
 
@@ -113,16 +112,21 @@ if [[ -f $HYPRLOCK_LAYOUT ]]; then
         || echo "wall-set: warning -- could not update hyprlock layout" >&2
 fi
 
-# Rewrite state with every key, preserving the ones this script does not own.
-# Full rewrite rather than a patch, matching how theme-set treats every file it
-# generates -- which means anything NOT re-emitted here is silently dropped, so
-# a new key in state has to be added here too.
+# Rewrite state, carrying every key this script does not own straight through.
+#
+# This used to re-emit a KNOWN list of keys (THEME, FONT, WALLPAPER), which
+# silently dropped anything it had not been taught about -- setting a wallpaper
+# erased the bar axis from state, and the next theme-set fell back to the
+# default. Copying the other lines through verbatim means a new axis costs
+# nothing here: only WALLPAPER, the one key this script actually owns, is
+# rewritten. Via a temp file because the redirect would truncate STATE_FILE
+# before the read of it had run.
 mkdir -p "$THEME_DIR"
-FONT=$(current_font)
+_state_tmp=$(mktemp) || { echo "wall-set: mktemp failed" >&2; exit 1; }
 {
-    [[ -n $THEME ]] && printf 'THEME=%s\n' "$THEME"
-    [[ -n $FONT ]] && printf 'FONT=%s\n' "$FONT"
+    [[ -f $STATE_FILE ]] && grep -v '^WALLPAPER=' "$STATE_FILE"
     printf 'WALLPAPER=%s\n' "$TARGET"
-} > "$STATE_FILE"
+} > "$_state_tmp"
+mv "$_state_tmp" "$STATE_FILE"
 
 printf '\033[1m%s\033[0m set as wallpaper\n' "$(basename "$TARGET")"
