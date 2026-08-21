@@ -33,6 +33,28 @@ transparency, radii and transition timings. So swaync is themed for free by any
 Edit `theme/palettes/<slug>.sh` to change colours; edit `tokens/*.css` to change
 shape, spacing or timing.
 
+## What in `config.json` is generated
+
+Four keys are owned by `theme-set`'s **panel** axis and rewritten on every run:
+
+| Key | Comes from |
+| --- | --- |
+| `widgets` | `PANEL_WIDGETS` in `theme/panels/<slug>.sh` |
+| `control-center-width` | `PANEL_WIDTH` |
+| `notification-window-width` | `NOTIFICATION_WIDTH` |
+| `positionX` | `PANEL_POSITION` |
+
+Everything else in the file, `widget-config` above all, is hand-owned and is
+copied through untouched — it holds real configuration (script paths, the
+backlight device name, the button labels), and an entry for a widget the active
+profile leaves out is simply never read. So to change *which* widgets the panel
+carries, edit a profile in `theme/panels/` or run `panel-pick`
+(`SUPER + CTRL + N`); to change how one of them behaves, edit `widget-config`
+here.
+
+Profiles: `full` (everything), `essentials` (toggles + volume + notifications),
+`minimal` (notifications and a way to silence them).
+
 ## Quick toggles
 
 The four `buttons-grid#toggles` entries call scripts in `~/.config/sway/scripts/`
