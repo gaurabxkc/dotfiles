@@ -29,6 +29,7 @@ wall-set --list            # what's available
 wall-audit                 # check wallpapers aren't too bright
 
 theme-fetch-wallpapers     # one-time download; --force to re-fetch
+wall-gen                   # draw the typeset wallpapers from the palettes
 ```
 
 The eight themes:
@@ -173,9 +174,12 @@ The whole file is rewritten. Anything you add is gone on the next switch.
 | `btop/themes/catppuccin.theme`, `btop/themes/rose-pine.theme` | Only these two — the rest use stock system themes |
 | `wezterm/theme.txt` | Just the scheme name |
 | `~/.local/share/nvim/last_theme.txt` | Just the colorscheme name |
-| `~/.local/share/rofi/themes/<slug>.rasi` | Built from `theme/templates/rofi.rasi` |
+| `~/.local/share/rofi/themes/<slug>.rasi` | Built from whichever `theme/templates/rofi-<launcher>.rasi` the launcher profile names |
+| `waybar/config.jsonc`, `waybar/tokens/shape.css` | Built from the bar profile |
+| `starship.toml` | The prompt profile's template + the generated palette block |
+| `swaync/config.json` | Four keys only (`widgets`, the two widths, `positionX`) from the panel profile |
 | `theme/generated/shell.sh` | `BAT_THEME` + `FZF_DEFAULT_OPTS`, sourced by `.zshrc` |
-| `theme/state` | Current theme + font + wallpaper. Runtime only, gitignored |
+| `theme/state` | Current theme, one line per axis, and the wallpaper. Runtime only, gitignored |
 
 These all carry a header saying so:
 
@@ -372,6 +376,227 @@ means, at a fraction of the cost):
 | `sat` | Mean HSV saturation — high values read as "funky" when paired with high luminance |
 | `bright%` | Share of pixels above lum 170 — catches a dark image with one blown-out region, which a mean alone hides |
 
+### `wall-gen` — drawing wallpapers from the palette
+
+The collection started from one hand-made image: a single equation, Computer
+Modern on a flat field. Measuring it showed it was not improvised — the
+background was rose-pine's `BG0` to the byte, the glyphs its `FG0`, and the ink
+box sat dead centre at half the frame width. `wall-gen` turns that into a rule
+and draws the rest of the collection from it, so wallpapers come out of
+`palettes/<slug>.sh` the way `tokens/colors.css` already does.
+
+```sh
+wall-gen                    # every theme, skipping what exists
+wall-gen rose-pine          # one theme
+wall-gen --force            # redraw over existing files
+wall-gen --list             # what would be written, and where
+wall-gen --size 3840x2400   # default is 2560x1600
+wall-gen --out DIR          # somewhere other than ~/Pictures/Wallpapers
+```
+
+Four per theme, 32 in all: two equations, one engineering line diagram, and one
+other piece — an oversized glyph, a line of type, or Devanagari. Content is
+matched to the palette's character, and leans on civil engineering: Manning's
+equation under everforest, Euler buckling under dracula, Terzaghi's bearing
+capacity under tokyo-night, the wave equation under kanagawa.
+
+| Role | Token | |
+|---|---|---|
+| field | `BG0` | flat, so these land near lum 25 — far inside the ≤ 70 rule |
+| type | `FG0` | the expression itself |
+| the result | `ACCENT` | the right-hand side; on a definition, the term defined; in a diagram, the one curve it exists to show |
+| structure | `FG2` | beams, axes, towers |
+| furniture | `FG3` | dimension lines, hatching, ground |
+
+⚠ **One palette does not use its `BG0` as drawn.** `BG0` is chosen to sit under
+an editor's text, not to be an empty field, and measured across the eight it
+runs:
+
+```
+catppuccin 17.7   kanagawa 22.5   tokyo-night 22.6   rose-pine 24.4
+everforest 34.2   dracula  34.5   gruvbox     40.0   nord      51.6
+```
+
+Seven span 17.7–40.0; nord's `#2e3440` sits 22 above the top of that, and its
+wallpapers came out washed — the same ink with far less behind it to push
+against. So `field()` in `bin/wall-gen` scales a `BG0` above `FIELD_TRIGGER`
+(40.0, the band's top) toward black until it reaches `FIELD_TARGET` (34.0,
+where everforest and dracula sit). Nord becomes `#1e222a`, and `FG0` on it goes
+from 10.8:1 to 13.8:1 — matching rose-pine's 13.4:1.
+
+Trigger and target are deliberately two numbers. The trigger is the band's top
+so only a real outlier moves — gruvbox's `#282828` sits exactly *on* 40.0 and
+is left alone, being that theme's signature — and the target is the band's dark
+cluster so what does move lands in the middle rather than on the edge it was
+just pulled off. Scaling takes lightness only and leaves hue, so nord stays its
+own blue-grey rather than turning into a neutral. **This changes the art only** —
+the palette is untouched and `BG0` still means what it means everywhere else.
+
+**There is no TeX on this machine** — no `pdflatex`, no `dvipng`, no
+`matplotlib`. `lib/mathtype.py` is a miniature of it: a parser for a LaTeX
+subset, a TeX-style box model (`w`/`a`/`d`, positioned by baseline), and a
+Cairo renderer over CMU Serif, which is the same Computer Modern the original
+used. It does fractions, radicals that grow to fit, limits over a summation,
+and TeX's inter-atom spacing. `lib/walldraw.py` holds the diagrams, one
+function each.
+
+Composition is measured, never guessed. Each piece is laid out at a nominal
+size onto a `RecordingSurface`, which reports true ink bounds without
+rasterising; only then is the scale chosen — ink ≤ 66% of frame width and
+≤ 45.5% of its height — and the **ink** box centred, not the layout box, whose
+side bearings would push it visibly off centre. Hinting is off throughout, so
+that measurement stays exact under the final scale.
+
+⚠ **The catalogue lives in `bin/wall-gen` itself**, one line per image. Adding a
+wallpaper is adding a line:
+
+```python
+("euler-identity", {"math": r"e^{i\pi} + 1 = \a{0}"}),
+("mohrs-circle",   {"diagram": "mohrs-circle", **TALL}),
+("measure-twice",  {"prose": ["measure twice.", r"\a{build} once."]}),
+```
+
+`\a{...}` is the accent span. `width` and `height` override the frame fractions
+for a piece whose proportions need it — Terzaghi's three terms on one line, or a
+diagram of stacked panels that is inherently tall.
+
+Non-destructive, like `theme-fetch-wallpapers`: it writes only the filenames in
+its own catalogue, never deletes, skips what exists unless `--force`, and
+leaves the hand-made `theme-<slug>.*` cover symlinks alone. Two `--force` runs
+produce byte-identical files.
+
+### `prompt-pick` — `SUPER + CTRL + P`, and the twelve prompts
+
+Nothing on these cards is a mockup: starship is **run** against each profile's
+template plus the live palette block, and its real ANSI output is drawn with
+Pango. So the card is the prompt.
+
+The twelve differ by shape and content, never by colour — colour is the
+palette's job. The first split is whether a profile fills a background at all,
+because that is the difference you see before you read anything:
+
+**Filled — six, and each has a different silhouette:**
+
+| Prompt | |
+| --- | --- |
+| `powerline` | one unbroken bar; `` chevron joins; five colours picked for contrast |
+| `rainbow` | the same bar, warm-to-cool sweep dropping into two greys so it fades out rather than ending bright — after fang2hou's gruvbox-rainbow and starship's preset of that name |
+| `tokyo` | a `░▒▓` dither lead-in and round `` caps instead of chevrons: overlapping lozenges, colours descending into the terminal background — after starship's tokyo-night preset |
+| `capsule` | separate rounded lozenges, `` `` caps, gaps of bare terminal between them |
+| `ribbon` | one band edge to edge across the terminal; coloured *text* on a single background |
+| `slant` | one bar cut on the diagonal, `` joins, colours walking the palette in hue order |
+
+**Unfilled — six, and they differ by where information goes rather than by
+shape.** Several genuinely do look alike in a directory with no repo, no
+language and no remote context; that is the design, not a bug, but it is also
+why the filled four exist:
+
+| Prompt | |
+| --- | --- |
+| `two-line` | a `╭─`/`╰─` frame |
+| `pure` | path, branch, caret; nothing else |
+| `rule` | split line — where you are on the left, what you are working with on the right, a `─` fill between |
+| `bracketed` | every segment in brackets, **no glyphs at all**; verified to emit zero non-ASCII |
+| `jetpack` | path and caret only; everything else in a real `right_format` |
+| `context` | ordinary on the left; ssh host, k8s, docker, AWS, nix and direnv on the right, and nothing at all when none is live |
+
+#### How a background gets drawn
+
+Three mechanisms, none of them obvious from starship's own docs:
+
+- **Chevron and diagonal joins** are a glyph printed with `fg:` set to the
+  segment *behind* it and `bg:` to the segment *ahead*: `[](fg:blue bg:green)`.
+  They live in `format`, not in any module — so a module with nothing to say
+  leaves its two joins adjacent and its colour survives as a one-column sliver.
+  `slant` documents this and leans into it; folding a join into a module's own
+  `format` only moves the problem, since the join needs the previous segment's
+  colour and the previous segment can be gated too.
+- **Capsule caps** are the same idea with only `fg:` set, so the terminal
+  background shows through the unpainted half. ⚠ Both caps must sit inside
+  **one** module's `format`. Split the pair across two modules — opening cap on
+  `git_branch`, closing cap on `git_status` — and a clean repo leaves the pill
+  hanging open. `capsule` is therefore one pill per *module*, not per group.
+- **A full-width band** is `[fill] symbol = " "` with `style = "bg:surface0"`.
+  Fill pads to the real terminal width, so painting *its* background carries the
+  band past the left group, through the empty middle and into the right group,
+  ending exactly at the last column. Measured: flush at widths 50 through 200.
+  Below about 43 columns the fill goes to zero and the band shrinks to its
+  content rather than wrapping.
+- **A dither lead-in** — `tokyo`'s `░▒▓` — is three Block Elements (U+2591–2593)
+  drawn as foreground with no background, so the bar fades up out of the
+  terminal instead of starting on a hard edge. Not Nerd Font glyphs, so they
+  render even where icon coverage is missing.
+
+#### git_status markers live in one file
+
+`templates/git-markers.toml` holds the whole marker set. A template asks for it
+with `# @git-markers@` inside its `[git_status]` table; `gen_starship` splices
+the file in when theme-set writes `starship.toml`, and `prompt-pick`'s
+`expand_markers()` does the same when it renders a card — without that second
+one the cards would show starship's defaults while the live prompt showed the
+octicons, which is exactly the drift a real-render card exists to prevent.
+`bracketed` has no placeholder; it promises ASCII and keeps its own.
+
+The set is the **octicon diff family** — boxed marks for the working tree,
+circled marks for untracked and conflicted, arrows for the remote — chosen so
+the marks read as one vocabulary instead of as punctuation.
+
+- ⚠ **Every marker carries a leading space.** A Nerd Font icon draws roughly two
+  cells of ink while advancing one cell, so three of them packed tight overlap
+  into a smudge. Leading rather than trailing, because a trailing space collides
+  with the space the *next* module already puts in front of itself and leaves a
+  double gap. Every template's `git_status` format is written with no leading
+  space of its own, and `powerline` and `context` had their `git_branch`
+  trailing space moved for the same reason.
+- ⚠ **starship's defaults are not font-safe here.** `ahead`, `behind`,
+  `diverged` and `deleted` default to U+21E1, U+21E3, U+21D5 and U+2718, and
+  **none of the four is in JetBrainsMono Nerd Font**. Under the `jetbrains` and
+  `plain` font profiles they were being drawn by a fontconfig fallback at
+  whatever metrics that font had. Every glyph in `git-markers.toml` was checked
+  against all three font profiles' charsets.
+
+A template names **colours only by palette name**, never a hex value — that is
+what lets twelve prompts and eight palettes coexist without 96 files. The
+generated block defines exactly these, and they are the only legal names:
+
+```
+crust mantle base surface0 surface1 surface2
+text subtext1 subtext0 overlay0 overlay1 overlay2
+red maroon peach orange yellow green teal sky
+sapphire blue lavender purple pink flamingo rosewater
+```
+
+**The right-hand side needs no shell configuration.** `starship init zsh`
+already wires `RPROMPT` with `--terminal-width="$COLUMNS"`, so both `$fill` and
+`right_format` work in a live shell as shipped. Two consequences the picker has
+to handle, and did not before these profiles existed:
+
+- ⚠ **`$fill` stretches to whatever `--terminal-width` it is handed, and
+  starship's default is 80.** A card holds about 51 characters of the active
+  mono font, so `rule` drawn at the default would run half a card past its own
+  edge. `card_columns()` measures the real advance width of the card's font and
+  passes it, so the rule ends exactly where the card does.
+- ⚠ **The right prompt is a separate process.** `starship prompt` emits only
+  the left side; the right needs `starship prompt --right`. Without that second
+  call `jetpack` would appear on its card as a bare path and a caret — the half
+  that makes it look like every other minimal prompt. Profiles with no
+  `right_format` return empty, so the nine others pay only for the extra process.
+- ⚠ **`--cmd-duration=0` flattens the cards.** With a zero the duration segment
+  is suppressed in every profile, and the ones that differ mainly by where they
+  put their trailing information all collapse to the same path-and-caret line.
+  `SAMPLE_DURATION` is above every profile's `min_time`, so the segment is drawn
+  and the cards differ from one another the way the live prompts do.
+
+The card draws the right prompt on its **waiting** copy only, not on the copy
+that already has a command typed after it. That is not a shortcut — zsh erases
+`RPROMPT` when the line is accepted, so drawing it beside a submitted command
+would show a state the shell never actually holds.
+
+⚠ **Transient prompts are not available.** starship implements them for fish,
+PowerShell, cmd and bash-with-ble.sh only; **zsh is not on the list**. It is the
+most-requested thing in every "share your setup" thread, and it cannot be had
+from starship here. Recorded so it does not get re-proposed.
+
 ### `theme-fetch-wallpapers`
 
 One-time downloader — 3 to 11 hand-picked wallpapers per theme, from raw GitHub
@@ -407,7 +632,16 @@ only cares that the folder isn't empty.
    THEMES=(catppuccin dracula everforest gruvbox-material kanagawa nord rose-pine tokyo-night mytheme)
    ```
 
-4. **Add wallpapers** — either drop images into
+4. **Add wallpapers** — three ways, and `wall-gen` is the one that needs
+   nothing from the internet:
+
+   ```sh
+   wall-gen mytheme     # draws four, straight from the palette you just wrote
+   ```
+
+   ⚠ It only draws themes that have a `CATALOGUE` entry in `bin/wall-gen`, so
+   add a block for the slug first — copy another theme's four lines and change
+   the equations to ones that suit the palette. Otherwise: drop images into
    `~/Pictures/Wallpapers/mytheme/`, or add URLs to the `SOURCES` array in
    `theme-fetch-wallpapers`.
 
@@ -428,15 +662,32 @@ only cares that the folder isn't empty.
 
 ```
 ~/.config/theme/
-├── palettes/<slug>.sh       ★ source of truth
-├── templates/rofi.rasi        pristine rofi theme; colours substituted in
+├── palettes/<slug>.sh       ★ source of truth for colour
+├── fonts/<slug>.sh            families + sizes
+├── bars/<slug>.sh             waybar modules + geometry
+├── launchers/<slug>.sh        which rofi template to render
+├── prompts/<slug>.sh          which starship body to render
+├── panels/<slug>.sh           swaync widgets + width
+├── templates/
+│   ├── rofi-<slug>.rasi       one per launcher profile
+│   └── starship-<slug>.toml   one per prompt profile
+├── lib/
+│   ├── carousel.py            the coverflow engine every picker runs on
+│   ├── palette.py             palette + state reading, with no Gtk import
+│   ├── mathtype.py            LaTeX-subset math typesetter on Cairo
+│   └── walldraw.py            the wallpaper line diagrams
 ├── bin/
-│   ├── theme-set              the orchestrator (571 lines)
-│   ├── theme-pick             GTK4 theme carousel (454)
-│   ├── theme-fetch-wallpapers wallpaper downloader (172)
-│   ├── wall-set               change wallpaper only (123)
-│   ├── wall-pick              wallpaper carousel (465)
-│   └── wall-audit             brightness measurement (220)
+│   ├── theme-set              the orchestrator
+│   ├── theme-pick             GTK4 theme carousel
+│   ├── bar-pick               drawn waybar mockups
+│   ├── launcher-pick          drawn rofi mockups
+│   ├── prompt-pick            real starship output, drawn with Pango
+│   ├── panel-pick             drawn swaync mockups
+│   ├── theme-fetch-wallpapers wallpaper downloader
+│   ├── wall-set               change wallpaper only
+│   ├── wall-pick              wallpaper carousel
+│   ├── wall-audit             brightness measurement
+│   └── wall-gen               draws wallpapers from the palette
 └── state                      runtime; gitignored
 ```
 
@@ -463,9 +714,14 @@ wall-set   -> /home/gaurab/.config/theme/bin/wall-set
 
 ## Editing the Rofi look
 
-`theme/templates/rofi.rasi` is the pristine template. `gen_rofi()` substitutes
-exactly **five** lines into it — `bg0`, `bg1`, `fg0`, `accent-color`,
-`urgent-color` — and copies everything else through unchanged.
+Rofi's layout is its own axis now: `theme/launchers/<slug>.sh` names a template,
+and `theme/templates/rofi-<slug>.rasi` is that template. Three ship — `squared`
+(the original), `spotlight` and `grid` — and `launcher-pick` (`SUPER + CTRL + R`)
+switches between them.
+
+`gen_rofi()` substitutes exactly **six** lines into whichever template is active
+— `font`, `bg0`, `bg1`, `fg0`, `accent-color`, `urgent-color` — and copies
+everything else through unchanged.
 
 So: **edit the template to change font, width, line count or padding.** Those
 flow into all eight generated themes on the next switch.

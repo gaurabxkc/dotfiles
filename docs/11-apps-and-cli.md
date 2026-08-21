@@ -41,11 +41,14 @@ Two generated things and one you should edit:
 |---|---|
 | `~/.local/share/rofi/themes/<slug>.rasi` | ⚠ **Fully generated** — regenerated on every switch |
 | The `@theme` line in `rofi/config.rasi` | ⚠ **Generated** — `sed`-patched. The rest of the file is yours |
-| `~/.config/theme/templates/rofi.rasi` | ★ **Edit this** |
+| `~/.config/theme/templates/rofi-<launcher>.rasi` | ★ **Edit this** — which one is active comes from `theme/launchers/<slug>.sh` |
 
-The template is the "Rofi Squared / Nord" theme by Newman Sanchez.
-`gen_rofi()` substitutes exactly five lines into it — `bg0`, `bg1`, `fg0`,
-`accent-color`, `urgent-color` — and passes everything else through.
+Three layouts ship: `squared` (the "Rofi Squared / Nord" theme by Newman
+Sanchez, the original), `spotlight` and `grid`. Switch with
+`theme-set --launcher <slug>` or `launcher-pick` (`SUPER + CTRL + R`).
+`gen_rofi()` substitutes exactly six lines into the active template — `font`,
+`bg0`, `bg1`, `fg0`, `accent-color`, `urgent-color` — and passes everything
+else through.
 
 So to change the launcher's font, width or number of visible entries, edit the
 template:

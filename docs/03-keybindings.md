@@ -28,6 +28,7 @@ The dozen you'll use constantly:
   SUPER + F           file manager          SUPER + SHIFT + 1…0  move window there
   SUPER + V           clipboard history     Print           screenshot
   SUPER + W           theme picker          SUPER + ALT + L lock
+  SUPER + CTRL + …    element pickers       (B bar, R rofi, P prompt, N panel)
   SUPER + ALT + Space control menu          SUPER + ALT + Q session menu
 ```
 
@@ -48,9 +49,30 @@ The dozen you'll use constantly:
 | `SUPER + Space` | **App launcher** | `rofi -show drun -show-icons` |
 | `SUPER + SHIFT + Space` | Run a command | `rofi -show run` |
 | `SUPER + V` | **Clipboard history** | `cliphist list \| rofi -dmenu -display-columns 2 \| cliphist decode \| wl-copy` |
-| `SUPER + W` | **Theme picker** | `~/.config/theme/bin/theme-pick` |
-| `SUPER + SHIFT + W` | **Wallpaper picker** | `~/.config/theme/bin/wall-pick` |
 | `SUPER + SHIFT + N` | Night light toggle | `~/.config/hypr/scripts/nightlight.sh` |
+
+---
+
+## Style pickers
+
+Every one is the same GTK carousel — `←` `→` to browse, click a card to centre
+it, `↵` to apply, `Esc` to cancel.
+
+| Keys | Opens | Changes |
+|---|---|---|
+| `SUPER + W` | **Theme picker** (`theme-pick`) | the palette |
+| `SUPER + SHIFT + W` | **Wallpaper picker** (`wall-pick`) | the wallpaper only |
+| `SUPER + CTRL + B` | Bar picker (`bar-pick`) | waybar's modules and geometry |
+| `SUPER + CTRL + R` | Launcher picker (`launcher-pick`) | rofi's layout |
+| `SUPER + CTRL + P` | Prompt picker (`prompt-pick`) | starship's prompt |
+| `SUPER + CTRL + N` | Panel picker (`panel-pick`) | swaync's widgets |
+| `SUPER + ALT + W` | Font picker (`desk-menu style font`) | the font profile |
+
+The palette and the wallpaper keep `W` because they are the two everything else
+hangs off. Each *element* gets `SUPER + CTRL` plus its own initial — the W family
+ran out of modifiers at four, and `CTRL` is a modifier nowhere else in
+`binds.lua`. Font is the odd one out because it is a rofi list, not a carousel.
+All of these are also in the control menu under **Style**.
 
 ---
 
@@ -329,6 +351,8 @@ Common dispatchers:
 
 4. **Reserved combos.** Already taken: all of `SUPER + 0–9`, `SUPER + h/j/k/l`,
    and the letters `T Q F B Y G C S D N M O P V W`, plus their `SHIFT` variants.
+   `SUPER + CTRL` is the style-picker family (`B` `R` `P` `N`) and was entirely
+   unused before that.
    Free and easy to use: `SUPER + A E I R U X Z` and most `SUPER + ALT + …`.
 
 ### Finding a key's name
