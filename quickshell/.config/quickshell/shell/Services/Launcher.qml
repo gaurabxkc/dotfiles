@@ -37,6 +37,10 @@ Singleton {
     // returns an empty list and never scans. Same trap as Networking.
     readonly property var applications: DesktopEntries.applications.values
 
+    // Bound, not read: same reason as above, and it also means the hints
+    // refresh if binds.lua is edited while the shell is running.
+    readonly property var keybinds: Keybinds.byCommand
+
     readonly property string themeBin: Quickshell.env("HOME") + "/.config/theme/bin"
     readonly property string hyprScripts: Quickshell.env("HOME") + "/.config/hypr/scripts"
 
@@ -91,6 +95,7 @@ Singleton {
                 icon: app.icon ? Quickshell.iconPath(app.icon, true) : "",
                 label: app.name,
                 sublabel: app.genericName || app.comment || "",
+                hint: root.hintForExec(app.execString),
                 action: () => app.execute()
             });
         }
@@ -158,7 +163,7 @@ Singleton {
     function power() {
         root.stack = [];
         show("power", "Power", [
-            { glyph: Icons.powerLock, label: "Lock", sublabel: "loginctl lock-session", action: () => exec("loginctl lock-session") },
+            { glyph: Icons.powerLock, label: "Lock", sublabel: "loginctl lock-session", hint: root.hintFor("loginctl lock-session"), action: () => exec("loginctl lock-session") },
             { glyph: Icons.powerSuspend, label: "Suspend", sublabel: "systemctl suspend", action: () => exec("systemctl suspend") },
             { glyph: Icons.powerLogout, label: "Log out", sublabel: "end the Hyprland session", action: () => exec("hyprctl dispatch exit") },
             { glyph: Icons.powerReboot, label: "Reboot", sublabel: "systemctl reboot", action: () => exec("systemctl reboot") },
@@ -213,16 +218,57 @@ Singleton {
 
     // ---- desk menus ------------------------------------------------------
 
+    // The index of everything, and the only place the keybinds are ever shown.
+    // Each hint is read out of binds.lua rather than written here, so the menu
+    // and the keyboard cannot drift apart -- which is the same promise
+    // desk-menu made by routing every entry through the script the bind calls.
+    function hintFor(cmd) {
+        return root.keybinds[cmd] || "";
+    }
+
+    // The app binds -- SUPER+T for the terminal, SUPER+F for files -- matched
+    // to their entries in drun, so the launcher teaches the shortcut that would
+    // have skipped the launcher.
+    //
+    // Matched on the executable, not the name: the bind says `ghostty` and the
+    // entry is called "Ghostty", and a launcher that guessed by label would
+    // eventually put the wrong key next to the wrong app. A wrong hint is worse
+    // than none.
+    function hintForExec(execString) {
+        if (!execString)
+            return "";
+        const target = String(execString).trim().split(/\s+/)[0].split("/").pop();
+        if (!target)
+            return "";
+
+        for (const cmd in root.keybinds) {
+            // Only bare commands -- ipc verbs and shell pipelines are not apps.
+            if (cmd.indexOf("ipc call") !== -1 || cmd.indexOf("|") !== -1)
+                continue;
+            const first = cmd.trim().split(/\s+/)[0].split("/").pop();
+            if (first === target)
+                return root.keybinds[cmd];
+        }
+        return "";
+    }
+
     function desk() {
         root.stack = [];
         show("desk", "Desk", [
-            { glyph: Icons.wifi[4], label: "Network", action: () => push("desk-wifi", "Wi-Fi", wifiItems()) },
-            { glyph: Icons.bluetooth, label: "Bluetooth", action: () => push("desk-bt", "Bluetooth", btItems()) },
-            { glyph: Icons.volume[2], label: "Audio", action: () => exec("pavucontrol") },
-            { glyph: Icons.brightness[2], label: "Displays", action: () => exec("nwg-displays") },
-            { glyph: Icons.cpu, label: "Power profile", action: () => push("desk-power", "Power profile", powerProfileItems()) },
-            { glyph: Icons.clock, label: "Font", action: () => fonts() },
-            { glyph: Icons.power, label: "Session", action: () => power() }
+            { glyph: Icons.wifi[4], label: "Network", sublabel: "pick a network", hint: root.hintFor("menu open wifi"), action: () => push("desk-wifi", "Wi-Fi", wifiItems()) },
+            { glyph: Icons.bluetooth, label: "Bluetooth", sublabel: "pair and connect", hint: root.hintFor("menu open bluetooth"), action: () => push("desk-bt", "Bluetooth", btItems()) },
+            { glyph: Icons.volume[2], label: "Audio", sublabel: "pavucontrol", hint: root.hintFor("menu open audio"), action: () => exec("pavucontrol") },
+            { glyph: Icons.brightness[2], label: "Displays", sublabel: "nwg-displays", hint: root.hintFor("menu open displays"), action: () => exec("nwg-displays") },
+            { glyph: Icons.cpu, label: "Power profile", sublabel: "performance / balanced / power-saver", action: () => push("desk-power", "Power profile", powerProfileItems()) },
+            { glyph: Icons.clock, label: "Font", sublabel: Theme.state.FONT || "", hint: root.hintFor("menu open font"), action: () => fonts() },
+            { glyph: Icons.wsActive, label: "Palette", sublabel: Theme.name, hint: root.hintFor("menu open theme"), action: () => Preview.themes() },
+            { glyph: Icons.disk, label: "Wallpaper", sublabel: "browse the theme's folder", hint: root.hintFor("menu open wallpaper"), action: () => Preview.wallpapers() },
+            { glyph: Icons.cpu, label: "Bar profile", sublabel: Theme.state.BAR || "", hint: root.hintFor("menu open bar"), action: () => bars() },
+            { glyph: Icons.notifNone, label: "Panel profile", sublabel: Theme.state.PANEL || "", hint: root.hintFor("menu open panel"), action: () => panels() },
+            { glyph: Icons.cpu, label: "Prompt", sublabel: Theme.state.PROMPT || "", hint: root.hintFor("menu open prompt"), action: () => prompts() },
+            { glyph: Icons.notifSome, label: "Notifications", sublabel: "control centre", hint: root.hintFor("panel toggle"), action: () => Panel.toggle() },
+            { glyph: Icons.disk, label: "Clipboard", sublabel: "cliphist history", hint: root.hintFor("launcher clip"), action: () => clip() },
+            { glyph: Icons.power, label: "Session", sublabel: "lock, suspend, reboot", hint: root.hintFor("menu open power"), action: () => power() }
         ]);
     }
 

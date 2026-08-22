@@ -16,6 +16,11 @@ import "root:/lib/Icons.js" as Icons
 // it after every switch, and it is not redundant with FileView.watchChanges --
 // see the note in Theme.qml about atomic_write replacing the inode.
 Scope {
+    // Forces Keybinds to instantiate at startup. A Quickshell singleton does
+    // not exist until something BINDS to it, and every consumer of this one
+    // asks imperatively -- so without this the map is empty on first use.
+    readonly property var keybindMap: Keybinds.byCommand
+
     // A read-only window into the service singletons. QML's failure mode is a
     // blank rectangle rather than a stack trace, so being able to ask the shell
     // what it currently believes is the difference between "the module works"
@@ -53,6 +58,24 @@ Scope {
             Tooltip.owner = null;
             Tooltip.text = "";
             return "hidden";
+        }
+
+        function binds(): string {
+            const out = [];
+            for (const k in Keybinds.byCommand) {
+                if (k.indexOf("ipc") === -1)
+                    out.push(`${Keybinds.byCommand[k].padEnd(22)} ${k}`);
+            }
+            out.sort();
+            return out.join("\n");
+        }
+
+        function apphints(): string {
+            const out = [];
+            for (const i of Launcher.items)
+                if (i.hint)
+                    out.push(`${i.hint.padEnd(14)} ${i.label}`);
+            return out.length ? out.join("\n") : "(no items carry a hint)";
         }
 
         function tooltip(): string {

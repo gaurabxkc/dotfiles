@@ -309,11 +309,48 @@ PanelWindow {
                     width: list.width
                     height: root.rowHeight
 
+                    // The keybind, right-aligned, where the row is empty
+                    // anyway. The menu is the only place these are ever seen,
+                    // so it is also the only chance to learn them.
+                    Row {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        visible: row.modelData.hint !== undefined && row.modelData.hint !== ""
+
+                        Repeater {
+                            model: row.modelData.hint ? String(row.modelData.hint).split("+") : []
+
+                            Rectangle {
+                                required property string modelData
+
+                                anchors.verticalCenter: parent.verticalCenter
+                                implicitWidth: cap.implicitWidth + 12
+                                implicitHeight: 20
+                                radius: 5
+                                color: row.current ? Theme.surfaceContainerHigh : Theme.surfaceContainer
+                                border.width: 1
+                                border.color: Theme.surfaceContainerHighest
+
+                                Text {
+                                    id: cap
+                                    anchors.centerIn: parent
+                                    text: modelData.trim()
+                                    color: row.current ? Theme.onSurfaceVariant : Theme.outlineVariant
+                                    font.family: Fonts.mono
+                                    font.pointSize: Fonts.sizeSmall - 2
+                                    font.weight: 600
+                                }
+                            }
+                        }
+                    }
+
                     Row {
                         anchors.left: parent.left
                         anchors.leftMargin: 12
                         anchors.right: parent.right
-                        anchors.rightMargin: 12
+                        anchors.rightMargin: 130
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 14
 
