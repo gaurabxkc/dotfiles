@@ -121,8 +121,11 @@ if ! command -v stow >/dev/null; then
   err "stow not installed (it is in packages/pacman.txt -- run without --no-packages)"
 else
   # Every top-level directory is a stow package except the repo's own metadata.
+  # `system` is excluded too and is NOT a stow package -- it mirrors /etc, and
+  # stowing it would link system/etc/... into ~/etc/... See system/README.md.
   mapfile -t PKGS < <(find "$DOTFILES" -mindepth 1 -maxdepth 1 -type d \
-      -not -name '.git' -not -name 'docs' -not -name 'packages' -printf '%f\n' | sort)
+      -not -name '.git' -not -name 'docs' -not -name 'packages' -not -name 'system' \
+      -printf '%f\n' | sort)
   for p in "${PKGS[@]}"; do
     if (( DRY )); then
       # --restow always narrates an UNLINK/LINK pair for links that already
