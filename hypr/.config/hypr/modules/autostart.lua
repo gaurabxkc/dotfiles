@@ -7,11 +7,34 @@
 -- -- Autostart necessary processes (like notifications daemons, status bars, etc.)
 -- -- Or execute your favorite apps at launch like this:
 --
+
+-- Which shell stack to start. One word in ~/.config/hypr/shell.conf (gitignored,
+-- machine-local): "quickshell", or anything else for the waybar + swaync stack.
+--
+-- This is the rollback switch for the Quickshell migration. If the new shell
+-- misbehaves, write "waybar" into that file and relogin -- no git revert, no
+-- reinstall. Missing file means waybar, so a fresh clone boots the old stack.
+local function shell_choice()
+	local f = io.open(os.getenv("HOME") .. "/.config/hypr/shell.conf")
+	if not f then
+		return "waybar"
+	end
+	local word = (f:read("l") or ""):match("%S+")
+	f:close()
+	return word or "waybar"
+end
+
 hl.on("hyprland.start", function()
 	hl.exec_cmd("nm-applet")
 	hl.exec_cmd("blueman-applet")
-	hl.exec_cmd("waybar")
-	hl.exec_cmd("swaync")
+
+	if shell_choice() == "quickshell" then
+		hl.exec_cmd("qs -c shell -d")
+	else
+		hl.exec_cmd("waybar")
+		hl.exec_cmd("swaync")
+	end
+
 	hl.exec_cmd("hypridle")
 	hl.exec_cmd("hyprlock")
 
