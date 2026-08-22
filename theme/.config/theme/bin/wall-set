@@ -78,6 +78,17 @@ case "${1-}" in
         [[ -n $THEME ]] || { echo "wall-set: no theme set" >&2; exit 1; }
         mapfile -t pool < <(theme_wallpapers "$THEME")
         (( ${#pool[@]} )) || { echo "wall-set: no wallpapers in $WALLPAPER_DIR/$THEME/" >&2; exit 1; }
+        # Drop the image already on screen. Now that every screen lock re-rolls
+        # (hypr/scripts/lock.sh), a plain uniform pick would land back on the
+        # current wallpaper roughly one lock in sixteen -- and "nothing changed"
+        # reads as the feature being broken rather than as a fair coin. Only
+        # applied when something else is left, so a one-image theme still works.
+        _cur=$(current_wallpaper)
+        if [[ -n $_cur ]] && (( ${#pool[@]} > 1 )); then
+            _fresh=()
+            for _f in "${pool[@]}"; do [[ $_f == "$_cur" ]] || _fresh+=("$_f"); done
+            (( ${#_fresh[@]} )) && pool=("${_fresh[@]}")
+        fi
         TARGET="${pool[RANDOM % ${#pool[@]}]}" ;;
     *)
         arg="$1"

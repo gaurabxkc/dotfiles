@@ -19,7 +19,8 @@ options="󰌾  Lock
 choice=$(printf '%s\n' "$options" | rofi -dmenu -i -p "Power" -no-custom) || exit 0
 
 case "$choice" in
-    *Lock*)        exec hyprlock ;;
+    # loginctl, not hyprlock: see the note on the lock bind in modules/binds.lua
+    *Lock*)        exec loginctl lock-session ;;
     *"Log out"*)   exec hyprctl dispatch exit ;;
     *Suspend*)     exec systemctl suspend ;;
     *Reboot*)      exec systemctl reboot ;;

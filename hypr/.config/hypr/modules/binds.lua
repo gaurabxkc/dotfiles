@@ -109,7 +109,11 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(clip_hist))
 
 -- NOTE: not SUPER+SHIFT+L -- "L" and "l" are the same key, and SUPER+SHIFT+l
 -- is move-window-right in the h/j/k/l group below.
-hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("hyprlock"))
+-- Via loginctl, not `hyprlock` directly: hypridle owns lock_cmd (which rolls
+-- the wallpaper before launching hyprlock) and only ever sees a lock through
+-- logind's Lock signal. Calling hyprlock here bypassed that -- and also meant
+-- on_lock_cmd never fired, so the mic stayed live and media kept playing.
+hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("loginctl lock-session"))
 -- hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 
 -- Move focus with mainMod + arrow keys
