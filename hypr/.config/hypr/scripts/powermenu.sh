@@ -8,11 +8,17 @@
 
 set -uo pipefail
 
-options="󰌾  Lock
-󰍃  Log out
-󰤄  Suspend
-󰜉  Reboot
-󰐥  Shut down"
+# The right-hand column is the keybind that does the same thing without opening
+# the menu -- read from binds.lua by lib/menu.sh, so it cannot drift.
+. "$HOME/.config/desk/lib/menu.sh"
+
+options="$(
+    entry "󰌾" "Lock" "loginctl lock-session"
+    entry "󰍃" "Log out"
+    entry "󰤄" "Suspend"
+    entry "󰜉" "Reboot"
+    entry "󰐥" "Shut down"
+)"
 
 # -no-custom: only the five entries are selectable, so a stray Enter on typed
 # text can't fall through to the case below unmatched.

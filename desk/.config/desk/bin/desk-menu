@@ -22,15 +22,17 @@ spawn() { setsid "$@" >/dev/null 2>&1 & exit 0; }
 
 style_menu() {
     local choice
-    choice=$(menu "Style" "$BACK
-󰸌  Theme
-󰋩  Wallpaper
-󰛖  Font
-󰗰  Bar
-󰍉  Launcher
-󰊠  Prompt
-󰎟  Panel
-󰈈  Wallpaper audit") || return 1
+    choice=$(menu "Style" "$(
+        printf '%s\n' "$BACK"
+        entry "󰸌" "Theme" "themePicker"
+        entry "󰋩" "Wallpaper" "wallpaperPicker"
+        entry "󰛖" "Font" "style font"
+        entry "󰗰" "Bar" "barPicker"
+        entry "󰍉" "Launcher" "launcherPicker"
+        entry "󰊠" "Prompt" "promptPicker"
+        entry "󰎟" "Panel" "panelPicker"
+        entry "󰈈" "Wallpaper audit"
+    )") || return 1
     case "$choice" in
         "$BACK") return 1 ;;
         *Theme*)     spawn "$THEME_BIN/theme-pick" ;;
@@ -46,13 +48,15 @@ style_menu() {
 
 system_menu() {
     local choice
-    choice=$(menu "System" "$BACK
-󰖩  Wi-Fi
-󰂯  Bluetooth
-󰕾  Audio
-󰓅  Power
-󰍹  Displays
-󰃠  Night light") || return 1
+    choice=$(menu "System" "$(
+        printf '%s\n' "$BACK"
+        entry "󰖩" "Wi-Fi" "system wifi"
+        entry "󰂯" "Bluetooth" "system bluetooth"
+        entry "󰕾" "Audio" "system audio"
+        entry "󰓅" "Power"
+        entry "󰍹" "Displays" "system displays"
+        entry "󰃠" "Night light" "nightlight"
+    )") || return 1
     case "$choice" in
         "$BACK") return 1 ;;
         *Wi-Fi*)     spawn "$BIN/desk-wifi" ;;
@@ -68,9 +72,11 @@ root_menu() {
     local choice
     # No Back row at the root -- Escape is the way out, and an entry that only
     # closes the menu would be one more thing to skip past every time.
-    choice=$(menu "Desk" "󰸌  Style
-󰒓  System
-󰐥  Session") || exit 0
+    choice=$(menu "Desk" "$(
+        entry "󰸌" "Style"
+        entry "󰒓" "System"
+        entry "󰐥" "Session" "powerMenu"
+    )") || exit 0
     case "$choice" in
         *Style*)   style_menu ;;
         *System*)  system_menu ;;
