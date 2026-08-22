@@ -113,15 +113,58 @@ keyfor() {
 #
 # The case arms in the menus glob on the label (*Theme*), so the appended column
 # does not affect dispatch.
-ROW_COLS=${ROW_COLS:-71}
+# The three launcher profiles are different shapes, and the desk menus inherit
+# whichever one is active -- so the key column has to be derived per profile
+# rather than tuned for the one that happened to be set.
+#
+#   spotlight  660px, 1 column, monospace   -> right-aligned column, 71 cols
+#   squared    480px, 1 column, monospace   -> same, but only ~50 fit
+#   grid       880px, 5 columns x 3 lines,  -> no column exists to right-align
+#              elements stacked vertically     into; a ~20 char cell holds the
+#                                              label and little else
+#
+# Grid therefore appends a compact key inline, and drops it on any row where the
+# pair would overflow the cell and elide. Showing nothing beats showing
+# "Wallpaper SUPER+SHI...".
+#
+# Widths come from theme/templates/rofi-*.rasi: window width, less the listview
+# and element padding either side, over Iosevka's half-em advance at 12pt (8px).
+_launcher_profile() {
+    sed -n 's/^LAUNCHER=//p' "$HOME/.config/theme/state" 2>/dev/null
+}
+
+_row_mode() {
+    case "$(_launcher_profile)" in
+        squared) printf 'column 50\n' ;;
+        grid)    printf 'compact 20\n' ;;
+        *)       printf 'column 71\n' ;;
+    esac
+}
+
 LABEL_COLS=${LABEL_COLS:-20}
 
 entry() {
-    local key=""
+    local key="" mode cols
     [[ -n ${3-} ]] && key=$(keyfor "$3")
-    if [[ -n $key ]]; then
-        printf '%s  %-*s%*s\n' "$1" "$LABEL_COLS" "$2" "$((ROW_COLS - LABEL_COLS))" "$key"
-    else
+
+    if [[ -z $key ]]; then
         printf '%s  %s\n' "$1" "$2"
+        return
     fi
+
+    read -r mode cols <<<"$(_row_mode)"
+    [[ -n ${ROW_COLS-} ]] && cols=$ROW_COLS
+
+    if [[ $mode == compact ]]; then
+        # No spaces around the plus: every character counts in a grid cell.
+        local short=${key// /}
+        if (( ${#2} + ${#short} + 1 <= cols )); then
+            printf '%s  %s %s\n' "$1" "$2" "$short"
+        else
+            printf '%s  %s\n' "$1" "$2"
+        fi
+        return
+    fi
+
+    printf '%s  %-*s%*s\n' "$1" "$LABEL_COLS" "$2" "$((cols - LABEL_COLS))" "$key"
 }
