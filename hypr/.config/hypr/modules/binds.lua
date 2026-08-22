@@ -6,8 +6,30 @@
 -- Set programs that you use
 local terminal = "ghostty"
 local fileManager = "nemo"
-local launcher = "rofi -show drun -show-icons"
-local runner = "rofi -show run"
+
+-- Which shell owns the pickers. Same one-word selector autostart reads, for the
+-- same reason: while the Quickshell migration is in flight, both stacks have to
+-- keep working, and a keybind that opens nothing is worse than an old one.
+--
+-- Under "quickshell" these become ipc calls into the running shell. Under
+-- anything else they stay exactly the rofi commands they have always been.
+local function shell_is_quickshell()
+	local f = io.open(os.getenv("HOME") .. "/.config/hypr/shell.conf")
+	if not f then
+		return false
+	end
+	local word = (f:read("l") or ""):match("%S+")
+	f:close()
+	return word == "quickshell"
+end
+
+local qs = shell_is_quickshell()
+local function pick(quickshell_cmd, rofi_cmd)
+	return qs and quickshell_cmd or rofi_cmd
+end
+
+local launcher = pick("qs -c shell ipc call launcher drun", "rofi -show drun -show-icons")
+local runner = pick("qs -c shell ipc call launcher run", "rofi -show run")
 local browser = "~/.config/hypr/scripts/launch_brave.sh"
 local youtube = browser .. " --app=https://youtube.com"
 -- local spotify = browser .. " --app=https://spotify.com"
@@ -18,22 +40,23 @@ local gemini = browser .. " --app=https://gemini.google.com/u/1/app?pageId=none"
 local discord = "vesktop"
 local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
-local themePicker = "~/.config/theme/bin/theme-pick"
-local wallpaperPicker = "~/.config/theme/bin/wall-pick"
-local barPicker = "~/.config/theme/bin/bar-pick"
-local launcherPicker = "~/.config/theme/bin/launcher-pick"
-local promptPicker = "~/.config/theme/bin/prompt-pick"
-local panelPicker = "~/.config/theme/bin/panel-pick"
+local themePicker = pick("qs -c shell ipc call menu open theme", "~/.config/theme/bin/theme-pick")
+local wallpaperPicker = pick("qs -c shell ipc call menu open wallpaper", "~/.config/theme/bin/wall-pick")
+local barPicker = pick("qs -c shell ipc call menu open bar", "~/.config/theme/bin/bar-pick")
+local launcherPicker = pick("qs -c shell ipc call menu open launcher", "~/.config/theme/bin/launcher-pick")
+local promptPicker = pick("qs -c shell ipc call menu open prompt", "~/.config/theme/bin/prompt-pick")
+local panelPicker = pick("qs -c shell ipc call menu open panel", "~/.config/theme/bin/panel-pick")
 -- desk-menu is the nested control menu; every entry below is the same script
 -- reached by its path into the tree, so the menu and the keybinds can never
 -- disagree about what an action does.
-local deskMenu = "~/.config/desk/bin/desk-menu"
-local powerMenu = "~/.config/hypr/scripts/powermenu.sh"
+local deskMenu = pick("qs -c shell ipc call menu open desk", "~/.config/desk/bin/desk-menu")
+local powerMenu = pick("qs -c shell ipc call menu open power", "~/.config/hypr/scripts/powermenu.sh")
 -- Screenshot Commands
 local shot_full_clip = "grim - | wl-copy"
 local shot_area_clip = 'grim -g "$(slurp)" - | wl-copy'
 local shot_area_file = 'grim -g "$(slurp)" ~/Pictures/screenshot_$(date +%Y%m%d_%H%M%S).png'
-local clip_hist = "cliphist list | rofi -dmenu -display-columns 2 | cliphist decode | wl-copy "
+local clip_hist = pick("qs -c shell ipc call launcher clip",
+	"cliphist list | rofi -dmenu -display-columns 2 | cliphist decode | wl-copy ")
 ---------------------
 ---- KEYBINDINGS ----
 ---------------------
@@ -68,7 +91,10 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(spotify))
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("swaync-client -t -sw"))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd(pick("qs -c shell ipc call panel toggle", "swaync-client -t -sw")))
+--
+--
+--
 -- NOTE: not SUPER+N -- that is the special:magic toggle below.
 hl.bind(secondMod .. " + N", hl.dsp.exec_cmd(nightlight))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(themePicker))

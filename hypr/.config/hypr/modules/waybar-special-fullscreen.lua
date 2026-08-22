@@ -16,6 +16,25 @@
 -- reserved). Reading real state instead of tracking our own flag means this
 -- stays correct across waybar restarts, e.g. from the theme picker.
 
+-- Under Quickshell this module does nothing: Bar.qml reads the same state as a
+-- property binding and sets its own visibility, so there is no bar to signal
+-- and no layer namespace named "waybar" to probe. Kept only while waybar is
+-- still a supported fallback; it goes with the waybar package at teardown.
+local function shell_is_quickshell()
+	local f = io.open(os.getenv("HOME") .. "/.config/hypr/shell.conf")
+	if not f then
+		return false
+	end
+	local word = (f:read("l") or ""):match("%S+")
+	f:close()
+	return word == "quickshell"
+end
+
+if shell_is_quickshell() then
+	return
+end
+
+
 local TOGGLE_CMD = "pkill -SIGUSR1 waybar"
 local FULLSCREEN = 2 -- fullscreen_mode: 0 = none, 1 = maximized, 2 = fullscreen
 local SETTLE_MS = 150 -- give waybar time to act on the signal before re-checking

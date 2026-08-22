@@ -25,12 +25,16 @@ local function shell_choice()
 end
 
 hl.on("hyprland.start", function()
-	hl.exec_cmd("nm-applet")
-	hl.exec_cmd("blueman-applet")
-
 	if shell_choice() == "quickshell" then
 		hl.exec_cmd("qs -c shell -d")
+
+		-- No nm-applet or blueman-applet here. They existed only to put a
+		-- network and a bluetooth icon in waybar's tray; Quickshell talks to
+		-- NetworkManager and BlueZ directly, so the applets would be two extra
+		-- processes contributing two duplicate tray items.
 	else
+		hl.exec_cmd("nm-applet")
+		hl.exec_cmd("blueman-applet")
 		hl.exec_cmd("waybar")
 		hl.exec_cmd("swaync")
 	end

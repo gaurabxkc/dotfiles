@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "root:/Config"
 
 // PROVISIONAL -- phase 1/2 scaffolding.
@@ -24,6 +25,24 @@ PanelWindow {
         right: true
         bottom: true
     }
+
+    // Replaces modules/waybar-special-fullscreen.lua entirely -- 85 lines that
+    // probed the waybar layer namespace and fired `pkill -SIGUSR1 waybar`,
+    // because waybar had no way to hide itself when a SPECIAL workspace held a
+    // fullscreen window. Here the same state is a property binding.
+    readonly property bool specialFullscreen: {
+        const mon = Hyprland.monitorFor(root.screen);
+        if (!mon)
+            return false;
+        for (const ws of Hyprland.workspaces.values) {
+            // Special workspaces carry negative ids.
+            if (ws.id < 0 && ws.hasFullscreen && ws.monitor === mon)
+                return true;
+        }
+        return false;
+    }
+
+    visible: !specialFullscreen
 
     implicitHeight: Sizing.height
     color: "transparent"

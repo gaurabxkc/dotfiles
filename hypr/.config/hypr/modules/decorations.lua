@@ -126,3 +126,57 @@ hl.animation({ leaf = "zoomFactor", enabled = true, speed = 6.0, bezier = "quick
 -- 		fullscreen_on_one_column = true,
 -- 	},
 -- })
+
+-- ======================================================================
+-- Layer rules for the Quickshell surfaces.
+--
+-- There were none at all before this. waybar, rofi and swaync sat on default
+-- layer handling because none of them namespaced anything worth targeting;
+-- Quickshell names every surface it creates, which makes them addressable.
+--
+-- ignore_alpha is the one that matters most on the bar. The window is
+-- transparent and only the capsules are painted, so without it the global blur
+-- (size 12, passes 2) smears through the empty gaps between them and the
+-- capsules lose their edges.
+--
+-- The notification namespace is deliberately no_anim: the toasts animate
+-- themselves in QML, and letting the compositor fade them as well
+-- double-animates every one.
+-- ======================================================================
+hl.layer_rule({
+	name = "quickshell-bar",
+	match = { namespace = "quickshell:bar" },
+	blur = true,
+	ignore_alpha = true,
+	animation = "slide top",
+})
+
+hl.layer_rule({
+	name = "quickshell-panel",
+	match = { namespace = "quickshell:panel" },
+	blur = true,
+	ignore_alpha = true,
+	animation = "slide right",
+})
+
+hl.layer_rule({
+	name = "quickshell-launcher",
+	match = { namespace = "quickshell:launcher" },
+	blur = true,
+	animation = "popin 80%",
+})
+
+hl.layer_rule({
+	name = "quickshell-osd",
+	match = { namespace = "quickshell:osd" },
+	blur = true,
+	ignore_alpha = 0.3,
+	animation = "fade",
+})
+
+hl.layer_rule({
+	name = "quickshell-notifications",
+	match = { namespace = "quickshell:notifications" },
+	blur = true,
+	no_anim = true,
+})
