@@ -6,6 +6,7 @@ import "root:/Osd"
 import "root:/Panel"
 import "root:/Notifications"
 import "root:/Launcher"
+import "root:/Menus"
 
 ShellRoot {
     Ipc {}
@@ -47,5 +48,11 @@ ShellRoot {
         model: Quickshell.screens
 
         LauncherWindow {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        CarouselPicker {}
     }
 }

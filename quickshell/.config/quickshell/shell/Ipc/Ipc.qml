@@ -104,7 +104,7 @@ Scope {
                 Launcher.power();
                 break;
             case "theme":
-                Launcher.themes();
+                Preview.themes();
                 break;
             case "bar":
                 Launcher.bars();
@@ -122,7 +122,7 @@ Scope {
                 Launcher.fonts();
                 break;
             case "wallpaper":
-                Launcher.wallpapers();
+                Preview.wallpapers();
                 break;
             case "desk":
                 Launcher.desk();
