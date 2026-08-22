@@ -2,6 +2,8 @@ import Quickshell
 import "root:/Config"
 import "root:/Bar"
 import "root:/Osd"
+import "root:/Panel"
+import "root:/Notifications"
 
 ShellRoot {
     Ipc {}
@@ -19,5 +21,17 @@ ShellRoot {
         model: Quickshell.screens
 
         Osd {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PopupStack {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        ControlCenter {}
     }
 }

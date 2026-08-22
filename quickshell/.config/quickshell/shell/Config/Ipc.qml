@@ -55,6 +55,48 @@ Scope {
     }
 
     IpcHandler {
+        target: "panel"
+
+        function toggle(): void {
+            Panel.toggle();
+        }
+
+        function open(): void {
+            Panel.open = true;
+        }
+
+        function close(): void {
+            Panel.open = false;
+        }
+
+        function dnd(): bool {
+            Notifs.dnd = !Notifs.dnd;
+            return Notifs.dnd;
+        }
+    }
+
+    // The notification server is off until this is called, so the panel can be
+    // built and reviewed while swaync is still the live daemon. Turning it on
+    // requires swaync to be stopped first -- the bus name has one owner.
+    IpcHandler {
+        target: "notifs"
+
+        function enable(): string {
+            Notifs.setActive(true);
+            return "notification server active";
+        }
+
+        function disable(): string {
+            Notifs.setActive(false);
+            return "notification server stopped";
+        }
+
+        function status(): string {
+            return `active=${Notifs.active} dnd=${Notifs.dnd} history=${Notifs.count} popups=${Notifs.popups.length}`;
+        }
+    }
+
+    IpcHandler {
         target: "osd"
 
         function volume(): void {
