@@ -69,6 +69,7 @@ noto-fonts-emoji
 npm
 ntfs-3g
 nvm
+nvme-cli
 nwg-displays
 nwg-look
 opencv
