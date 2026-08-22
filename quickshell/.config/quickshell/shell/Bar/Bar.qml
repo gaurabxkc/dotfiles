@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "root:/Config"
-import "root:/Widgets"
 
 // PROVISIONAL -- phase 1/2 scaffolding.
 //
@@ -30,38 +29,24 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
 
-    SystemClock {
-        id: clock
-        precision: SystemClock.Seconds
+    // Left / centre / right, arranged exactly as the bar profile says.
+    BarLayout {
+        anchors.left: parent.left
+        anchors.leftMargin: Sizing.marginH
+        anchors.verticalCenter: parent.verticalCenter
+        names: Sizing.modulesLeft
     }
 
-    Row {
-        anchors.centerIn: parent
-        spacing: Sizing.spacing
+    BarLayout {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        names: Sizing.modulesCenter
+    }
 
-        // Reads the live palette out loud. Run `theme-set dracula` and this
-        // capsule renames and recolours itself without a restart -- which is the
-        // entire thesis of the migration, on screen.
-        Capsule {
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Theme.name + " · " + Sizing.name + " · " + Fonts.profile.NAME
-                color: Theme.secondaryFixedDim
-                font.family: Fonts.ui
-                font.pointSize: Fonts.size
-                font.weight: Fonts.weight
-            }
-        }
-
-        Capsule {
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDateTime(clock.date, "ddd d MMM  HH:mm:ss")
-                color: Theme.secondaryFixedDim
-                font.family: Fonts.ui
-                font.pointSize: Fonts.size
-                font.weight: Fonts.weight
-            }
-        }
+    BarLayout {
+        anchors.right: parent.right
+        anchors.rightMargin: Sizing.marginH
+        anchors.verticalCenter: parent.verticalCenter
+        names: Sizing.modulesRight
     }
 }
