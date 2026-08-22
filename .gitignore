@@ -64,3 +64,8 @@ ghostty/.config/ghostty/shaders/
 
 # ~/.config/nvim is NOT in this repo at all. It is its own git repository and
 # stays where it is, unstowed and versioned independently.
+
+# --- Generated PDFs ---
+# docs/build/ regenerates these on demand; a 7 MB binary that goes stale the
+# moment any doc changes does not belong in git.
+*.pdf

@@ -1,0 +1,717 @@
+<title>Dotfiles Field Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<style>
+/* ─────────────────────────────────────────────────────────────
+   Palette: Nord — the theme actually running on this machine.
+   Light  = Snow Storm ground, Polar Night ink, Frost accent
+   Dark   = Polar Night ground, Snow Storm ink, Frost accent
+   Status = Aurora (green / yellow / red)
+   ───────────────────────────────────────────────────────────── */
+:root{
+  --bg:#ECEFF4;
+  --panel:#F7F9FB;
+  --panel-2:#E1E7EF;
+  --ink:#2E3440;
+  --ink-2:#434C5E;
+  --ink-3:#67728A;
+  --rule:#D2DAE5;
+  --rule-2:#BCC7D6;
+  --accent:#4C6E9C;
+  --accent-soft:#DCE6F2;
+  --ok:#5C8043;
+  --ok-soft:#E0EAD6;
+  --warn:#9A7B22;
+  --warn-soft:#F5EBD0;
+  --bad:#A4444F;
+  --bad-soft:#F3DCDE;
+  --code-bg:#E4EAF2;
+
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+
+  --measure:68ch;
+  --wide:1140px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#2E3440;
+    --panel:#353C4A;
+    --panel-2:#3B4252;
+    --ink:#ECEFF4;
+    --ink-2:#D8DEE9;
+    --ink-3:#9AA5B8;
+    --rule:#434C5E;
+    --rule-2:#4C566A;
+    --accent:#88C0D0;
+    --accent-soft:#38424F;
+    --ok:#A3BE8C;
+    --ok-soft:#39433C;
+    --warn:#EBCB8B;
+    --warn-soft:#474334;
+    --bad:#BF616A;
+    --bad-soft:#4A3A3E;
+    --code-bg:#3B4252;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#2E3440;
+  --panel:#353C4A;
+  --panel-2:#3B4252;
+  --ink:#ECEFF4;
+  --ink-2:#D8DEE9;
+  --ink-3:#9AA5B8;
+  --rule:#434C5E;
+  --rule-2:#4C566A;
+  --accent:#88C0D0;
+  --accent-soft:#38424F;
+  --ok:#A3BE8C;
+  --ok-soft:#39433C;
+  --warn:#EBCB8B;
+  --warn-soft:#474334;
+  --bad:#BF616A;
+  --bad-soft:#4A3A3E;
+  --code-bg:#3B4252;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--f-body);
+  font-size:16.5px;
+  line-height:1.65;
+  margin:0;
+  padding:0 24px 96px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:var(--wide);margin:0 auto}
+.col{max-width:var(--measure)}
+
+/* ── masthead ─────────────────────────────────────────────── */
+.mast{
+  padding:64px 0 40px;
+  border-bottom:2px solid var(--ink);
+  display:flex;flex-direction:column;gap:20px;
+}
+.kicker{
+  font-family:var(--f-mono);
+  font-size:11.5px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);
+  display:flex;flex-wrap:wrap;gap:8px 18px;
+}
+h1{
+  font-family:var(--f-display);
+  font-weight:700;
+  font-size:clamp(2.5rem,6.5vw,4.1rem);
+  line-height:1.02;
+  letter-spacing:-.028em;
+  margin:0;
+  text-wrap:balance;
+}
+.standfirst{
+  font-size:clamp(1.05rem,2.2vw,1.24rem);
+  line-height:1.5;
+  color:var(--ink-2);
+  max-width:60ch;margin:0;
+}
+.machine{
+  display:flex;flex-wrap:wrap;gap:0;
+  font-family:var(--f-mono);font-size:12.5px;
+  border:1px solid var(--rule-2);
+  border-radius:3px;overflow:hidden;
+  align-self:flex-start;
+}
+.machine div{
+  padding:7px 14px;
+  border-right:1px solid var(--rule-2);
+  color:var(--ink-2);
+  background:var(--panel);
+}
+.machine div:last-child{border-right:none}
+.machine b{color:var(--ink);font-weight:500}
+
+/* ── sections ─────────────────────────────────────────────── */
+section{padding:56px 0;border-bottom:1px solid var(--rule)}
+.sec-head{display:flex;gap:16px;align-items:baseline;margin:0 0 6px}
+.sec-tag{
+  font-family:var(--f-mono);font-size:11.5px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent);white-space:nowrap;padding-top:6px;
+}
+h2{
+  font-family:var(--f-display);font-weight:700;
+  font-size:clamp(1.6rem,3.4vw,2.15rem);
+  line-height:1.12;letter-spacing:-.02em;margin:0;
+  text-wrap:balance;
+}
+h3{
+  font-family:var(--f-display);font-weight:600;
+  font-size:1.13rem;letter-spacing:-.008em;
+  margin:34px 0 10px;text-wrap:balance;
+}
+.lede{color:var(--ink-2);font-size:1.05rem;margin:0 0 4px}
+p{margin:14px 0}
+a{color:var(--accent);text-underline-offset:2px}
+strong{font-weight:600;color:var(--ink)}
+code{
+  font-family:var(--f-mono);font-size:.865em;
+  background:var(--code-bg);color:var(--ink);
+  padding:1.5px 5px;border-radius:3px;
+  overflow-wrap:break-word;
+}
+pre{
+  font-family:var(--f-mono);font-size:13px;line-height:1.62;
+  background:var(--panel);color:var(--ink);
+  border:1px solid var(--rule);border-left:3px solid var(--accent);
+  border-radius:3px;padding:15px 18px;margin:16px 0;
+  overflow-x:auto;
+}
+pre code{background:none;padding:0;font-size:inherit}
+.cmt{color:var(--ink-3)}
+
+/* ── the why-box: the reason a thing exists ───────────────── */
+.why{
+  border-left:3px solid var(--accent);
+  background:var(--accent-soft);
+  padding:16px 20px;margin:20px 0;border-radius:0 3px 3px 0;
+}
+.why p{margin:0}
+.why p + p{margin-top:10px}
+.why .lbl{
+  font-family:var(--f-mono);font-size:10.5px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);display:block;margin-bottom:7px;
+}
+
+/* ── flow diagram ─────────────────────────────────────────── */
+.flow{
+  border:1px solid var(--rule);border-radius:4px;
+  background:var(--panel);padding:24px;margin:24px 0;
+  overflow-x:auto;
+}
+.flow-title{
+  font-family:var(--f-mono);font-size:10.5px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  margin:0 0 18px;
+}
+.chain{display:flex;align-items:stretch;gap:0;min-width:min-content}
+.node{
+  font-family:var(--f-mono);font-size:12px;line-height:1.35;
+  background:var(--bg);border:1px solid var(--rule-2);
+  border-radius:3px;padding:10px 13px;
+  display:flex;flex-direction:column;justify-content:center;gap:3px;
+  white-space:nowrap;
+}
+.node b{font-weight:700;color:var(--ink)}
+.node span{color:var(--ink-3);font-size:10.5px}
+.node.hi{border-color:var(--accent);background:var(--accent-soft)}
+.node.end{border-color:var(--ok);background:var(--ok-soft)}
+.arw{
+  display:flex;align-items:center;padding:0 11px;
+  color:var(--accent);font-family:var(--f-mono);font-size:15px;font-weight:700;
+}
+.fan{display:flex;flex-direction:column;gap:6px}
+.fan .node{white-space:nowrap}
+
+/* ── before / after ───────────────────────────────────────── */
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:22px 0;
+  border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.ba > div{padding:18px 20px;min-width:0}
+.ba .was{background:var(--bad-soft);border-right:1px solid var(--rule)}
+.ba .now{background:var(--ok-soft)}
+.ba .lbl{
+  font-family:var(--f-mono);font-size:10.5px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;margin:0 0 9px;
+}
+.ba .was .lbl{color:var(--bad)}
+.ba .now .lbl{color:var(--ok)}
+.ba p{margin:0;font-size:14.5px;line-height:1.55}
+.ba p + p{margin-top:9px}
+.ba code{font-size:.85em;background:rgba(128,128,128,.16)}
+@media(max-width:680px){
+  .ba{grid-template-columns:1fr}
+  .ba .was{border-right:none;border-bottom:1px solid var(--rule)}
+}
+
+/* ── tables ───────────────────────────────────────────────── */
+.tw{overflow-x:auto;margin:22px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:480px}
+th{
+  font-family:var(--f-mono);font-size:10.5px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+  text-align:left;padding:0 14px 9px 0;border-bottom:1.5px solid var(--rule-2);
+}
+td{padding:11px 14px 11px 0;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink-2)}
+td:first-child{color:var(--ink);font-weight:500}
+tr:last-child td{border-bottom:none}
+td code,th code{font-size:.86em}
+.num{font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:13px}
+
+/* ── status pills ─────────────────────────────────────────── */
+.pill{
+  display:inline-block;font-family:var(--f-mono);
+  font-size:10.5px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;padding:2.5px 8px;border-radius:3px;
+  white-space:nowrap;
+}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+
+/* ── file map ─────────────────────────────────────────────── */
+.files{
+  font-family:var(--f-mono);font-size:13px;line-height:1.9;
+  background:var(--panel);border:1px solid var(--rule);
+  border-radius:3px;padding:18px 20px;margin:20px 0;overflow-x:auto;
+}
+.files .d{color:var(--accent);font-weight:700}
+.files .g{color:var(--ink-3)}
+.files .n{color:var(--ink)}
+
+/* ── cheat sheet ──────────────────────────────────────────── */
+.cheat{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:14px;margin:26px 0}
+.card{
+  background:var(--panel);border:1px solid var(--rule);
+  border-top:3px solid var(--accent);
+  border-radius:3px;padding:18px 20px;
+}
+.card h4{
+  font-family:var(--f-display);font-size:1rem;font-weight:600;
+  margin:0 0 4px;letter-spacing:-.005em;
+}
+.card .when{
+  font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-3);margin:0 0 12px;
+}
+.card pre{margin:0 0 10px;font-size:12.5px;border-left-width:2px}
+.card p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+
+/* ── corrections ──────────────────────────────────────────── */
+.corr{border-left:3px solid var(--bad);padding-left:20px;margin:22px 0}
+.corr li{margin:11px 0;color:var(--ink-2);font-size:15px}
+.corr li b{color:var(--ink);font-weight:600}
+.strike{text-decoration:line-through;text-decoration-color:var(--bad);text-decoration-thickness:1.5px;color:var(--ink-3)}
+
+ul,ol{padding-left:20px}
+li{margin:8px 0}
+li::marker{color:var(--accent)}
+
+footer{padding:44px 0 0;color:var(--ink-3);font-size:13.5px;font-family:var(--f-mono)}
+footer a{color:var(--accent)}
+
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="kicker"><span>Arch Linux</span><span>Hyprland</span><span>~/dotfiles</span><span>22 Aug 2026</span></div>
+  <h1>Dotfiles Field Guide</h1>
+  <p class="standfirst">What was built into this machine, how each piece actually works, and the short routine that keeps it healthy. Written assuming you know none of it.</p>
+  <div class="machine">
+    <div><b>Lenovo 82R7</b></div>
+    <div>i3-1215U</div>
+    <div>7.3 GiB</div>
+    <div>Intel UHD</div>
+    <div>theme <b>nord</b></div>
+  </div>
+</header>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Orientation</span></div>
+  <h2>The one idea behind all of it</h2>
+  <div class="col">
+    <p class="lede">Your desktop already worked. What it lacked was everything <em>around</em> the configuration.</p>
+    <p>A rice is a pile of config files that happen to be in the right places. A <em>system</em> is a pile of config files plus the machinery that can put them there again, tell you when they've drifted, and keep the machine tidy without being asked. That machinery is what got built.</p>
+    <p>Four pieces, each solving one specific failure:</p>
+  </div>
+
+  <div class="tw">
+  <table>
+    <thead><tr><th>Piece</th><th>The failure it prevents</th><th>Where it lives</th></tr></thead>
+    <tbody>
+      <tr><td>Reproducibility</td><td>SSD dies, machine is gone — the package list existed nowhere else</td><td><code>install.sh</code>, <code>packages/</code></td></tr>
+      <tr><td>The <code>/etc</code> record</td><td>System-level tuning existed only on this disk</td><td><code>system/</code></td></tr>
+      <tr><td>Drift prevention</td><td>Real problems hiding inside permanent git noise</td><td><code>.gitignore</code></td></tr>
+      <tr><td>Maintenance automation</td><td>Caches growing forever, <code>.pacnew</code> files piling up silently</td><td>systemd timers, pacman hook</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Piece 01</span></div>
+  <h2>Rebuilding the machine</h2>
+  <div class="col">
+    <p class="lede">One command takes a bare Arch install to this desktop.</p>
+  </div>
+
+  <div class="why">
+    <span class="lbl">Why this exists</span>
+    <p>Your repo held the configuration but not the <em>path</em> to it. The 133 repo packages, 28 AUR packages and four git clones this desktop needs existed <strong>only in one laptop's pacman database</strong>. Nothing was written down. A dead SSD meant rebuilding from memory.</p>
+  </div>
+
+  <div class="col">
+    <p>The word that matters is <strong>idempotent</strong> — safe to run over and over. Every step either checks first or uses a flag that makes a repeat a no-op. That's what makes it trustworthy: you never have to remember whether you already ran it.</p>
+  </div>
+
+  <div class="flow">
+    <p class="flow-title">install.sh — order matters</p>
+    <div class="chain">
+      <div class="node"><b>packages</b><span>pacman + yay</span></div>
+      <div class="arw">→</div>
+      <div class="node"><b>clones</b><span>4 git repos</span></div>
+      <div class="arw">→</div>
+      <div class="node hi"><b>stow</b><span>link into ~</span></div>
+      <div class="arw">→</div>
+      <div class="node"><b>services</b><span>enable timers</span></div>
+      <div class="arw">→</div>
+      <div class="node end"><b>theme-set</b><span>seed colours</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p>That last step is easy to overlook and would break a fresh install without it. <code>theme-set</code> writes the colour half of about fifteen configs. Skip it and you get a desktop with every keybind and window rule in place — and no palette anywhere.</p>
+
+    <h3>Use it as a drift detector, not just an installer</h3>
+    <p><code>--dry-run</code> reports what each step <em>would</em> do and changes nothing. Every line should read <code>ok</code>:</p>
+  </div>
+
+<pre><code>cd ~/dotfiles
+./install.sh --dry-run</code></pre>
+
+  <div class="col">
+    <p>A <code>fail</code> line means the repo has stopped describing the machine — usually a package you installed by hand and never recorded. Much cheaper to find on a quiet Tuesday than during a rebuild.</p>
+    <p>Two things stay outside it on purpose: <code>~/.config/nvim</code> is its own repository, and everything in <code>/etc</code> is the next section.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Piece 02</span></div>
+  <h2>The <code>/etc</code> record</h2>
+  <div class="col">
+    <p class="lede">Six files that live outside your home directory and were previously written down nowhere.</p>
+    <p>Everything else in the repo gets symlinked into <code>$HOME</code>. These can't be — they live in <code>/etc</code>, need root, and are copied into <code>system/</code> purely so they're <strong>recorded</strong>.</p>
+  </div>
+
+  <div class="tw">
+  <table>
+    <thead><tr><th>File</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>zram-generator.conf</code></td><td>Creates compressed swap in RAM, sized at half your memory</td></tr>
+      <tr><td><code>99-zram.conf</code></td><td>Swap tuning that pairs with it — <code>swappiness=180</code></td></tr>
+      <tr><td><code>99-power.conf</code></td><td>Turns off the kernel NMI watchdog</td></tr>
+      <tr><td><code>size.conf</code></td><td>Caps the systemd journal so it stops growing forever</td></tr>
+      <tr><td><code>wifi-powersave.conf</code></td><td>Wi-Fi power saving</td></tr>
+      <tr><td><code>95-pacnew-warn.hook</code></td><td>The <code>.pacnew</code> warning — see Piece 04</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<pre><code>./system/apply.sh --diff   <span class="cmt"># show differences, change nothing</span>
+sudo ./system/apply.sh     <span class="cmt"># repo → /etc</span>
+./system/apply.sh --pull   <span class="cmt"># /etc → repo, after editing /etc directly</span></code></pre>
+
+  <div class="why">
+    <span class="lbl">Why it's separate from install.sh</span>
+    <p>A dotfiles installer that writes to <code>/etc</code> as a side effect is how you end up with a bootloader you didn't ask for. Applying the system layer is always a deliberate, separate command.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Piece 03</span></div>
+  <h2>Why a clean <code>git status</code> is a safety feature</h2>
+  <div class="col">
+    <p class="lede">This one came from a real bug, and it's the most useful idea in the whole guide.</p>
+  </div>
+
+  <div class="why">
+    <span class="lbl">What went wrong</span>
+    <p><code>hypr/scripts/lock.sh</code> sat <strong>untracked in git for days</strong> while <code>hypridle.conf</code> depended on it as <code>lock_cmd</code>. Anyone cloning your repo got a machine whose <strong>screen lock was broken</strong>.</p>
+    <p>Nobody spotted it, because <code>git status</code> was <em>always</em> noisy. Switching themes rewrote eleven tracked files, so a permanently dirty tree was normal — and one genuinely missing file looked exactly like all that harmless churn.</p>
+  </div>
+
+  <div class="ba">
+    <div class="was">
+      <p class="lbl">Before</p>
+      <p>Every theme switch rewrote 11 tracked files. <code>git status</code> never clean.</p>
+      <p>Every wallpaper roll rewrote a tracked file — and the lock screen rolls the wallpaper, so <strong>several times a day</strong>, untouched by you.</p>
+    </div>
+    <div class="now">
+      <p class="lbl">After</p>
+      <p>Four fully-generated files are gitignored. A wallpaper roll now dirties <strong>nothing</strong>.</p>
+      <p>Switching themes still shows ~11 files — and that's correct. It means <em>the active theme isn't the committed one</em>. Real information.</p>
+    </div>
+  </div>
+
+  <div class="col">
+    <h3>The rule</h3>
+    <p>Being <em>generated</em> and being <em>tracked by git</em> are two different questions. A file can be ignored when it's 100% generated <strong>and</strong> lives inside a package whose whole directory is symlinked:</p>
+  </div>
+
+  <div class="files">
+    <span class="g">ignored — regenerated by theme-set</span><br>
+    <span class="d">waybar/</span><span class="n">tokens/colors.css</span>   <span class="g">51 lines of churn per switch</span><br>
+    <span class="d">waybar/</span><span class="n">config.jsonc</span>          <span class="g">built from the bar profile</span><br>
+    <span class="d">hypr/</span><span class="n">modules/colors.lua</span>      <span class="g">built from the palette</span><br>
+    <span class="d">hyprlock/</span><span class="n">layouts/wall.conf</span>   <span class="g">rewritten on every wallpaper roll</span><br>
+    <br>
+    <span class="g">generated but STILL TRACKED — deliberately</span><br>
+    <span class="d">starship/</span><span class="n">.config/starship.toml</span>
+  </div>
+
+  <div class="col">
+    <p><strong>Why starship is the exception.</strong> <code>starship</code> is a <em>single-file</em> stow package — the entire package is that one file. Ignore it and a fresh clone leaves stow an empty directory to link, so <code>theme-set</code> would write <code>~/.config/starship.toml</code> as a real file <em>outside</em> the repo, quietly breaking the dotfiles model for it. The other four sit inside directory-symlinked packages, where a missing file still resolves back into the repo.</p>
+    <p>That asymmetry looks inconsistent until you know the reason — which is exactly why it's written down in <code>.gitignore</code> itself.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Piece 04</span></div>
+  <h2>What now runs without you</h2>
+
+  <div class="col">
+    <h3>Two timers</h3>
+  </div>
+  <div class="tw">
+  <table>
+    <thead><tr><th>Timer</th><th>When</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><code>fstrim.timer</code></td><td>Weekly</td><td>Tells the SSD which blocks are free. Without it an SSD slowly gets worse at writing.</td></tr>
+      <tr><td><code>paccache.timer</code></td><td>Weekly</td><td>Prunes the package cache to the last 2 versions. It never shrinks on its own.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="col">
+    <p><strong>Why keep 2 old versions rather than none?</strong> Because a cached package is how you undo a broken update:</p>
+  </div>
+
+<pre><code>sudo pacman -U /var/cache/pacman/pkg/&lt;pkg&gt;-&lt;old-version&gt;-x86_64.pkg.tar.zst</code></pre>
+
+  <div class="col">
+    <h3>One warning hook</h3>
+    <p>When you've edited a config file that a package also ships, pacman won't overwrite your version. It drops the new one beside it as <code>file.pacnew</code> and says nothing. They pile up invisibly and <code>/etc</code> drifts. <strong>Five had accumulated here, the oldest unnoticed for months.</strong></p>
+    <p>Now every install, upgrade and removal ends with:</p>
+  </div>
+
+<pre><code>( 7/12) Checking for .pacnew and .pacsave files...
+  -&gt; /etc/some/config.pacnew
+     resolve with: sudo pacdiff</code></pre>
+
+  <div class="why">
+    <span class="lbl">Why it warns instead of fixing</span>
+    <p>Because there's no universally right answer. Your <code>/etc/pacman.d/mirrorlist</code> is five hand-picked working mirrors; its <code>.pacnew</code> was the stock Arch template with <strong>every mirror commented out</strong>. Auto-applying it would have left the machine unable to download anything at all.</p>
+  </div>
+
+  <div class="col">
+    <p>Resolve them when you see them, with <code>sudo DIFFPROG=nvim pacdiff</code>. Three outcomes, depending entirely on the file:</p>
+    <ul>
+      <li><strong>Never customised it</strong> → take the <code>.pacnew</code></li>
+      <li><strong>Customised, upstream added options</strong> → take the <code>.pacnew</code>, re-apply your changes</li>
+      <li><strong>Heavily customised, upstream barely changed</strong> → keep yours, delete the <code>.pacnew</code></li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Repair</span></div>
+  <h2>The lock screen now has one path</h2>
+  <div class="col">
+    <p class="lede">Five triggers used to reach the lock screen three different ways. Two of them skipped the safety behaviour entirely.</p>
+  </div>
+
+  <div class="why">
+    <span class="lbl">The bug</span>
+    <p><code>SUPER+ALT+L</code> and the power menu ran <code>hyprlock</code> directly. That looks equivalent — you get a lock screen either way — but it bypasses <strong>hypridle</strong>, which owns <code>on_lock_cmd</code>. So locking by keybinding left <strong>your microphone live and media still playing</strong> behind a locked screen.</p>
+  </div>
+
+  <div class="flow">
+    <p class="flow-title">Every trigger, one path</p>
+    <div class="chain">
+      <div class="fan">
+        <div class="node"><b>SUPER+ALT+L</b></div>
+        <div class="node"><b>power menu</b></div>
+        <div class="node"><b>lid close</b></div>
+        <div class="node"><b>idle 5 min</b></div>
+      </div>
+      <div class="arw">→</div>
+      <div class="node hi"><b>loginctl</b><span>lock-session</span></div>
+      <div class="arw">→</div>
+      <div class="node"><b>logind</b><span>emits Lock</span></div>
+      <div class="arw">→</div>
+      <div class="node"><b>hypridle</b><span>lock_cmd</span></div>
+      <div class="arw">→</div>
+      <div class="node"><b>lock.sh</b><span>roll wallpaper</span></div>
+      <div class="arw">→</div>
+      <div class="node end"><b>hyprlock</b><span>draws it</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p><strong>Beginner note.</strong> <code>loginctl lock-session</code> doesn't draw anything itself. It tells <em>systemd-logind</em> "this session is now locked." logind broadcasts that, and whoever is listening — here, hypridle — decides what actually happens. That indirection is precisely what lets every trigger behave identically.</p>
+
+    <h3>Inside <code>lock.sh</code> — three lines, three guards</h3>
+  </div>
+
+<pre><code>pidof hyprlock &gt;/dev/null &amp;&amp; exit 0                    <span class="cmt"># 1</span>
+timeout 5 "$HOME/.config/theme/bin/wall-set" --random  <span class="cmt"># 2</span>
+exec hyprlock                                          <span class="cmt"># 3</span></code></pre>
+
+  <div class="col">
+    <ol>
+      <li><strong>Never stack two lockers.</strong> Two hyprlocks at once is a genuinely bad state to be in.</li>
+      <li><strong>Roll the wallpaper — but never let it block the lock.</strong> hyprlock reads its config <em>only at startup</em>, so the new wallpaper has to be written first; nothing afterwards can repaint it. The <code>timeout 5</code> exists because this same script runs on the way into suspend, where the system waits for it to finish. A wedged wallpaper daemon must never be able to delay a lock, so failure here is ignored on purpose — worst case, the image just doesn't change.</li>
+      <li><strong><code>exec</code></strong>, so hyprlock replaces the script rather than leaving a shell parked underneath it.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Speed</span></div>
+  <h2>One real speed win</h2>
+  <div class="col">
+    <p class="lede">Your shell was taking 850 ms to start. It now takes 173 ms.</p>
+    <p>The entire problem was two lines in <code>.zshrc</code>. <code>thefuck --alias</code> starts a whole Python interpreter, and it was being run <strong>twice at every single shell launch</strong> — 594 ms of the 850 ms, to define two commands you use a few times a week.</p>
+  </div>
+
+  <div class="ba">
+    <div class="was">
+      <p class="lbl">Before — 850 ms</p>
+      <p>Two Python interpreters started on every shell, whether or not you ever typed <code>fuck</code>.</p>
+    </div>
+    <div class="now">
+      <p class="lbl">After — 173 ms</p>
+      <p>Two stub functions that replace themselves with the real thing the first time you actually call one.</p>
+    </div>
+  </div>
+
+  <div class="col">
+    <p>This is called <strong>lazy loading</strong>, and your <code>.zshrc</code> already used the pattern for <code>nvm</code> — the new code follows the same shape deliberately, so both read the same way.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Honesty</span></div>
+  <h2>Seven things that turned out to be wrong</h2>
+  <div class="col">
+    <p class="lede">The original plan opened with a dramatic performance finding. It did not survive measurement, and neither did six other claims.</p>
+    <p>This is here because it's the most useful lesson in the whole exercise, and because you should know which parts of that plan to distrust.</p>
+  </div>
+
+  <ul class="corr">
+    <li><b class="strike">Your terminal shaders burn a third of a CPU core at idle</b> — every measurement was taken <em>while an AI agent was running in that terminal</em>, spinner animating, output streaming. That isn't idle. Controlled tests: a genuinely idle terminal with the shaders on used <strong>0% CPU and left the GPU at 0 MHz</strong>. Your config was never the problem.</li>
+    <li><b class="strike">Hyprland's blur is expensive</b> — 13% with blur, 13% without, 13% tuned. No measurable difference at all.</li>
+    <li><b class="strike">Adding i915 to mkinitcpio speeds up boot</b> — the <code>kms</code> hook already includes every graphics module. The change grew the image by 1,325 bytes and did nothing. Reverted.</li>
+    <li><b class="strike">NetworkManager-wait-online is a boot tax</b> — disabling it changed boot by <strong>0.09 seconds</strong>. It was never in the critical path.</li>
+    <li><b class="strike">1.9 GB of reclaimable pacman cache</b> — it's 1.9 GB of <em>current</em> package versions. Actual reclaim: 15 MB.</li>
+    <li><b class="strike">Those spare starship .toml files are dead cruft</b> — <code>docs/08-shell.md</code> documents them as alternate prompts. Left alone.</li>
+    <li><b class="strike">Keeping sway means every bar change is double work</b> — both bar configs <code>include</code> the same module files. Only ~6 lines are duplicated.</li>
+  </ul>
+
+  <div class="why">
+    <span class="lbl">The pattern, and what to take from it</span>
+    <p>Every one of those was a <em>cost asserted before it was measured</em>. The numbers were often real — they just described something other than what they were blamed on.</p>
+    <p>The structural findings held up completely: the untracked <code>lock.sh</code>, the missing installer, the invisible drift, the unmerged <code>.pacnew</code> files. <strong>The gap between this machine and a polished distro was never speed.</strong> It was that the machine couldn't be rebuilt, and that real problems were invisible.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-tag">Routine</span></div>
+  <h2>The whole maintenance routine</h2>
+  <div class="col"><p class="lede">If you remember one thing: <code>yay -Syu</code> regularly, and read the output.</p></div>
+
+  <div class="cheat">
+    <div class="card">
+      <h4>Update everything</h4>
+      <p class="when">Weekly · plugged in</p>
+      <pre><code>yay -Syu</code></pre>
+      <p>Repo and AUR in one pass. Plain <code>pacman -Syu</code> leaves AUR behind.</p>
+    </div>
+    <div class="card">
+      <h4>Merge .pacnew files</h4>
+      <p class="when">When the hook mentions them</p>
+      <pre><code>sudo DIFFPROG=nvim pacdiff</code></pre>
+      <p>Shows each pair side by side and asks what to keep.</p>
+    </div>
+    <div class="card">
+      <h4>Check the repo still matches</h4>
+      <p class="when">Occasionally</p>
+      <pre><code>./install.sh --dry-run
+./system/apply.sh --diff</code></pre>
+      <p>Every line should say <code>ok</code>. A <code>fail</code> is real drift.</p>
+    </div>
+    <div class="card">
+      <h4>Remove orphans</h4>
+      <p class="when">Occasionally</p>
+      <pre><code>sudo pacman -Rns $(pacman -Qtdq)</code></pre>
+      <p>Packages installed as dependencies that nothing needs any more.</p>
+    </div>
+    <div class="card">
+      <h4>When something feels wrong</h4>
+      <p class="when">As needed</p>
+      <pre><code>systemctl --failed
+journalctl -p3 -b</code></pre>
+      <p>Failed services, then errors from this boot only.</p>
+    </div>
+    <div class="card">
+      <h4>Reclaim disk</h4>
+      <p class="when">When space is tight</p>
+      <pre><code>du -sh ~/.cache/* | sort -rh | head</code></pre>
+      <p>Browser cache is almost always the biggest. Safe to delete — it regenerates.</p>
+    </div>
+  </div>
+
+  <div class="col">
+    <h3>Three rules worth internalising</h3>
+    <ol>
+      <li><strong>Never run <code>pacman -Sy</code> without <code>-u</code>.</strong> It refreshes the package list without upgrading, so the next thing you install is built against versions you don't have. This is the classic way to break an Arch system.</li>
+      <li><strong>Update regularly, not rarely.</strong> A month of deferred updates is a far riskier single transaction than four weekly ones.</li>
+      <li><strong>Never upgrade on battery.</strong> An interrupted upgrade can leave a broken package database — one of the few genuinely hard-to-recover states this machine has.</li>
+    </ol>
+
+    <h3>AUR packages need a glance</h3>
+    <p>AUR packages are <strong>build recipes uploaded by other users</strong>, not vetted binaries — and Arch published an advisory about malicious ones in June 2026. You have 28 installed. <code>yay</code> shows you the <code>PKGBUILD</code> diff before building; that prompt <em>is</em> the security control. Skim it for a <code>source=</code> URL pointing somewhere unrelated to the project, for <code>curl … | bash</code> or <code>base64 -d</code>, and for any new <code>.install</code> file — those run as root.</p>
+  </div>
+</section>
+
+<section style="border-bottom:none">
+  <div class="sec-head"><span class="sec-tag">Index</span></div>
+  <h2>Where the detail lives</h2>
+  <div class="col"><p>This page is the orientation. The full reference is nineteen documents in your own repo, and they travel with the machine.</p></div>
+
+  <div class="tw">
+  <table>
+    <thead><tr><th>Document</th><th>Covers</th></tr></thead>
+    <tbody>
+      <tr><td><code>docs/00-start-here.md</code></td><td>What this machine is, the mental model, your first ten minutes</td></tr>
+      <tr><td><code>docs/03-keybindings.md</code></td><td>Every shortcut — the page to keep open</td></tr>
+      <tr><td><code>docs/06-theme-system.md</code></td><td>Palettes, <code>theme-set</code>, and exactly what's generated</td></tr>
+      <tr><td><code>docs/07-lockscreen-and-idle.md</code></td><td>The lock path above, in full</td></tr>
+      <tr><td><code>docs/12-system-layer.md</code></td><td>Packages, services, audio, portals, <code>system/</code></td></tr>
+      <tr><td><code>docs/14-recipes.md</code></td><td>"How do I change X" — the cookbook</td></tr>
+      <tr><td><code>docs/17-install.md</code></td><td>The installer and the package manifests</td></tr>
+      <tr><td><code>docs/18-maintenance.md</code></td><td>Everything in the Routine section, expanded</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="col">
+    <h3><span class="pill warn">Still open</span></h3>
+    <ul>
+      <li><code>ttf-ms-aptos-core</code> — its source host was unreachable. Retry any time; nothing is wrong locally.</li>
+      <li><strong>True idle power</strong> is still unmeasured. It needs the machine genuinely idle <em>and</em> on battery, since the gauge reads charge rate while plugged in. If it lands at 4–6 W there's no power problem at all.</li>
+      <li><strong>Keep or drop sway</strong>, and the disk-swap arrangement — both fine as they are, both worth a deliberate decision rather than an accident.</li>
+    </ul>
+  </div>
+
+  <footer>~/dotfiles · 22 Aug 2026 · Nord</footer>
+</section>
+
+</div>

@@ -57,7 +57,7 @@ package, so the tools are on `$PATH` while living in the repo.
 ## Fonts and elements
 
 `desk-font` is only the picker. The profiles and every generated file live in
-the theme system — see [`theme/README.md`](../theme/README.md). A profile is
+the theme system — see [`theme/README.md`](../../../theme/.config/theme/README.md). A profile is
 families + sizes the way a palette is colours, and `theme-set --font <slug>`
 regenerates ghostty, waybar, GTK 2/3/4, xsettingsd and rofi from it.
 
