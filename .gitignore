@@ -62,8 +62,15 @@ ghostty/.config/ghostty/shaders/
 **/*.socket
 **/.DS_Store
 
-# ~/.config/nvim is NOT in this repo at all. It is its own git repository and
-# stays where it is, unstowed and versioned independently.
+# ~/.config/nvim USED to be excluded here -- its own repository, unstowed,
+# versioned independently. It is now a normal stow package (nvim/), imported
+# with `git subtree add` so all ten of its commits came across rather than
+# being flattened into one. Nine of those ten had never been pushed anywhere,
+# so absorbing the files alone would have destroyed the only copy of that
+# history.
+#
+# lazy-lock.json is deliberately tracked: it pins every plugin to an exact
+# commit, which is the whole point of having it on a second machine.
 
 # --- Generated PDFs ---
 # docs/build/ regenerates these on demand; a 7 MB binary that goes stale the

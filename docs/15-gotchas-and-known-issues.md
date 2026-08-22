@@ -290,17 +290,31 @@ configuring PAM to unlock the keyring at login, or unlocking manually per
 session. All three are policy decisions rather than bugs, so none was made for
 you.
 
-### The nvim repo's origin looks wrong
+### ~~The nvim repo's origin looks wrong~~ — resolved 22 Aug 2026
 
-`~/.config/nvim` has `origin = https://github.com/gaurabxkc/.config.git` — the
-same URL as the parent `.config` repo, which has no remote at all. One of the two
-is pointing somewhere unintended, but which depends on what that GitHub repo
-actually holds. Check before pushing.
+Neovim was a separate repository whose `origin` pointed at
+`github.com/gaurabxkc/.config.git`, the same URL as the parent repo. It is now a
+normal stow package inside this repo, imported with `git subtree add`, so there
+is only one repository and nothing left to confuse.
+
+Worth recording what that check turned up: **nine of its ten commits had never
+been pushed**, and the remote held a single commit. The config existed in one
+place and its history in another, with almost nothing in common between them.
 
 ### Nothing is backed up off this machine
 
-`~/dotfiles` has 19 commits and **no remote**. A commit is your only undo, and a
+`~/dotfiles` has **55 commits and no remote**. A commit is your only undo, and a
 disk failure loses everything.
+
+This got worse, not better, on 22 Aug 2026: Neovim's history was folded in here
+by `git subtree`, so this repo is now the only copy of that too. It was already
+the only copy — nine of nvim's ten commits had never been pushed either — but it
+is all in one basket now, and that basket is one SSD.
+
+**The publishing check has been done.** `rclone.conf` is not tracked, and a scan
+of every tracked file for private keys, client secrets and API tokens came back
+clean. What you would be publishing is hostnames, hardware details and file
+paths — so private is still the sensible default, but nothing is dangerous.
 
 ```sh
 cd ~/dotfiles

@@ -382,11 +382,12 @@ half-configured machine fails loudly instead of losing your data.
 means the repo has stopped describing the machine — usually a package installed
 by hand and never recorded. Run it occasionally, not just on a new box.
 
-Two things still live outside `install.sh` on purpose:
+One thing still lives outside `install.sh` on purpose:
 
-- **`~/.config/nvim`** is its own git repository, gitignored here, cloned
-  separately. See [10-neovim.md](10-neovim.md).
 - **Everything in `/etc`** — see `system/` below.
+
+(`~/.config/nvim` used to be the other. It is a normal stow package as of
+22 Aug 2026 — see [10-neovim.md](10-neovim.md).)
 
 ### `system/` — the `/etc` layer
 

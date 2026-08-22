@@ -7,6 +7,6 @@
 ~/catppuccin-spicetify           https://github.com/catppuccin/spicetify.git
 ~/.config/ghostty/shaders        https://github.com/sahaj-b/ghostty-cursor-shaders
 
-# ~/.config/nvim is its own repository and is deliberately NOT stowed or
-# managed here; see .gitignore and docs/10-neovim.md. Clone it yourself:
-#   git clone https://github.com/gaurabxkc/.config.git ~/.config/nvim
+# ~/.config/nvim used to be listed here as a separate clone. It is now a
+# normal stow package (nvim/), imported with `git subtree add`, so install.sh
+# lays it down like every other config and nothing extra is needed.

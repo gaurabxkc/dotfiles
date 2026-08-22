@@ -74,9 +74,11 @@ once a year.
 - **It does not enable daemons you did not ask for.** The service list is short
   and explicit. An installer that quietly enables things is how a system gets
   slow, which is the entire problem this repo is trying not to have.
-- **It does not manage `~/.config/nvim`.** That is its own repository, is
-  gitignored here, and is cloned separately. See
-  [docs/10-neovim.md](10-neovim.md).
+- ~~It does not manage `~/.config/nvim`~~ — **it does now.** Neovim was its own
+  repository until 22 Aug 2026, when it was imported with `git subtree add` and
+  became an ordinary stow package. Nine of its ten commits had never been pushed
+  anywhere, so `subtree` was used over a plain copy to bring that history along.
+  See [10-neovim.md](10-neovim.md).
 - **It does not touch `/etc`.** Bootloader, mkinitcpio, sysctl and udev live
   outside this repo. See [docs/12-system-layer.md](12-system-layer.md).
 - **It does not configure `ly` autologin.** That is a `/etc/ly/config.ini` edit,

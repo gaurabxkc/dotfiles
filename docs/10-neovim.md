@@ -2,20 +2,22 @@
 
 The editor. `EDITOR=nvim`, so it's also what git, `crontab -e` and friends open.
 
-⚠ **`~/.config/nvim/` is a separate git repository.** It is deliberately excluded
-from the `~/.config` repo — the `.gitignore` there ends with:
+**Neovim is an ordinary stow package**, as of 22 August 2026. It lives at
+`nvim/.config/nvim/` in this repo, is symlinked into `~/.config/nvim` like every
+other config, and `install.sh` lays it down with the rest. Commit changes to it
+from `~/dotfiles`, the same as anything else.
 
-```
-# nvim/ is deliberately excluded: it is already its own git repo
-# (origin: github.com/gaurabxkc/.config.git) and is versioned independently.
-```
+It used to be a separate repository, and the change was not a plain copy:
 
-Commit changes to Neovim from inside `~/.config/nvim`, not from `~/.config`.
+> **Nine of its ten commits had never been pushed anywhere.** Copying the files
+> and deleting the nested `.git` would have kept the config and destroyed the
+> only copy of that history, so it was imported with `git subtree add` instead —
+> all ten commits are now reachable in this repo's history.
 
-> Its `origin` points at the *same URL* as the parent `.config` repo, which looks
-> like a mistake — two different repositories can't share one remote sensibly.
-> Worth checking before you push. See
-> [15-gotchas](15-gotchas-and-known-issues.md#the-nvim-repos-origin-looks-wrong).
+That also retires the old gotcha about its `origin` pointing at the same URL as
+the parent repo: there is only one repository now, so there is nothing to
+confuse. `lazy-lock.json` is tracked deliberately — it pins all 57 plugins to
+exact commits, which is the entire point of having it on a second machine.
 
 ---
 
