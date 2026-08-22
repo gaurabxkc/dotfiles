@@ -158,11 +158,11 @@ Singleton {
     function power() {
         root.stack = [];
         show("power", "Power", [
-            { glyph: Icons.power, label: "Lock", action: () => exec("loginctl lock-session") },
-            { glyph: Icons.power, label: "Suspend", action: () => exec("systemctl suspend") },
-            { glyph: Icons.power, label: "Log out", action: () => exec("hyprctl dispatch exit") },
-            { glyph: Icons.power, label: "Reboot", action: () => exec("systemctl reboot") },
-            { glyph: Icons.power, label: "Shut down", action: () => exec("systemctl poweroff") }
+            { glyph: Icons.powerLock, label: "Lock", sublabel: "loginctl lock-session", action: () => exec("loginctl lock-session") },
+            { glyph: Icons.powerSuspend, label: "Suspend", sublabel: "systemctl suspend", action: () => exec("systemctl suspend") },
+            { glyph: Icons.powerLogout, label: "Log out", sublabel: "end the Hyprland session", action: () => exec("hyprctl dispatch exit") },
+            { glyph: Icons.powerReboot, label: "Reboot", sublabel: "systemctl reboot", action: () => exec("systemctl reboot") },
+            { glyph: Icons.powerOff, label: "Shut down", sublabel: "systemctl poweroff", action: () => exec("systemctl poweroff") }
         ]);
     }
 

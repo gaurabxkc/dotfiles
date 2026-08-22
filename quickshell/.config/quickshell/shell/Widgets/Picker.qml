@@ -5,17 +5,21 @@ import Quickshell.Widgets
 import "root:/Config"
 import "../lib/Fuzzy.js" as Fuzzy
 
-// The one list UI.
+// The one list UI: launcher, run dialog, clipboard, power menu and the desk-*
+// menus, all the same component over a different item array.
 //
-// rofi was the universal picker here: launcher, run dialog, clipboard, power
-// menu, seven desk-* menus and six theme pickers, all of it dmenu piped through
-// a shell script. This is the component all of those become, which is why it
-// carries the layout axis (spotlight / grid / squared) itself rather than each
-// caller reimplementing it -- the three .rasi templates collapse into three
-// property sets here.
+// Deliberately not a transcription of the rofi theme. rofi drew a flat panel on
+// the bare desktop because that is all a rofi theme can do -- no scrim, no
+// entrance, no motion between rows. The three things below are what make this
+// read as a surface that arrived rather than a box that blinked into existence,
+// and they are the difference the eye actually notices:
 //
-// Nesting comes free by pushing a new item list onto the stack, which is what
-// desk/bin/lib/menu.sh was hand-rolling with recursive shell calls.
+//   a scrim          separates the panel from whatever is behind it
+//   an entrance      scale and fade, so it appears from somewhere
+//   a moving highlight  the selection slides between rows instead of teleporting
+//
+// The geometry still follows the launcher axis, so spotlight / grid / squared
+// keep meaning what they meant.
 PanelWindow {
     id: root
 
@@ -25,6 +29,7 @@ PanelWindow {
     // Each entry: { glyph?, icon?, label, sublabel?, action? }
     property var items: []
     property string placeholder: "Search"
+    property string title: ""
     property bool open: false
     property string layout: Profiles.launcher
 
@@ -51,24 +56,25 @@ PanelWindow {
     property int selected: 0
 
     readonly property var filtered: Fuzzy.rank(items, query)
-    readonly property int boxWidth: layout === "grid" ? 720 : 560
+    readonly property int rowHeight: 46
+    readonly property int visibleRows: 8
+    readonly property int boxWidth: layout === "grid" ? 720 : 620
 
     onOpenChanged: {
         if (open) {
             query = "";
+            input.text = "";
             selected = 0;
             input.forceActiveFocus();
         }
     }
 
-    // Neither of these touches `open`. The controller owns that, so binding
-    // open to it here is not broken the first time something is picked.
     function commit() {
         const item = filtered[selected];
         if (!item) {
-            // Nothing matched: the typed text IS the input. This is `rofi -show
-            // run`, and it is the only mode where an empty list is not a
-            // dead end.
+            // Nothing matched: the typed text IS the input. This is
+            // `rofi -show run`, the one mode where an empty list is not a dead
+            // end.
             if (root.query)
                 root.submitted(root.query);
             return;
@@ -82,48 +88,123 @@ PanelWindow {
         root.dismissed();
     }
 
-    // Click anywhere outside the box closes it. On a layer surface holding
-    // exclusive keyboard focus this is the only dismissal a pointer has --
-    // there is no window frame to click away from.
-    MouseArea {
-        anchors.fill: parent
-        onClicked: root.dismiss()
+    function move(delta) {
+        const n = root.filtered.length;
+        if (n === 0)
+            return;
+        root.selected = (root.selected + delta + n) % n;
+        list.positionViewAtIndex(root.selected, ListView.Contain);
     }
 
+    // The scrim rofi never had. Without it the panel sits on the desktop with
+    // nothing separating the two, which is most of why the first pass read as
+    // flatter than the thing it replaced.
     Rectangle {
-        id: box
+        anchors.fill: parent
+        color: Theme.scrim
+        opacity: root.open ? 0.45 : 0
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.layout === "squared" ? (parent.height - height) / 2 : parent.height * 0.18
-        width: root.boxWidth
-        height: Math.min(parent.height * 0.7, 74 + list.contentHeight)
-        radius: root.layout === "squared" ? 8 : 20
-        color: Theme.surfaceContainer
-        border.width: 1
-        border.color: Theme.surfaceContainerHighest
-
-        // Swallow clicks so they never reach the dismiss handler behind.
-        MouseArea {
-            anchors.fill: parent
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 130
+            }
         }
 
-        Column {
+        MouseArea {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 10
+            onClicked: root.dismiss()
+        }
+    }
 
+    Item {
+        id: boxWrapper
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.layout === "squared" ? (parent.height - height) / 2 : parent.height * 0.16
+        width: box.width
+        height: box.height
+
+        // Arrives from slightly above and slightly small. 130ms is short enough
+        // that it never delays the first keystroke.
+        opacity: root.open ? 1 : 0
+        scale: root.open ? 1 : 0.96
+        transform: Translate {
+            y: root.open ? 0 : -12
+
+            Behavior on y {
+                NumberAnimation {
+                    duration: 130
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 130
+            }
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: 130
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Rectangle {
+            id: box
+
+            width: root.boxWidth
+            height: header.height + divider.height + list.height + footer.height + 20
+            radius: root.layout === "squared" ? 10 : 18
+
+            // BG0, not the module backdrop. The panel is its own surface and
+            // wants to be darker than the capsules on the bar, exactly as
+            // rofi's bg0 was.
+            color: Theme.background
+            border.width: 1
+            border.color: Theme.surfaceContainerHigh
+
+            // Swallow clicks so they never reach the dismiss handler behind.
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            // --- search field --------------------------------------------
             Item {
                 id: header
-                width: parent.width
-                height: 30
+
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 62
+
+                Text {
+                    id: searchGlyph
+
+                    anchors.left: parent.left
+                    anchors.leftMargin: 22
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "\u{F0349}"
+                    font.family: Fonts.symbols
+                    font.pointSize: Fonts.size + 4
+                    color: Theme.outlineVariant
+                }
 
                 TextInput {
                     id: input
 
-                    anchors.fill: parent
+                    anchors.left: searchGlyph.right
+                    anchors.leftMargin: 14
+                    anchors.right: countChip.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: parent.height
+
                     color: Theme.onSurface
                     font.family: Fonts.ui
-                    font.pointSize: Fonts.size + 4
+                    font.pointSize: Fonts.size + 5
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
                     focus: true
@@ -144,30 +225,81 @@ PanelWindow {
                     Keys.onEscapePressed: root.dismiss()
                     Keys.onReturnPressed: root.commit()
                     Keys.onEnterPressed: root.commit()
-                    Keys.onDownPressed: root.selected = Math.min(root.selected + 1, root.filtered.length - 1)
-                    Keys.onUpPressed: root.selected = Math.max(root.selected - 1, 0)
-                    Keys.onTabPressed: root.selected = (root.selected + 1) % Math.max(1, root.filtered.length)
+                    Keys.onDownPressed: root.move(1)
+                    Keys.onUpPressed: root.move(-1)
+                    Keys.onTabPressed: root.move(1)
+                    Keys.onBacktabPressed: root.move(-1)
+                }
+
+                // Result count, which rofi showed nowhere and is genuinely
+                // useful while typing.
+                Rectangle {
+                    id: countChip
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: countText.implicitWidth + 18
+                    height: 24
+                    radius: 12
+                    color: Theme.surfaceContainer
+                    visible: root.filtered.length > 0
+
+                    Text {
+                        id: countText
+                        anchors.centerIn: parent
+                        text: root.filtered.length
+                        color: Theme.onSurfaceVariant
+                        font.family: Fonts.ui
+                        font.pointSize: Fonts.sizeSmall
+                    }
                 }
             }
 
             Rectangle {
-                width: parent.width
+                id: divider
+
+                anchors.top: header.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
                 height: 1
-                color: Theme.surfaceContainerHighest
+                color: Theme.surfaceContainerHigh
             }
 
+            // --- results ---------------------------------------------------
             ListView {
                 id: list
 
-                width: parent.width
-                height: parent.height - header.height - 24
+                anchors.top: divider.bottom
+                anchors.topMargin: 8
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+
+                height: Math.min(root.visibleRows, Math.max(1, root.filtered.length)) * root.rowHeight
                 clip: true
                 model: root.filtered
                 currentIndex: root.selected
-                highlightMoveDuration: 90
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: Rectangle {
+                // The selection slides between rows instead of one rectangle
+                // switching colour and another switching back.
+                highlightFollowsCurrentItem: true
+                highlightMoveDuration: 130
+                highlightResizeDuration: 0
+
+                highlight: Rectangle {
+                    radius: 10
+                    color: Theme.primary
+                    opacity: 0.16
+                    border.width: 1
+                    border.color: Theme.primary
+                }
+
+                delegate: Item {
                     id: row
 
                     required property var modelData
@@ -175,19 +307,19 @@ PanelWindow {
                     readonly property bool current: index === root.selected
 
                     width: list.width
-                    height: 42
-                    radius: 12
-                    color: current ? Theme.primary : "transparent"
+                    height: root.rowHeight
 
                     Row {
                         anchors.left: parent.left
-                        anchors.leftMargin: 10
+                        anchors.leftMargin: 12
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 12
+                        spacing: 14
 
                         IconImage {
                             anchors.verticalCenter: parent.verticalCenter
-                            implicitSize: 24
+                            implicitSize: 26
                             visible: source.toString() !== ""
                             source: row.modelData.icon || ""
                         }
@@ -197,38 +329,82 @@ PanelWindow {
                             visible: text !== ""
                             text: row.modelData.glyph || ""
                             font.family: Fonts.symbols
-                            font.pointSize: Fonts.size + 3
-                            color: row.current ? Theme.onPrimary : Theme.onSurface
+                            font.pointSize: Fonts.size + 4
+                            color: row.current ? Theme.primary : Theme.onSurfaceVariant
                         }
 
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
 
                             Text {
                                 text: row.modelData.label
-                                color: row.current ? Theme.onPrimary : Theme.onSurface
+                                color: row.current ? Theme.onSurface : Theme.secondaryFixedDim
                                 font.family: Fonts.ui
-                                font.pointSize: Fonts.size
+                                font.pointSize: Fonts.size + 1
+                                font.weight: row.current ? 600 : 400
                             }
 
                             Text {
                                 visible: text !== ""
                                 text: row.modelData.sublabel || ""
-                                color: row.current ? Theme.onPrimary : Theme.onSurfaceVariant
+                                color: Theme.outlineVariant
                                 font.family: Fonts.ui
                                 font.pointSize: Fonts.sizeSmall - 1
-                                opacity: 0.8
                             }
                         }
                     }
 
                     MouseArea {
                         anchors.fill: parent
+                        hoverEnabled: true
+                        onEntered: root.selected = row.index
                         onClicked: {
                             root.selected = row.index;
                             root.commit();
                         }
                     }
+                }
+            }
+
+            // --- empty state -------------------------------------------------
+            Text {
+                anchors.centerIn: list
+                visible: root.filtered.length === 0
+                text: root.query ? "No match  —  press enter to run it" : "Nothing here"
+                color: Theme.outlineVariant
+                font.family: Fonts.ui
+                font.pointSize: Fonts.sizeSmall
+            }
+
+            // --- key hints ----------------------------------------------------
+            Item {
+                id: footer
+
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 30
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 22
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.title
+                    color: Theme.outlineVariant
+                    font.family: Fonts.ui
+                    font.pointSize: Fonts.sizeSmall - 1
+                    font.weight: 600
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 22
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "↑↓ move    ↵ select    esc close"
+                    color: Theme.outlineVariant
+                    font.family: Fonts.ui
+                    font.pointSize: Fonts.sizeSmall - 1
                 }
             }
         }

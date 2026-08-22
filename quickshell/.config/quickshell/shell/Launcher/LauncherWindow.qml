@@ -7,6 +7,7 @@ import "root:/Widgets"
 Picker {
     items: Launcher.items
     placeholder: Launcher.placeholder
+    title: Launcher.placeholder
     open: Launcher.open
 
     onAccepted: Launcher.close()

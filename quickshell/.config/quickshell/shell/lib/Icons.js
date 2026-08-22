@@ -16,6 +16,15 @@ var temp = ["\u{F2CB}", "\u{F2C9}", "\u{F2C7}"];
 var clock = "\u{F00F1}";
 var power = "\u{F0425}";
 
+// The power menu's five, from powermenu.sh. Distinct glyphs matter more here
+// than anywhere: it is a five-item list where the icon is the only thing that
+// differs between two entries you must never confuse.
+var powerLock = "\u{F033E}";
+var powerLogout = "\u{F0343}";
+var powerSuspend = "\u{F0904}";
+var powerReboot = "\u{F0709}";
+var powerOff = "\u{F0425}";
+
 // Battery: 11 steps, 0..100 in tens.
 var battery = ["\u{F008E}", "\u{F007A}", "\u{F007B}", "\u{F007C}", "\u{F007D}", "\u{F007E}", "\u{F007F}", "\u{F0080}", "\u{F0081}", "\u{F0082}", "\u{F0079}"];
 var batteryCharging = "\u{F140C}";
