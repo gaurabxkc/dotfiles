@@ -226,6 +226,26 @@ Singleton {
         ]);
     }
 
+    // Deep links. SUPER+ALT+{N,B,A,D} jumped straight into a desk-menu subtree
+    // and must still land in the same place, not at the root.
+    function wifi() {
+        root.stack = [];
+        show("desk-wifi", "Wi-Fi", wifiItems());
+    }
+
+    function bluetooth() {
+        root.stack = [];
+        show("desk-bt", "Bluetooth", btItems());
+    }
+
+    function audio() {
+        exec("pavucontrol");
+    }
+
+    function displays() {
+        exec("nwg-displays");
+    }
+
     function wifiItems() {
         const out = [];
         for (const d of Networking.devices.values) {

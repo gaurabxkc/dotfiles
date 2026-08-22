@@ -49,6 +49,10 @@ local panelPicker = pick("qs -c shell ipc call menu open panel", "~/.config/them
 -- desk-menu is the nested control menu; every entry below is the same script
 -- reached by its path into the tree, so the menu and the keybinds can never
 -- disagree about what an action does.
+-- Only the ROOT menu. The five deep links below cannot be built by appending
+-- to this -- `ipc call menu open` takes a single name, and the extra path words
+-- were being ignored, which silently opened the root menu instead of jumping
+-- where the key said. Each deep link names its own target.
 local deskMenu = pick("qs -c shell ipc call menu open desk", "~/.config/desk/bin/desk-menu")
 local powerMenu = pick("qs -c shell ipc call menu open power", "~/.config/hypr/scripts/powermenu.sh")
 -- Screenshot Commands
@@ -119,11 +123,16 @@ hl.bind(mainMod .. " + ALT + Space", hl.dsp.exec_cmd(deskMenu))
 -- Fonts are the odd one out: a rofi list rather than a carousel, so it goes
 -- through the menu -- and it keeps its long-standing SUPER+ALT+W rather than
 -- joining the SUPER+CTRL family above.
-hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(deskMenu .. " style font"))
-hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(deskMenu .. " system wifi"))
-hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(deskMenu .. " system bluetooth"))
-hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(deskMenu .. " system audio"))
-hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(deskMenu .. " system displays"))
+hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(
+	pick("qs -c shell ipc call menu open font", deskMenu .. " style font")))
+hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(
+	pick("qs -c shell ipc call menu open wifi", deskMenu .. " system wifi")))
+hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(
+	pick("qs -c shell ipc call menu open bluetooth", deskMenu .. " system bluetooth")))
+hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(
+	pick("qs -c shell ipc call menu open audio", deskMenu .. " system audio")))
+hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(
+	pick("qs -c shell ipc call menu open displays", deskMenu .. " system displays")))
 hl.bind(mainMod .. " + ALT + Q", hl.dsp.exec_cmd(powerMenu))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
 hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))

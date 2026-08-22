@@ -4,13 +4,15 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import "root:/Config"
 
-// PROVISIONAL -- phase 1/2 scaffolding.
+// Where the bar sits depends on whether it is the shell the session booted.
 //
-// Anchored to the bottom and excluded from the layout on purpose: waybar still
-// owns the top edge and its exclusive zone while the modules are being ported,
-// and having both bars on screen at once is the point. It is the reference to
-// match, pixel for pixel. Phase 3 flips this to the top, turns the exclusion
-// back on, and BarLayout takes over the module arrangement.
+// Primary: the profile's edge (top), with a real exclusive zone, because waybar
+// is not running and windows must not tile underneath it.
+//
+// Not primary: the bottom edge with no exclusive zone, so it can run beside a
+// live waybar without either fighting for the top edge or stealing space from
+// the desktop. Both bars on screen at once is how the port was checked against
+// the thing it replaces.
 PanelWindow {
     id: root
 
@@ -23,7 +25,8 @@ PanelWindow {
     anchors {
         left: true
         right: true
-        bottom: true
+        top: Shell.primary && Sizing.atTop
+        bottom: !(Shell.primary && Sizing.atTop)
     }
 
     // Replaces modules/waybar-special-fullscreen.lua entirely -- 85 lines that
@@ -46,7 +49,7 @@ PanelWindow {
 
     implicitHeight: Sizing.height
     color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
+    exclusionMode: Shell.primary ? ExclusionMode.Auto : ExclusionMode.Ignore
 
     // Left / centre / right, arranged exactly as the bar profile says.
     BarLayout {

@@ -1,11 +1,11 @@
 import QtQuick
-import Quickshell.Io
 import "root:/Config"
+import "root:/Services"
 import "root:/Widgets"
 import "root:/lib/Icons.js" as Icons
 
-// Opens the power menu. Still the rofi script until the QML picker lands in
-// phase 7, at which point this becomes an ipc call and nothing else changes.
+// Opens the power menu -- the QML one, so the bar has no dependency on rofi
+// still being installed.
 Capsule {
     id: root
 
@@ -21,11 +21,6 @@ Capsule {
     }
 
     TapHandler {
-        onTapped: menu.running = true
-    }
-
-    Process {
-        id: menu
-        command: ["sh", "-c", "~/.config/hypr/scripts/powermenu.sh"]
+        onTapped: Launcher.power()
     }
 }

@@ -6,6 +6,7 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
+import "root:/Config"
 import "root:/Services"
 import "root:/lib/Icons.js" as Icons
 
@@ -110,6 +111,18 @@ Scope {
                 break;
             case "desk":
                 Launcher.desk();
+                break;
+            case "wifi":
+                Launcher.wifi();
+                break;
+            case "bluetooth":
+                Launcher.bluetooth();
+                break;
+            case "audio":
+                Launcher.audio();
+                break;
+            case "displays":
+                Launcher.displays();
                 break;
             default:
                 return "unknown menu: " + name;

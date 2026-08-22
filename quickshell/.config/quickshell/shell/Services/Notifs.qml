@@ -4,13 +4,18 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import "root:/Config"
 
 // The notification server, plus history and do-not-disturb.
 //
 // org.freedesktop.Notifications has exactly one owner on the bus, so this and
-// swaync CANNOT both run. The server lives inside a LazyLoader that starts
-// inactive: the whole panel can be built, styled and reviewed while swaync is
-// still the live daemon, and the swap is one ipc call in each direction.
+// swaync CANNOT both run. The loader follows Shell.primary, which is the same
+// condition under which autostart does not start swaync -- so exactly one
+// notification daemon exists in either configuration, and flipping the switch
+// never leaves the session with none.
+//
+// While not primary it stays off, and `ipc call notifs enable` turns it on by
+// hand for testing against a stopped swaync.
 Singleton {
     id: root
 
@@ -26,7 +31,10 @@ Singleton {
 
     LazyLoader {
         id: loader
-        active: false
+        active: Shell.primary || forced
+
+        // Set by `ipc call notifs enable`, for testing while not primary.
+        property bool forced: false
 
         NotificationServer {
             id: server
@@ -78,6 +86,6 @@ Singleton {
     // cannot be restarted while this instance lives. Rolling back to swaync
     // means killing quickshell, not calling disable() -- verified the hard way.
     function setActive(on) {
-        loader.active = on;
+        loader.forced = on;
     }
 }
