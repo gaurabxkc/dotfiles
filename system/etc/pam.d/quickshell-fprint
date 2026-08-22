@@ -1,0 +1,24 @@
+# PAM stack for the Quickshell lock screen (fingerprint path).
+#
+# Separate from quickshell-lock deliberately, and this is the important part:
+# pam_fprintd BLOCKS for about 30 seconds waiting for a finger. Stacked in front
+# of system-auth in a single file it would leave the keyboard dead for that
+# whole window, which is a worse failure than anything two contexts risk. The
+# lock screen runs this one in the background and aborts it the moment a key is
+# pressed.
+#
+# This path is NOT the one hyprlock used. hyprlock talked to fprintd over D-Bus
+# itself (auth { fingerprint { enabled = true } }) and never went through PAM at
+# all -- /etc/pam.d/system-auth has no pam_fprintd. Quickshell has no fprintd
+# binding, so pam_fprintd is the only route, and it is a different code path
+# from the one already proven with libfprint-goodixtls-55x4.
+#
+# Prove it cheaply before trusting it -- /etc/pam.d/sudo already stacks
+# pam_fprintd, so:
+#
+#   sudo -k && sudo true      # present a finger
+#
+# If that works, this works.
+auth      sufficient  pam_fprintd.so
+auth      required    pam_deny.so
+account   include     system-auth

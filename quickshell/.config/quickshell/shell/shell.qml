@@ -1,5 +1,6 @@
 import Quickshell
 import "root:/Config"
+import "root:/Ipc"
 import "root:/Bar"
 import "root:/Osd"
 import "root:/Panel"

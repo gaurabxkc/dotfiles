@@ -1,0 +1,17 @@
+# PAM stack for the Quickshell lock screen (password path).
+#
+# Identical to what hyprlock used: plain system-auth. Kept as its own file
+# rather than reusing /etc/pam.d/hyprlock so the locker can be swapped without
+# the two fighting over one config, and so this one can be edited without
+# touching anything else that includes system-auth.
+#
+# NOTE: system-auth carries pam_faillock preauth/authfail/authsucc. Repeated
+# wrong passwords lock the ACCOUNT (3 tries / 10 min by default) and present
+# exactly like a broken lock screen. From a TTY:
+#
+#   faillock --user gaurab --reset
+#
+auth      include   system-auth
+account   include   system-auth
+password  include   system-auth
+session   include   system-auth
