@@ -7,6 +7,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import "root:/Services"
+import "root:/lib/Icons.js" as Icons
 
 // The shell's external control surface: `qs -c shell ipc call <target> <fn>`.
 //
@@ -50,6 +51,18 @@ Scope {
                 `temp     ${SysStat.temperature}C  critical=${SysStat.temperatureCritical}`,
                 `battery  ${b ? (b.percentage * 100).toFixed(0) + "%" : "no device"}` +
                     `  state=${b ? b.state : "-"}  laptop=${b ? b.isLaptopBattery : "-"}`].join("\n");
+        }
+    }
+
+    IpcHandler {
+        target: "osd"
+
+        function volume(): void {
+            Osd.show(Icons.volume[2], Audio.volume, Theme.primary);
+        }
+
+        function state(): string {
+            return `shown=${Osd.shown} ready=${Osd.ready} icon=${Osd.icon.codePointAt(0).toString(16)} value=${Osd.value.toFixed(2)}`;
         }
     }
 

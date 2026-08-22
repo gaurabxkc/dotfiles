@@ -1,6 +1,7 @@
 import Quickshell
 import "root:/Config"
 import "root:/Bar"
+import "root:/Osd"
 
 ShellRoot {
     Ipc {}
@@ -11,5 +12,12 @@ ShellRoot {
         model: Quickshell.screens
 
         Bar {}
+    }
+
+    // One OSD per monitor, so feedback appears on the screen being used.
+    Variants {
+        model: Quickshell.screens
+
+        Osd {}
     }
 }
