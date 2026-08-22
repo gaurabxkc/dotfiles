@@ -23,6 +23,7 @@ nordic-theme
 opencv4
 otf-new-computer-modern
 python-jupytext
+quickshell-git
 rose-pine-gtk-theme
 stremio-service-bin
 swaylock-effects

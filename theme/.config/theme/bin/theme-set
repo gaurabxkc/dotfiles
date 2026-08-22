@@ -1125,6 +1125,16 @@ reload_all() {
     if pgrep -x waybar >/dev/null; then
         killall -SIGUSR2 waybar 2>/dev/null && reloaded+=("waybar")
     fi
+    if command -v qs >/dev/null && pgrep -x quickshell >/dev/null; then
+        # Quickshell reads state and the palette itself, so there is nothing to
+        # regenerate for it -- this only nudges it to re-read.
+        #
+        # It is not redundant with FileView.watchChanges: atomic_write is
+        # mktemp + mv, which replaces the inode, and QFileSystemWatcher can
+        # silently drop a watch across a rename-replace. The watch is the fast
+        # path for hand-edits; this is the guarantee.
+        qs -c shell ipc call theme reload >/dev/null 2>&1 && reloaded+=("quickshell")
+    fi
     if command -v swaync-client >/dev/null && pgrep -x swaync >/dev/null; then
         # --reload-css alone repaints; the widget list and the panel width only
         # move on a config reload, so do both.

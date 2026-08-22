@@ -1,0 +1,55 @@
+pragma Singleton
+
+import Quickshell
+import Quickshell.Io
+import "../lib/ShVars.js" as Sh
+
+// The active font profile, read from theme/fonts/<FONT>.sh.
+//
+// The generated fonts.css declared three tiers because GTK needed an explicit
+// fallback chain: Geist for latin text, Symbols Nerd Font for the 86 icon
+// glyphs, Iosevka Nerd Font Propo for the equaliser blocks. Qt's font.families
+// takes the same list, so the first two tiers carry over unchanged.
+//
+// The third does not: the equaliser is drawn with Rectangles here, not with
+// U+2581..U+2587, so nothing needs the block elements any more. `mono` is kept
+// because it is still the right face for anything tabular.
+Singleton {
+    id: root
+
+    property var profile: fallback
+
+    readonly property var fallback: ({
+            UI: "Geist", MONO: "Iosevka Nerd Font", MONO_STYLE: "SemiBold",
+            SIZE_BAR: "10", SIZE_TERM: "14"
+        })
+
+    readonly property string ui: profile.UI || fallback.UI
+    readonly property string mono: profile.MONO || fallback.MONO
+    readonly property string symbols: "Symbols Nerd Font"
+
+    // Order matters. The mono face is itself Nerd-patched and would serve the
+    // icons if it came first -- at monospace metrics, beside proportional text.
+    readonly property var uiFamilies: [ui, symbols]
+    readonly property var monoFamilies: [mono, symbols]
+
+    // Declared, never inherited. With no size set anywhere the bar silently took
+    // the GTK default from gtk-3.0/settings.ini, so changing the desktop font
+    // resized the bar.
+    readonly property int size: parseInt(profile.SIZE_BAR || fallback.SIZE_BAR, 10)
+    readonly property int sizeSmall: size - 1
+    readonly property int sizeLarge: size + 1
+    readonly property int weight: 500
+
+    FileView {
+        path: Theme.themeDir + "/fonts/" + (Theme.state.FONT || "iosevka") + ".sh"
+        watchChanges: true
+        blockLoading: true
+        onFileChanged: reload()
+        onLoaded: {
+            const p = Sh.parse(text());
+            if (p.UI)
+                root.profile = p;
+        }
+    }
+}

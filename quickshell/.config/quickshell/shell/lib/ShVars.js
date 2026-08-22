@@ -1,0 +1,45 @@
+// Parser for the theme engine's palette and state files.
+//
+// Both are shell fragments that theme-set sources, not a data format anyone
+// designed for machine reading, so three quirks have to be handled:
+//
+//   BG0=191724; BG1=1f1d2e     several assignments on one line
+//   NAME="Rose Pine"           optionally quoted values
+//   ACCENT=c4a7e7              bare hex, no leading #
+//
+// Keeping the files exactly as theme-set writes them is deliberate: bash
+// remains the only writer, and this reads what it already produces.
+
+.pragma library
+
+function parse(text) {
+    const out = {};
+    for (const rawLine of String(text).split("\n")) {
+        // Strip comments. Anchored to start-or-whitespace so a '#' inside a
+        // quoted value survives -- KVANTUM="__fallback__:KvSimplicityDark"
+        // has none today, but a hex default would.
+        const line = rawLine.replace(/(^|\s)#.*$/, "").trim();
+        if (!line)
+            continue;
+        // Bash arrays -- MODULES_LEFT=(group/storage custom/media) -- hold
+        // spaces, so they must be matched before the line is split on ';'.
+        const arr = line.match(/^([A-Za-z_]\w*)=\(([^)]*)\)\s*$/);
+        if (arr) {
+            out[arr[1]] = arr[2].trim() ? arr[2].trim().split(/\s+/) : [];
+            continue;
+        }
+        for (const part of line.split(";")) {
+            const m = part.trim().match(/^([A-Za-z_]\w*)=(?:"([^"]*)"|'([^']*)'|(\S*))$/);
+            if (m)
+                out[m[1]] = m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4] || "";
+        }
+    }
+    return out;
+}
+
+// Palette values are bare 6-digit hex. Anything else (a name, an empty value
+// from a palette that omits a key) passes through untouched so a missing key
+// degrades to an invalid colour rather than "#undefined".
+function hex(v) {
+    return v && /^[0-9a-fA-F]{6}$/.test(v) ? "#" + v : v;
+}
