@@ -44,6 +44,21 @@ Scope {
                 `mpris    ${Mpris.players.values.length} players`].join("\n");
         }
 
+        function tip(x: real, body: string): string {
+            Tooltip.preview(x, body);
+            return "shown";
+        }
+
+        function tipoff(): string {
+            Tooltip.owner = null;
+            Tooltip.text = "";
+            return "hidden";
+        }
+
+        function tooltip(): string {
+            return `shown=${Tooltip.shown} owner=${Tooltip.owner} x=${Tooltip.anchorX} text=${JSON.stringify(Tooltip.text)}`;
+        }
+
         function stats(): string {
             const b = UPower.displayDevice;
             return [`cpu      ${(SysStat.cpu * 100).toFixed(1)}%`,

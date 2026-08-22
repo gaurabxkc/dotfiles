@@ -17,4 +17,10 @@ StatItem {
 
     property bool alt: false
     onActivated: alt = !alt
+
+    Tip {
+        item: root
+        active: root.hovered
+        text: "Package " + SysStat.temperature + "\u00B0C"
+    }
 }

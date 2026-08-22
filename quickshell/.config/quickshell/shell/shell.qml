@@ -18,6 +18,12 @@ ShellRoot {
         Bar {}
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        TooltipWindow {}
+    }
+
     // One OSD per monitor, so feedback appears on the screen being used.
     Variants {
         model: Quickshell.screens

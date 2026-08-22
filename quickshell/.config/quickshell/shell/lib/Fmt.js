@@ -24,3 +24,43 @@ function ramp(icons, frac) {
     const i = Math.round(frac * (icons.length - 1));
     return icons[Math.max(0, Math.min(icons.length - 1, i))];
 }
+
+// A month grid for the clock tooltip, as <tt> rich text.
+//
+// waybar rendered "<tt><small>{calendar}</small></tt>" and it is genuinely
+// useful -- checking a date without opening anything. Today is bracketed
+// rather than coloured so it survives whatever the palette is doing.
+function calendar(date) {
+    const y = date.getFullYear();
+    const m = date.getMonth();
+    const today = date.getDate();
+    const first = new Date(y, m, 1);
+    const days = new Date(y, m + 1, 0).getDate();
+
+    // Monday-first, matching the locale this desktop uses elsewhere.
+    let lead = (first.getDay() + 6) % 7;
+
+    const rows = ["Mo Tu We Th Fr Sa Su"];
+    let line = "   ".repeat(lead);
+    for (let d = 1; d <= days; d++) {
+        const cell = d === today ? (d < 10 ? "[" + d + "]" : "[" + d + "]") : (d < 10 ? " " + d + " " : " " + d + " ");
+        line += d === today ? cell : cell;
+        if ((lead + d) % 7 === 0) {
+            rows.push(line.replace(/\s+$/, ""));
+            line = "";
+        }
+    }
+    if (line.trim())
+        rows.push(line.replace(/\s+$/, ""));
+
+    return rows.join("<br>").replace(/ /g, "&nbsp;");
+}
+
+// Seconds to a compact "2h 14m".
+function duration(seconds) {
+    if (!seconds || seconds <= 0)
+        return "";
+    const h = Math.floor(seconds / 3600);
+    const m = Math.round((seconds % 3600) / 60);
+    return h > 0 ? h + "h " + m + "m" : m + "m";
+}

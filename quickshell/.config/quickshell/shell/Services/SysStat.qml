@@ -21,6 +21,12 @@ Singleton {
     property string diskText: "--"
     property int temperature: 0     // degrees C
 
+    // UPower reports healthSupported = false on this battery, so the two
+    // figures waybar's tooltip showed -- condition and cycle count -- have to
+    // come from sysfs directly.
+    property int batteryCycles: 0
+    property real batteryHealth: 0
+
     readonly property bool cpuWarning: cpu >= 0.75
     readonly property bool cpuCritical: cpu >= 0.90
     readonly property bool memoryWarning: memory >= 0.75
@@ -62,6 +68,22 @@ Singleton {
 
     FileView {
         id: tempFile
+    }
+
+    Process {
+        id: batteryInfo
+        running: true
+        command: ["sh", "-c", "b=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1); [ -n \"$b\" ] && echo \"$(cat $b/cycle_count 2>/dev/null || echo 0) $(cat $b/energy_full 2>/dev/null || echo 0) $(cat $b/energy_full_design 2>/dev/null || echo 0)\""]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = text.trim().split(/\s+/).map(Number);
+                if (f.length === 3) {
+                    root.batteryCycles = f[0];
+                    if (f[2] > 0)
+                        root.batteryHealth = f[1] / f[2];
+                }
+            }
+        }
     }
 
     Process {
@@ -142,6 +164,9 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: dfProc.running = true
+        onTriggered: {
+            dfProc.running = true;
+            batteryInfo.running = true;
+        }
     }
 }

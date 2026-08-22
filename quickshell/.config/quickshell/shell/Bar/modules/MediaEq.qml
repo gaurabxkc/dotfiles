@@ -21,6 +21,8 @@ import "root:/Widgets"
 Capsule {
     id: root
 
+    spacing: 8
+
     // A player is only worth showing if it has something to say. Stopped
     // players with no title are exactly the stale-capsule case.
     readonly property var player: {
@@ -90,6 +92,25 @@ Capsule {
         font.family: Fonts.ui
         font.pointSize: Fonts.size
         font.weight: Fonts.weight
+    }
+
+    Tip {
+        item: root
+        active: root.hovered
+        text: {
+            if (!root.player)
+                return "";
+            const parts = [];
+            if (root.player.trackTitle)
+                parts.push("<b>" + root.player.trackTitle + "</b>");
+            if (root.player.trackArtist)
+                parts.push(root.player.trackArtist);
+            if (root.player.trackAlbum)
+                parts.push(root.player.trackAlbum);
+            parts.push("");
+            parts.push(root.playing ? "Playing" : "Paused");
+            return parts.join("<br>");
+        }
     }
 
     TapHandler {

@@ -6,18 +6,26 @@ import "modules" as Modules
 // Maps the module names in the bar profile onto components.
 //
 // The names are exactly the ones theme-set's bar profiles already use, so
-// switching BAR still rearranges the bar -- it just does it by rebinding a
-// list here instead of regenerating config.jsonc and signalling a reload.
+// switching BAR still rearranges the bar -- it just does it by rebinding a list
+// here instead of regenerating config.jsonc and signalling a reload.
 //
 // An unmapped name renders as a visible placeholder rather than vanishing.
 // waybar dropped unknown modules silently, which is how a typo in a profile
-// could cost an afternoon.
+// costs an afternoon.
+//
+// The paddings below are not arbitrary. Each is the value that module carried
+// in the stylesheet, several of them asymmetric -- the clock is 16 left and 10
+// right because the glyph needs air on the outside and the digits do not. A
+// flat value looks tidy in the source and wrong on screen.
 Row {
     id: root
 
     property var names: []
 
-    spacing: Sizing.spacing
+    // margin 4px 5px on every capsule, plus waybar's spacing:6, puts 16px
+    // between neighbours. Reproduced as spacing here because a QML Row has no
+    // margin of its own.
+    spacing: Sizing.spacing + Sizing.marginH * 2
 
     Repeater {
         model: root.names
@@ -65,10 +73,11 @@ Row {
         }
     }
 
+    // --- Groups: capsule 6px, children 8px each side -----------------------
+
     Component {
         id: cStorage
         Capsule {
-            spacing: 0
             Modules.Disk {}
             Modules.Mem {}
         }
@@ -77,16 +86,29 @@ Row {
     Component {
         id: cSystem
         Capsule {
-            spacing: 0
             Modules.Temp {}
             Modules.Cpu {}
         }
     }
 
     Component {
+        id: cWorkspaces
+        Capsule {
+            Modules.Workspaces {}
+        }
+    }
+
+    // --- Drawers -----------------------------------------------------------
+    //
+    // The group capsule keeps 6px; the handle icon carries margin-left 8 and
+    // margin-right 12 from the stylesheet, which is what stops the icon sitting
+    // flush against the slider when the drawer opens.
+
+    Component {
         id: cLauncher
         Capsule {
-            spacing: 0
+            leftPadding: 0
+            rightPadding: 0
             Modules.LauncherDrawer {}
         }
     }
@@ -94,7 +116,6 @@ Row {
     Component {
         id: cAudio
         Capsule {
-            spacing: 0
             Modules.AudioDrawer {}
         }
     }
@@ -102,7 +123,6 @@ Row {
     Component {
         id: cBrightness
         Capsule {
-            spacing: 0
             Modules.BrightDrawer {}
         }
     }
@@ -110,7 +130,6 @@ Row {
     Component {
         id: cConnections
         Capsule {
-            spacing: 0
             Modules.ConnDrawer {}
         }
     }
@@ -118,46 +137,56 @@ Row {
     Component {
         id: cTray
         Capsule {
-            spacing: 0
+            leftPadding: 0
+            rightPadding: 0
             Modules.TrayDrawer {}
         }
     }
 
+    // --- Standalone capsules ------------------------------------------------
+
     Component {
         id: cMedia
-        Modules.MediaEq {}
+        Modules.MediaEq {
+            leftPadding: 14
+            rightPadding: 14
+        }
     }
 
     Component {
-        id: cPower
-        Modules.Power {}
-    }
-
-    Component {
-        id: cWorkspaces
-        Capsule {
-            spacing: 0
-            Modules.Workspaces {}
+        id: cBattery
+        Modules.Battery {
+            leftPadding: 16
+            rightPadding: 16
         }
     }
 
     Component {
         id: cClock
-        Modules.Clock {}
+        Modules.Clock {
+            leftPadding: 16
+            rightPadding: 10
+        }
     }
 
     Component {
-        id: cBattery
-        Modules.Battery {}
+        id: cPower
+        Modules.Power {
+            leftPadding: 10
+            rightPadding: 15
+        }
     }
 
-    // Not ported yet. Shows the name so the gap is legible on the bar instead
-    // of being a hole you have to count capsules to notice.
+    // Not mapped. Shows the name so the gap is legible on the bar instead of
+    // being a hole you have to count capsules to notice.
     Component {
         id: cPending
         Capsule {
             id: pending
             property string label: ""
+            leftPadding: 12
+            rightPadding: 12
+
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: pending.label

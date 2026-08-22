@@ -18,21 +18,40 @@ Row {
     property Component content
     property int duration: 650
     property bool open: hover.hovered || contentHover.hovered || pinned
+    readonly property bool hovered: hover.hovered || contentHover.hovered
     property bool pinned: false
 
     spacing: 0
 
-    Loader {
-        id: handleLoader
+    property int handleLeftMargin: 8
+    property int handleRightMargin: 12
+    property bool pinOnTap: true
+
+    signal handleTapped
+
+    Item {
         anchors.verticalCenter: parent.verticalCenter
-        sourceComponent: root.handle
+        implicitWidth: handleLoader.implicitWidth + root.handleLeftMargin + root.handleRightMargin
+        implicitHeight: handleLoader.implicitHeight
 
-        HoverHandler {
-            id: hover
-        }
+        Loader {
+            id: handleLoader
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.leftMargin: root.handleLeftMargin
+            sourceComponent: root.handle
 
-        TapHandler {
-            onTapped: root.pinned = !root.pinned
+            HoverHandler {
+                id: hover
+            }
+
+            TapHandler {
+                onTapped: {
+                    if (root.pinOnTap)
+                        root.pinned = !root.pinned;
+                    root.handleTapped();
+                }
+            }
         }
     }
 

@@ -27,6 +27,11 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     visible: Osd.shown
 
+    // Pointer-transparent, like the tooltip. This sits over the middle of the
+    // screen whenever the volume moves; taking input there would eat clicks on
+    // whatever is underneath for the second and a half it is up.
+    mask: Region {}
+
     Rectangle {
         anchors.fill: parent
         radius: Sizing.capsuleRadius

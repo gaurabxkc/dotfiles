@@ -19,9 +19,17 @@ Row {
 
     signal activated
 
+    readonly property bool hovered: itemHover.hovered
+
+    HoverHandler {
+        id: itemHover
+    }
+
     spacing: 4
     leftPadding: sidePadding
-    rightPadding: sidePadding
+    // padding 0 8px plus margin-right 2px, from the stylesheet. The 2px is what
+    // keeps two icons in one group capsule from reading as a single blob.
+    rightPadding: sidePadding + 2
 
     Icon {
         anchors.verticalCenter: parent.verticalCenter
