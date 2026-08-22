@@ -96,18 +96,31 @@ keyfor() {
 
 # entry <icon> <label> [command-substring]
 #
-# Pads the label to a fixed width so the keys line up in a column. Every row
-# starts with exactly one glyph and two spaces, so whatever width that glyph
-# renders at is the same for all of them and the column stays straight even
-# though the icons are not one cell wide.
+# The key is RIGHT-aligned against the far edge of the row, not parked at a
+# fixed column after the label -- otherwise it lands in the middle of a 660px
+# panel with a third of the width empty beyond it.
 #
-# The case arms in the menus glob on the label (*Theme*), so the suffix added
-# here does not affect dispatch.
+# ROW_COLS is derived from the rofi theme rather than guessed. The window is
+# 660px, the listview takes 10px either side and the element another 12px, so
+# 616px of text. Iosevka at 12pt advances half an em -- 8px -- giving 77
+# columns; the glyph and its two spaces eat about four, and a couple are left
+# spare so nothing touches the border. Change the theme's width and this is the
+# one number to move.
+#
+# Alignment holds because every row is one glyph plus two spaces: whatever width
+# that glyph renders at, it is identical on every line, so the columns after it
+# stay square even though Nerd Font icons are not one cell wide.
+#
+# The case arms in the menus glob on the label (*Theme*), so the appended column
+# does not affect dispatch.
+ROW_COLS=${ROW_COLS:-71}
+LABEL_COLS=${LABEL_COLS:-20}
+
 entry() {
     local key=""
     [[ -n ${3-} ]] && key=$(keyfor "$3")
     if [[ -n $key ]]; then
-        printf '%s  %-20s%s\n' "$1" "$2" "$key"
+        printf '%s  %-*s%*s\n' "$1" "$LABEL_COLS" "$2" "$((ROW_COLS - LABEL_COLS))" "$key"
     else
         printf '%s  %s\n' "$1" "$2"
     fi
