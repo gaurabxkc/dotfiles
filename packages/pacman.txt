@@ -31,6 +31,7 @@ fzf
 gammastep
 ghostty
 git
+github-cli
 glib2-devel
 gnome-themes-extra
 grim
