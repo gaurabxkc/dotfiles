@@ -1125,7 +1125,10 @@ reload_all() {
     if pgrep -x waybar >/dev/null; then
         killall -SIGUSR2 waybar 2>/dev/null && reloaded+=("waybar")
     fi
-    if command -v qs >/dev/null && pgrep -x quickshell >/dev/null; then
+    # No pgrep guard: the binary is installed as both `qs` and `quickshell`, and
+    # which name the process carries depends on how it was launched. The ipc
+    # call answers definitively -- it fails harmlessly when nothing is running.
+    if command -v qs >/dev/null; then
         # Quickshell reads state and the palette itself, so there is nothing to
         # regenerate for it -- this only nudges it to re-read.
         #

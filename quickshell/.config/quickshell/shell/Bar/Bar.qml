@@ -47,7 +47,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Theme.name + " · " + Sizing.name + " · " + Fonts.profile.NAME
                 color: Theme.secondaryFixedDim
-                font.families: Fonts.uiFamilies
+                font.family: Fonts.ui
                 font.pointSize: Fonts.size
                 font.weight: Fonts.weight
             }
@@ -58,7 +58,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDateTime(clock.date, "ddd d MMM  HH:mm:ss")
                 color: Theme.secondaryFixedDim
-                font.families: Fonts.uiFamilies
+                font.family: Fonts.ui
                 font.pointSize: Fonts.size
                 font.weight: Fonts.weight
             }

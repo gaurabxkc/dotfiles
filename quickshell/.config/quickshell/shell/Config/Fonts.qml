@@ -8,11 +8,16 @@ import "../lib/ShVars.js" as Sh
 //
 // The generated fonts.css declared three tiers because GTK needed an explicit
 // fallback chain: Geist for latin text, Symbols Nerd Font for the 86 icon
-// glyphs, Iosevka Nerd Font Propo for the equaliser blocks. Qt's font.families
-// takes the same list, so the first two tiers carry over unchanged.
+// glyphs, Iosevka Nerd Font Propo for the equaliser blocks.
 //
-// The third does not: the equaliser is drawn with Rectangles here, not with
-// U+2581..U+2587, so nothing needs the block elements any more. `mono` is kept
+// None of the three carries over as a list. Qt's QML font value type exposes
+// `family`, singular -- there is no `families` to hand a chain to. Glyph
+// fallback happens a level down in fontconfig instead, which finds Symbols Nerd
+// Font for an icon codepoint the UI face lacks. Where a module is nothing but
+// icons, it names `symbols` outright rather than relying on that.
+//
+// The third tier is gone for good: the equaliser is drawn with Rectangles here,
+// not with U+2581..U+2587, so nothing needs the block elements. `mono` stays
 // because it is still the right face for anything tabular.
 Singleton {
     id: root
@@ -28,10 +33,9 @@ Singleton {
     readonly property string mono: profile.MONO || fallback.MONO
     readonly property string symbols: "Symbols Nerd Font"
 
-    // Order matters. The mono face is itself Nerd-patched and would serve the
-    // icons if it came first -- at monospace metrics, beside proportional text.
-    readonly property var uiFamilies: [ui, symbols]
-    readonly property var monoFamilies: [mono, symbols]
+    // Deliberately NOT a fallback chain of [ui, symbols]: the mono face is
+    // itself Nerd-patched and would serve the icons at monospace metrics beside
+    // proportional text. One face each, and fontconfig covers the gaps.
 
     // Declared, never inherited. With no size set anywhere the bar silently took
     // the GTK default from gtk-3.0/settings.ini, so changing the desktop font
