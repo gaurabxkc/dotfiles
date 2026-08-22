@@ -359,37 +359,91 @@ this repo, and both should stay out.
 
 ### Setting up a new machine
 
+**There is now one command.** It installs the packages, clones the unpackaged
+repos, stows everything, enables the services, and seeds the generated theme
+files — in that order, because the order matters:
+
 ```sh
 git clone git@github.com:you/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-stow -t ~ hypr hyprlock waybar swaync sway rofi theme ghostty wezterm \
-         btop fastfetch xsettingsd nwg-look gtk qt xdg starship zsh bash vim x11
+./install.sh --dry-run     # print every action, change nothing
+./install.sh               # do it
 ```
 
-Stow refuses rather than overwrites if a real file is already in the way, so a
+Full detail in **[17-install.md](17-install.md)**. The short version of why it
+exists: before it, the 133 repo packages, 28 AUR packages and four git clones
+this desktop needs existed **only in one laptop's pacman database**. The repo had
+the configuration but no path to it, so a dead SSD meant rebuilding from memory.
+
+Stow still refuses rather than overwrites if a real file is in the way, so a
 half-configured machine fails loudly instead of losing your data.
 
-Three things live outside this repo and must be fetched separately:
+`--dry-run` is also a **drift detector**. Every line should read `ok`; a `fail`
+means the repo has stopped describing the machine — usually a package installed
+by hand and never recorded. Run it occasionally, not just on a new box.
+
+Two things still live outside `install.sh` on purpose:
+
+- **`~/.config/nvim`** is its own git repository, gitignored here, cloned
+  separately. See [10-neovim.md](10-neovim.md).
+- **Everything in `/etc`** — see `system/` below.
+
+### `system/` — the `/etc` layer
+
+Everything else in this repo is stowed into `$HOME`. `system/` is not: those
+files live in `/etc`, need root, and are copied into the repo purely so they are
+**recorded**. Without it, a whole tier of this machine's configuration existed
+nowhere but on one SSD.
+
+| File | Does |
+|---|---|
+| `sysctl.d/99-zram.conf` | `vm.swappiness=180`, `page-cluster=0` — tuned for compressed RAM swap |
+| `sysctl.d/99-power.conf` | `kernel.nmi_watchdog=0` |
+| `systemd/zram-generator.conf` | The zram device: half of RAM, zstd |
+| `systemd/journald.conf.d/size.conf` | Caps the journal so it stops growing forever |
+| `pacman.d/hooks/95-pacnew-warn.hook` | The `.pacnew` warning from [18-maintenance.md](18-maintenance.md) |
+| `NetworkManager/conf.d/wifi-powersave.conf` | `wifi.powersave = 3` |
 
 ```sh
-git clone <nvim-remote> ~/.config/nvim
-git clone --depth 1 https://github.com/junegunn/fzf-git.sh.git ~/fzf-git.sh
-# ghostty shaders -> ghostty/.config/ghostty/shaders/
+./system/apply.sh --diff     # show differences, change nothing
+sudo ./system/apply.sh       # repo -> /etc
+./system/apply.sh --pull     # /etc -> repo, after editing /etc directly
 ```
 
-`~/.zshrc` sources `fzf-git.sh` only if present, so its absence is silent — you
-quietly lose the `Ctrl-G` git bindings.
+⚠ **`install.sh` deliberately does not apply these.** Writing to `/etc` as a side
+effect of a dotfiles install is how you end up with a bootloader you did not ask
+for. `system/` is always an explicit, separate step.
+
+`system/README.md` also records the local deltas to files that are *owned by
+their packages* and so cannot simply be copied — `/etc/mkinitcpio.conf`,
+`/etc/default/grub`, `/etc/ly/config.ini`.
 
 ---
 
 ## Maintenance
 
+Some of this now runs itself. See **[18-maintenance.md](18-maintenance.md)** for
+the full routine; the commands:
+
 ```sh
-sudo pacman -Syu              # update everything (do this regularly on Arch)
-yay -Syu                      # including AUR packages
+yay -Syu                      # update everything, repo + AUR (this is the one you want)
+sudo pacman -Syu              # repo packages only
 sudo pacman -Rns $(pacman -Qtdq)   # remove orphaned dependencies
-paccache -r                   # trim the package cache (pacman-contrib)
+sudo pacdiff                  # merge any .pacnew files
 ```
+
+**Runs automatically** (both enabled 2026-08-22):
+
+| Timer | Does |
+|---|---|
+| `fstrim.timer` | Weekly TRIM on the NVMe SSD — keeps write performance from degrading |
+| `paccache.timer` | Weekly prune of the package cache to the last 2 versions, so it stops growing forever |
+
+**Warns automatically:** `/etc/pacman.d/hooks/95-pacnew-warn.hook` lists any
+`.pacnew`/`.pacsave` file after every transaction. It only *warns* — merging is a
+judgement call, and this machine's `/etc/pacman.d/mirrorlist` is hand-picked
+while its `.pacnew` is the stock all-commented template, so blindly taking the
+new version would leave you with no mirrors at all.
 
 `timeshift` is installed for system snapshots.
 

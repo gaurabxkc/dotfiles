@@ -59,7 +59,7 @@ unconditional 30-minute listener eventually fires.
 ### The `general` block
 
 ```ini
-lock_cmd         = pidof hyprlock || hyprlock
+lock_cmd         = ~/.config/hypr/scripts/lock.sh
 before_sleep_cmd = loginctl lock-session
 after_sleep_cmd  = hyprctl dispatch 'hl.dsp.dpms({action = "on"})' ; systemctl restart fprintd
 inhibit_sleep    = 1
@@ -69,7 +69,7 @@ on_unlock_cmd    = wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
 
 | Setting | Why |
 |---|---|
-| `lock_cmd` | `pidof hyprlock \|\| hyprlock` — only starts one if none is running. Two lockers at once is a genuinely bad state |
+| `lock_cmd` | `scripts/lock.sh` — rolls the wallpaper, then locks. Still guards against a second hyprlock; see [The one real lock path](#the-one-real-lock-path) below |
 | `before_sleep_cmd` | Locks *before* sleeping, so waking never briefly shows your desktop |
 | `after_sleep_cmd` | Wakes the display, then restarts `fprintd`. The fingerprint reader doesn't survive suspend |
 | `inhibit_sleep = 1` | Makes systemd wait for the lock to complete before actually sleeping |
@@ -106,7 +106,7 @@ killall hypridle          # blunter: no idle handling until you restart it
 
 ## The lock screen
 
-Four different things trigger it:
+Five different things trigger it:
 
 1. `SUPER + ALT + L`
 2. Closing the laptop lid
@@ -114,8 +114,61 @@ Four different things trigger it:
 4. The power menu's "Lock" entry
 5. …plus autostart, at every login
 
-All except the keybinding go through `loginctl lock-session`, which tells systemd
-the session is locked and lets hypridle's `lock_cmd` handle the details.
+### The one real lock path
+
+**Every one of them now goes through `loginctl lock-session`.** That was not
+always true, and the reason it matters is worth understanding.
+
+`SUPER + ALT + L` and the power menu used to run `hyprlock` directly. That looks
+equivalent — you get a lock screen either way — but it skips hypridle entirely,
+and hypridle is what owns `on_lock_cmd`. So locking by keybinding left **the
+microphone live and media still playing** behind a locked screen. The two paths
+looked the same and behaved differently, which is the worst kind of bug.
+
+Now they all emit the same signal and come back round the same way:
+
+```
+SUPER+ALT+L  ─┐
+power menu   ─┤
+lid close    ─┼─→ loginctl lock-session ─→ logind emits Lock
+hypridle 5m  ─┘                                    │
+                                                   ▼
+                                        hypridle's lock_cmd
+                                                   │
+                                                   ▼
+                                    ~/.config/hypr/scripts/lock.sh
+                                                   │
+                                    ┌──────────────┴──────────────┐
+                                    ▼                             ▼
+                          wall-set --random              then: exec hyprlock
+                       (new wallpaper each lock)
+```
+
+### What `lock.sh` does, and why it exists
+
+Three lines of real work, each guarding something:
+
+```sh
+pidof hyprlock >/dev/null && exit 0                       # 1
+timeout 5 "$HOME/.config/theme/bin/wall-set" --random     # 2
+exec hyprlock                                             # 3
+```
+
+1. **Never stack two lockers.** Two hyprlocks at once is a genuinely bad state.
+2. **Roll the wallpaper, but never let it block the lock.** `wall-set` rewrites
+   the wallpaper path hyprlock draws, and hyprlock reads its config *only at
+   startup* — so the roll has to finish first; nothing after the fact can
+   repaint it. The `timeout 5` matters because this same script runs on the way
+   into suspend, where `inhibit_sleep` holds the machine awake until `lock_cmd`
+   returns. A wedged wallpaper daemon must never be able to delay the lock, so
+   failure here is ignored on purpose — worst case the image just doesn't change.
+3. **`exec`**, not a plain call, so hyprlock replaces the script rather than
+   leaving a shell parked underneath it.
+
+**Beginner note:** `loginctl lock-session` does not itself draw anything. It
+tells *systemd-logind* "this session is now locked." logind broadcasts that, and
+whoever is listening — here, hypridle — decides what to actually do. That
+indirection is why every path can behave identically.
 
 ### Unlocking
 

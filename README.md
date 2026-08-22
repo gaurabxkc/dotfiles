@@ -53,6 +53,7 @@ Others are only *partly* generated — one line inside a file you otherwise own.
 | [15 — Gotchas](docs/15-gotchas-and-known-issues.md) | Known rough edges, honestly listed |
 | [16 — Desk menu](docs/16-desk-menu.md) | The control menu — style, system, session |
 | **[17 — Rebuilding](docs/17-install.md)** | `install.sh`, the package manifests, and how to verify the repo still describes the machine |
+| **[18 — Maintenance](docs/18-maintenance.md)** | Updating, `.pacnew` files, the automatic timers, and what to check when something feels wrong |
 | [system/](system/README.md) | The `/etc` layer — zram, sysctl, journal cap, pacman hooks. Recorded, applied separately |
 
 Four directories also carry their own README for a deeper dive:
