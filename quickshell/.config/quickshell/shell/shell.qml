@@ -4,6 +4,7 @@ import "root:/Bar"
 import "root:/Osd"
 import "root:/Panel"
 import "root:/Notifications"
+import "root:/Launcher"
 
 ShellRoot {
     Ipc {}
@@ -33,5 +34,11 @@ ShellRoot {
         model: Quickshell.screens
 
         ControlCenter {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        LauncherWindow {}
     }
 }

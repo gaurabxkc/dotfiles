@@ -55,6 +55,70 @@ Scope {
     }
 
     IpcHandler {
+        target: "launcher"
+
+        function drun(): void {
+            Launcher.drun();
+        }
+
+        function run(): void {
+            Launcher.run();
+        }
+
+        function clip(): void {
+            Launcher.clip();
+        }
+
+        function close(): void {
+            Launcher.close();
+        }
+
+        function count(): string {
+            return `apps=${Launcher.applications.length} items=${Launcher.items.length} open=${Launcher.open} mode=${Launcher.mode}`;
+        }
+    }
+
+    // Every rofi menu the setup had, by name.
+    IpcHandler {
+        target: "menu"
+
+        function open(name: string): string {
+            switch (name) {
+            case "power":
+                Launcher.power();
+                break;
+            case "theme":
+                Launcher.themes();
+                break;
+            case "bar":
+                Launcher.bars();
+                break;
+            case "launcher":
+                Launcher.launchers();
+                break;
+            case "panel":
+                Launcher.panels();
+                break;
+            case "prompt":
+                Launcher.prompts();
+                break;
+            case "font":
+                Launcher.fonts();
+                break;
+            case "wallpaper":
+                Launcher.wallpapers();
+                break;
+            case "desk":
+                Launcher.desk();
+                break;
+            default:
+                return "unknown menu: " + name;
+            }
+            return "opened " + name;
+        }
+    }
+
+    IpcHandler {
         target: "panel"
 
         function toggle(): void {

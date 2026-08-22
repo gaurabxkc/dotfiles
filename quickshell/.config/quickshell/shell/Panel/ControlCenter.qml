@@ -128,6 +128,7 @@ PanelWindow {
             // --- Toggle grid ---------------------------------------------
             Row {
                 spacing: 8
+                visible: Profiles.panelShowsToggles
 
                 Toggle {
                     icon: Networking.wifiEnabled ? (root.activeNetwork ? Fmt.ramp(Icons.wifi, root.activeNetwork.signalStrength) : Icons.netDisconnected) : Icons.netDisabled
@@ -165,7 +166,7 @@ PanelWindow {
                 height: 68
                 radius: 14
                 color: Theme.surfaceContainerHigh
-                visible: root.player !== null
+                visible: Profiles.panelShowsMedia && root.player !== null
 
                 Row {
                     anchors.fill: parent
@@ -240,6 +241,7 @@ PanelWindow {
             Column {
                 width: parent.width
                 spacing: 10
+                visible: Profiles.panelShowsSliders
 
                 Row {
                     width: parent.width
@@ -288,7 +290,7 @@ PanelWindow {
             Column {
                 width: parent.width
                 spacing: 6
-                visible: Audio.streams.length > 0
+                visible: Profiles.panelShowsAppVolume && Audio.streams.length > 0
 
                 Repeater {
                     model: Audio.streams
@@ -325,6 +327,7 @@ PanelWindow {
             // --- Utilities ------------------------------------------------
             Row {
                 spacing: 8
+                visible: Profiles.panelShowsUtilities
 
                 Toggle {
                     icon: "\u{F0A0F}"
