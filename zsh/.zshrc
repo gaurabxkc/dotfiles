@@ -137,9 +137,21 @@ _fzf_comprun() {
 # Zoxide (Smart CD)
 eval "$(zoxide init zsh)"
 
-# TheFuck (Corrects commands)
-eval $(thefuck --alias)
-eval $(thefuck --alias fk)
+# TheFuck (Corrects commands) -- lazy, in the same shape as the NVM block in
+# section 8. `thefuck --alias` spawns a whole Python interpreter, and it was
+# being run TWICE at every single shell start: 282ms + 312ms = 594ms of an
+# 850ms startup, to define two functions that are used a few times a week.
+# Both stubs tear themselves down and define the real aliases on first use.
+for _tf_name in fuck fk; do
+    eval "
+    ${_tf_name}() {
+        unfunction fuck fk 2>/dev/null
+        eval \"\$(thefuck --alias)\"
+        eval \"\$(thefuck --alias fk)\"
+        ${_tf_name} \"\$@\"
+    }"
+done
+unset _tf_name
 
 # Yazi (Terminal File Manager) - Wrapper to change CWD on quit
 function y() {

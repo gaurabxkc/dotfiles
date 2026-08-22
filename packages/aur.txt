@@ -1,0 +1,35 @@
+# Explicitly-installed AUR packages. Needs an AUR helper; install.sh
+# bootstraps yay from source if it is missing, then uses it for the rest.
+# Regenerate with:  pacman -Qqem > packages/aur.txt
+#
+# yay is listed here for completeness but is skipped at install time --
+# by the point the list is read it has already been bootstrapped.
+
+brave-bin
+catppuccin-gtk-theme-mocha
+claude-desktop
+dracula-gtk-theme
+everforest-gtk-theme-git
+gruvbox-material-gtk-theme-git
+gtk-engine-murrine
+jdownloader2
+kanagawa-gtk-theme-git
+koodo-reader-bin
+kvantum-theme-catppuccin-git
+kvantum-theme-gruvbox-git
+libfprint-goodixtls-55x4
+localsend-bin
+nordic-theme
+opencv4
+otf-new-computer-modern
+python-jupytext
+rose-pine-gtk-theme
+stremio-service-bin
+swaylock-effects
+tokyonight-gtk-theme-git
+ttf-geist
+ttf-ms-aptos-core
+ttf-segoe-ui-variable
+ttf-vista-fonts
+vesktop-bin
+yay

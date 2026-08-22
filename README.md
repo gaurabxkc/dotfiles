@@ -52,6 +52,7 @@ Others are only *partly* generated — one line inside a file you otherwise own.
 | **[14 — Recipes](docs/14-recipes.md)** | "How do I change X" — the cookbook |
 | [15 — Gotchas](docs/15-gotchas-and-known-issues.md) | Known rough edges, honestly listed |
 | [16 — Desk menu](docs/16-desk-menu.md) | The control menu — style, system, session |
+| **[17 — Rebuilding](docs/17-install.md)** | `install.sh`, the package manifests, and how to verify the repo still describes the machine |
 
 Four directories also carry their own README for a deeper dive:
 [`theme/`](theme/.config/theme/README.md) · [`desk/`](desk/.config/desk/README.md) ·

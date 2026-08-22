@@ -1,0 +1,12 @@
+# Git repositories this setup depends on that are NOT packaged.
+# Format:  <destination path, ~ allowed>  <clone url>
+# install.sh clones any that are missing and leaves existing ones alone.
+
+~/.zsh/fzf-tab                   https://github.com/Aloxaf/fzf-tab
+~/fzf-git.sh                     https://github.com/junegunn/fzf-git.sh.git
+~/catppuccin-spicetify           https://github.com/catppuccin/spicetify.git
+~/.config/ghostty/shaders        https://github.com/sahaj-b/ghostty-cursor-shaders
+
+# ~/.config/nvim is its own repository and is deliberately NOT stowed or
+# managed here; see .gitignore and docs/10-neovim.md. Clone it yourself:
+#   git clone https://github.com/gaurabxkc/.config.git ~/.config/nvim
