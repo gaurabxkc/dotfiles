@@ -68,6 +68,7 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(spotify))
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("swaync-client -t -sw"))
 -- NOTE: not SUPER+N -- that is the special:magic toggle below.
 hl.bind(secondMod .. " + N", hl.dsp.exec_cmd(nightlight))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(themePicker))
@@ -114,7 +115,7 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(clip_hist))
 -- logind's Lock signal. Calling hyprlock here bypassed that -- and also meant
 -- on_lock_cmd never fired, so the mic stayed live and media kept playing.
 hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("loginctl lock-session"))
--- hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
+hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + h", hl.dsp.focus({ direction = "left" }))
