@@ -1,0 +1,28 @@
+-- render-markdown.nvim — disabled, but keep the config for when it is wanted.
+--
+-- lazy.nvim requires every file under a plugins/ folder to return a table. With
+-- the whole file commented out it returned nil, and lazy printed
+--   Invalid spec module: `gaurab.plugins.lang.markdown-render`
+-- on every single startup. Returning an empty table is the supported way to say
+-- "nothing here". To re-enable, uncomment the block below and delete the
+-- `return {}`.
+return {}
+
+-- return {
+-- 	-- enabled = false,
+-- 	"MeanderingProgrammer/render-markdown.nvim",
+-- 	dependencies = { "nvim-treesitter/nvim-treesitter", "echasnovski/mini.icons" },
+-- 	opts = {
+-- 		heading = {
+-- 			enabled = true,
+-- 			-- sign = false, -- Disables icons in the sign gutter
+-- 		},
+-- 		code = {
+-- 			width = "block", -- Extends code block backgrounds to the edge of the window
+-- 			right_pad = 1,
+-- 		},
+-- 		checkbox = {
+-- 			enabled = true, -- Set to false if you prefer raw [ ] brackets
+-- 		},
+-- 	},
+-- }

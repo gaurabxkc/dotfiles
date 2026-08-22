@@ -1,0 +1,14 @@
+{
+  "name": "my-personal-snippets",
+  "contributes": {
+    "snippets": [
+      {
+        "language": [
+          "c",
+          "cpp"
+        ],
+        "path": "./c.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "C Boilerplate": {
+    "prefix": "boilc",
+    "body": [
+      "#include <stdio.h>",
+      "",
+      "int main(){",
+      "\t$0",
+      "",
+      "\treturn 0;",
+      "}"
+    ],
+    "description": "Basic C Boilerplate"
+  }
+}
