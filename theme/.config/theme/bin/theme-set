@@ -1125,10 +1125,12 @@ reload_all() {
     if pgrep -x waybar >/dev/null; then
         killall -SIGUSR2 waybar 2>/dev/null && reloaded+=("waybar")
     fi
-    # No pgrep guard: the binary is installed as both `qs` and `quickshell`, and
-    # which name the process carries depends on how it was launched. The ipc
-    # call answers definitively -- it fails harmlessly when nothing is running.
-    if command -v qs >/dev/null; then
+    # Gated on the shell selector, not just on `qs` being installed. With the
+    # waybar stack live there is nothing listening, and spawning a doomed ipc
+    # call on every theme switch is work for no one. Flip shell.conf back to
+    # quickshell and this wakes up again.
+    if [[ $(head -n1 "$HOME/.config/hypr/shell.conf" 2>/dev/null) == quickshell ]] \
+        && command -v qs >/dev/null; then
         # Quickshell reads state and the palette itself, so there is nothing to
         # regenerate for it -- this only nudges it to re-read.
         #
