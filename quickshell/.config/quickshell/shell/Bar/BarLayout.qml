@@ -44,6 +44,22 @@ Row {
             return cClock;
         case "battery":
             return cBattery;
+        case "hyprland/workspaces":
+            return cWorkspaces;
+        case "group/distro-group":
+            return cLauncher;
+        case "group/audio":
+            return cAudio;
+        case "group/brightness":
+            return cBrightness;
+        case "group/connections":
+            return cConnections;
+        case "group/tray-group":
+            return cTray;
+        case "custom/media":
+            return cMedia;
+        case "custom/power":
+            return cPower;
         default:
             return cPending;
         }
@@ -64,6 +80,64 @@ Row {
             spacing: 0
             Modules.Temp {}
             Modules.Cpu {}
+        }
+    }
+
+    Component {
+        id: cLauncher
+        Capsule {
+            spacing: 0
+            Modules.LauncherDrawer {}
+        }
+    }
+
+    Component {
+        id: cAudio
+        Capsule {
+            spacing: 0
+            Modules.AudioDrawer {}
+        }
+    }
+
+    Component {
+        id: cBrightness
+        Capsule {
+            spacing: 0
+            Modules.BrightDrawer {}
+        }
+    }
+
+    Component {
+        id: cConnections
+        Capsule {
+            spacing: 0
+            Modules.ConnDrawer {}
+        }
+    }
+
+    Component {
+        id: cTray
+        Capsule {
+            spacing: 0
+            Modules.TrayDrawer {}
+        }
+    }
+
+    Component {
+        id: cMedia
+        Modules.MediaEq {}
+    }
+
+    Component {
+        id: cPower
+        Modules.Power {}
+    }
+
+    Component {
+        id: cWorkspaces
+        Capsule {
+            spacing: 0
+            Modules.Workspaces {}
         }
     }
 

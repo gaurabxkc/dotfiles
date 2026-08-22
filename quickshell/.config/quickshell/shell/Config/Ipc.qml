@@ -1,6 +1,11 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
+import Quickshell.Hyprland
+import Quickshell.Networking
+import Quickshell.Bluetooth
+import Quickshell.Services.Mpris
+import Quickshell.Services.SystemTray
 import "root:/Services"
 
 // The shell's external control surface: `qs -c shell ipc call <target> <fn>`.
@@ -15,6 +20,27 @@ Scope {
     // and "the module drew something".
     IpcHandler {
         target: "debug"
+
+        function workspaces(): string {
+            return Hyprland.workspaces.values.map(w => {
+                const wins = w.toplevels.values.map(t => (t.lastIpcObject || {}).class || "?");
+                return `${w.id}:${w.name} focused=${w.focused} fullscreen=${w.hasFullscreen} [${wins.join(" ")}]`;
+            }).join("\n") || "(none tracked)";
+        }
+
+        function modules(): string {
+            const wifiDevs = Networking.devices.values.filter(x => x.networks !== undefined);
+            const net = wifiDevs.length ? wifiDevs[0].networks.values.filter(n => n.connected)[0] : null;
+            const ad = Bluetooth.defaultAdapter;
+            return [`volume   ${(Audio.volume * 100).toFixed(0)}%  muted=${Audio.muted}  sink=${Audio.sinkName}`,
+                `mic      muted=${Audio.sourceMuted}`,
+                `streams  ${Audio.streams.length}`,
+                `bright   ${(Brightness.value * 100).toFixed(0)}%  (${Brightness.raw}/${Brightness.maximum})`,
+                `wifi     enabled=${Networking.wifiEnabled}  ssid=${net ? net.name : "-"}  signal=${net ? (net.signalStrength * 100).toFixed(0) + "%" : "-"}`,
+                `bt       adapter=${ad ? ad.enabled : "none"}  connected=${Bluetooth.devices.values.filter(d => d.connected).length}/${Bluetooth.devices.values.length}`,
+                `tray     ${SystemTray.items.values.length} items: ${SystemTray.items.values.map(i => i.id).join(" ")}`,
+                `mpris    ${Mpris.players.values.length} players`].join("\n");
+        }
 
         function stats(): string {
             const b = UPower.displayDevice;
