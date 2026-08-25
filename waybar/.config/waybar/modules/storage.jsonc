@@ -19,5 +19,21 @@
       "warning": 75,
       "critical": 85
     }
+  },
+
+  // Cockpit instances -- see the note on cpu#mon in system.jsonc.
+  "disk#mon": {
+    "tooltip": false,
+    "interval": 3600,
+    "path": "/",
+    "format": "󱙋\u2002<span size='11pt'>{used}</span>",
+    "states": { "warning": 80, "critical": 90 }
+  },
+
+  "memory#mon": {
+    "tooltip": false,
+    "interval": 15,
+    "format": "󰍛\u2002<span size='11pt'>{used}</span>",
+    "states": { "warning": 75, "critical": 85 }
   }
 }

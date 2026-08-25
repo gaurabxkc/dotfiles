@@ -401,6 +401,7 @@ gen_bar() {
   "position": "$POSITION",
   "height": $HEIGHT,
   "spacing": $SPACING,
+  "margin-bottom": ${BAR_MARGIN_BOTTOM:-0},
   "include": [$(json_list \
         ./modules/groups.jsonc ./modules/distro.jsonc ./modules/storage.jsonc \
         ./modules/system.jsonc ./modules/workspace.jsonc ./modules/media.jsonc \
@@ -442,7 +443,21 @@ window#waybar {
 }
 
 /* Every capsule: the margin and corner radius are what make the bar read as
-   floating pills, one continuous bar, or something between. */
+   floating pills, one continuous bar, or something between.
+
+   #battery and #clock are here despite carrying their own chrome in
+   batt-clock.css, because being absent was a bug: under BAR_BACKGROUND=surface
+   every other capsule went transparent and those two kept their pill, so the
+   solid bar had two stray rounded boxes on it. Their 4px margin also set a
+   floor on bar height -- waybar refused a 30px bar with "minimum height: 40
+   required by the modules" until they were included.
+
+   They are deliberately NOT in the padding rule below: batt-clock.css gives
+   them asymmetric padding tuned to their glyphs, same as the four exceptions
+   noted there. The cockpit IDs are here for the same reason every other capsule
+   is -- so a profile's radius and margin reach them too, rather than being
+   frozen into widget.css. #custom-logo and #nowplaying stay out of the padding
+   rule alongside the older exceptions. */
 #distro-group,
 #custom-power,
 #audio,
@@ -452,6 +467,14 @@ window#waybar {
 #storage,
 #custom-media,
 #tray-group,
+#battery,
+#clock,
+#custom-logo,
+#nowplaying,
+#sysmon,
+#privacy,
+#idle_inhibitor,
+#systemd-failed-units,
 #workspaces {
   margin: $CAPSULE_MARGIN;
   border-radius: ${CAPSULE_RADIUS}px;$capsule_bg
@@ -466,6 +489,10 @@ window#waybar {
 #connections,
 #system,
 #storage,
+#sysmon,
+#privacy,
+#idle_inhibitor,
+#systemd-failed-units,
 #workspaces {
   padding: $CAPSULE_PADDING;
 }

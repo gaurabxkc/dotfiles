@@ -43,5 +43,16 @@
     "format": "",
     "on-click": "brave",
     "tooltip": false
+  },
+
+  // The cockpit bar's Arch mark. A SEPARATE module from custom/distro, not an
+  // edit to it: that one is the drawer handle for group/distro-group, which
+  // capsules and solid still use, and giving it an on-click would change what a
+  // click does on those bars. Cockpit has no app drawer, so its mark is free to
+  // carry the power menu -- which is why cockpit lists no custom/power.
+  "custom/logo": {
+    "format": "",
+    "on-click": "~/.config/hypr/scripts/powermenu.sh",
+    "tooltip": false
   }
 }

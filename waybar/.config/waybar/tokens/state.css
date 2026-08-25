@@ -29,3 +29,36 @@
 #custom-tray-arrow.dnd-inhibited-notification {
   color: @error;
 }
+
+/*======= COCKPIT =======*/
+/* All class-qualified, and that is what makes them work: this file is imported
+   before widget.css, so #id alone would lose. #id.class outranks it either way. */
+
+/* Playing takes the accent and paused steps back, the same pair
+   #custom-media.playing / .paused already use on the capsule bars. */
+#mpris.playing {
+  color: @primary;
+}
+
+#mpris.paused {
+  color: @on_secondary_fixed_variant;
+}
+
+/* A browser that stayed registered after playback reports Stopped with no
+   metadata. format-stopped is "" so nothing is drawn -- this is what stops the
+   empty label holding its padding open, which was the original objection to the
+   mpris module and the reason a shell script existed instead. */
+#mpris.stopped {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Being awake on purpose is worth seeing; the normal state is not. */
+#idle_inhibitor.activated {
+  color: @warning;
+}
+
+#idle_inhibitor.deactivated {
+  color: @outline_variant;
+}

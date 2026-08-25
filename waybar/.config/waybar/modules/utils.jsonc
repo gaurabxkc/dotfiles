@@ -3,5 +3,58 @@
     "format": "󰐥",
     "on-click": "~/.config/hypr/scripts/powermenu.sh",
     "tooltip": false
+  },
+
+  // A section rule for the cockpit bar. Deliberately a SPACE and a CSS
+  // border-left rather than a box-drawing glyph: U+2502 is absent from Symbols
+  // Nerd Font, so a literal rule would land on whichever fallback face happened
+  // to cover it, at that face's metrics. The border is also themed -- it takes
+  // @outline_variant like every other hairline in the bar.
+  //
+  // FIVE definitions, not one. waybar resolves a suffixed module by its FULL
+  // name: "custom/sep#a" is looked up as "custom/sep#a", and a bare "custom/sep"
+  // does NOT serve it -- the element is hidden with
+  //   "There is no configuration for 'custom/sep', element will be hidden"
+  // which names the base module and reads like the definition is missing when
+  // it is the instance that is. The bodies are identical; the profile decides
+  // where each one lands.
+  "custom/sep#a": { "format": " ", "tooltip": false },
+  "custom/sep#b": { "format": " ", "tooltip": false },
+  "custom/sep#c": { "format": " ", "tooltip": false },
+  "custom/sep#d": { "format": " ", "tooltip": false },
+  "custom/sep#e": { "format": " ", "tooltip": false },
+
+  // Renders ONLY while something is actually capturing. Reads pipewire directly
+  // (libpipewire is already a waybar dependency), so nothing has to poll and
+  // there is no script deciding when to appear.
+  "privacy": {
+    "icon-spacing": 8,
+    "icon-size": 13,
+    "transition-duration": 250,
+    "modules": [
+      { "type": "screenshare", "tooltip": true, "tooltip-icon-size": 20 },
+      { "type": "audio-in", "tooltip": true, "tooltip-icon-size": 20 }
+    ]
+  },
+
+  // Click toggles. Pairs with hypridle: the inhibitor is the thing you reach for
+  // when a build or a video should not be interrupted by the lock screen.
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": {
+      "activated": "󰅶",
+      "deactivated": "󰅷"
+    },
+    "tooltip-format-activated": "Idle inhibited",
+    "tooltip-format-deactivated": "Idle normal"
+  },
+
+  // hide-on-ok is the default and the point: a failed unit otherwise goes
+  // unnoticed until something visibly breaks.
+  "systemd-failed-units": {
+    "hide-on-ok": true,
+    "format": "󰀦\u2002<span size='11pt'>{nr_failed}</span>",
+    "system": true,
+    "user": true
   }
 }

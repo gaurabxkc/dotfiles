@@ -24,5 +24,50 @@
     "on-click": "playerctl play-pause",
     "on-click-right": "playerctl next",
     "on-click-middle": "playerctl previous"
+  },
+
+  // The cockpit bar's now-playing, replacing custom/media + waybar-media.sh for
+  // this profile only. The two objections recorded above are both answered in
+  // config now rather than needing a script:
+  //
+  //   stale player -- a browser that stays registered after playback reports
+  //     Stopped with no metadata. format-stopped is empty and #mpris.stopped
+  //     collapses to zero padding, so the dead player takes no width. Done this
+  //     way rather than with ignored-players, which would also silence Brave
+  //     when it IS playing, and playing in Brave is most of what happens here.
+  //
+  //   no status class -- waybar-mpris(5) documents #mpris.${status} and
+  //     #mpris.${player}, so .playing / .paused colouring is native.
+  //
+  // dynamic-importance-order decides what gets truncated first when the title is
+  // long: the artist goes before the title does.
+  "mpris": {
+    "player": "playerctld",
+    "format": "{dynamic}",
+    "format-paused": "{dynamic}",
+    "format-stopped": "",
+    "dynamic-order": ["title", "artist"],
+    "dynamic-importance-order": ["title", "artist"],
+    "dynamic-separator": "  \u00b7  ",
+    "dynamic-len": 42,
+    "title-len": 30,
+    "artist-len": 18,
+    "on-click": "playerctl play-pause",
+    "on-click-right": "playerctl next",
+    "on-click-middle": "playerctl previous",
+    "tooltip-format": "{player} ({status})\n\n{title}\n{artist}\n{album}"
+  },
+
+  // Real album art. The script prints "<path>\n<tooltip>", which is the format
+  // waybar-image(5) specifies, and prints nothing when there is no art -- the
+  // module then takes the .empty class and the stylesheet collapses it.
+  //
+  // interval:2 costs one playerctl call; the art itself is cached by URL, since
+  // Spotify serves it from https://i.scdn.co rather than a local file.
+  "image#art": {
+    "exec": "~/.config/hypr/scripts/waybar-art.sh",
+    "size": 20,
+    "interval": 2,
+    "on-click": "playerctl play-pause"
   }
 }

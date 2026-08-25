@@ -75,5 +75,34 @@
       "custom/tray-arrow",
       "tray"
     ]
+  },
+
+  // Art and text as one section, so the stylesheet can space them against each
+  // other rather than against whatever happens to sit next to them.
+  "group/nowplaying": {
+    "orientation": "horizontal",
+    "modules": [
+      "image#art",
+      "mpris"
+    ]
+  },
+
+  // Every system reading behind ONE hover, which is the whole difference from
+  // group/storage + group/system: those are two always-visible pairs of icons,
+  // four modules taking four slots on the bar. Here CPU is the handle -- the one
+  // number worth a permanent slot -- and memory, temperature and disk slide out
+  // beside it.
+  "group/sysmon": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 500,
+      "transition-left-to-right": false
+    },
+    "modules": [
+      "cpu#mon",
+      "memory#mon",
+      "temperature#mon",
+      "disk#mon"
+    ]
   }
 }

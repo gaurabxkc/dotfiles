@@ -26,5 +26,22 @@
         "󰁹"
       ]
     }
+  },
+
+  // Defined, but NOT used by any profile -- and that is deliberate rather than
+  // an oversight. waybar-upower(5): "displays the main battery capacity with all
+  // other upower compatible devices in the tooltip", so on the bar it duplicates
+  // the battery module above rather than reporting the headphones. Peripheral
+  // charge is already covered: connections.jsonc asks the bluetooth module for
+  // it via tooltip-format-enumerate-connected-battery.
+  //
+  // Kept because it becomes the right module the moment a profile wants a
+  // devices-only readout, and because rediscovering the above costs an hour.
+  "upower": {
+    "hide-if-empty": true,
+    "icon-size": 14,
+    "format": "{percentage}",
+    "tooltip": true,
+    "tooltip-spacing": 12
   }
 }
