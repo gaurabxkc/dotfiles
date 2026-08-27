@@ -44,7 +44,7 @@ went to night light. Music and scratchpad are consistent.
 Not `SUPER + SHIFT + L` — "L" and "l" are the same physical key, and
 `SUPER + SHIFT + l` is already move-window-right.
 
-### Qt apps don't match on six of eight themes
+### Qt apps don't match on seven of nine themes
 
 Only catppuccin and gruvbox-material have real Kvantum themes; the rest fall back
 to a generic dark one. Nothing can be installed to fix this — no Kvantum theme
@@ -61,6 +61,57 @@ brighter alternative.
 
 Everything below was a real defect. Each entry says what was wrong and what
 changed, so the behaviour you remember maps to the behaviour you get.
+
+### A masked swaync.service made a dead notification daemon permanent
+
+Volume and brightness toasts stopped appearing. The keys themselves were fine
+-- `binds.lua` calls `scripts/osd.sh`, `osd.sh` runs, `wpctl` and
+`brightnessctl` apply the change -- but the toast never drew, because
+`osd.sh`'s `notify-send` swallows failure by design (`2>/dev/null || true`, so
+a missing daemon never breaks the volume key itself).
+
+The daemon was simply not running. What made that permanent rather than
+transient was a leftover from the Quickshell migration:
+
+    ~/.config/systemd/user/swaync.service -> /dev/null
+
+swaync was masked on 2026-08-22 so Quickshell could own
+`org.freedesktop.Notifications` instead. `shell.conf` was later switched back to
+`waybar`, but the mask stayed. Masking does not stop `autostart.lua` from
+running the `swaync` binary -- it kills the **D-Bus activation fallback**, which
+is the only thing that recovers a notification daemon that died or never
+started:
+
+    dbus-broker-launch: Activation request for 'org.freedesktop.Notifications'
+    failed: The systemd unit 'swaync.service' is masked.
+
+So every notification on the machine failed silently, forever, with no way back
+short of starting swaync by hand. Unmasked. It is deliberately left **disabled**,
+not enabled: `swaync.service` is `WantedBy=graphical-session.target`, and now
+that `hyprland-session.target` actually brings that target up, enabling it would
+start swaync even under `shell.conf=quickshell` -- where Quickshell owns the
+notification name and the two would fight over it. Disabled plus unmasked gives
+exactly the wanted behaviour: `autostart.lua` starts it in the waybar branch,
+D-Bus activation recovers it if it ever dies, and under Quickshell it never
+activates because the name is already owned.
+
+Verified by killing swaync and firing a `notify-send`: it came back on its own,
+as a managed unit (`swaync.service: active`) rather than a bare process.
+
+### install.sh's conflict detection had stopped matching
+
+`install.sh --dry-run` greps stow's output for `existing target is neither` to
+report a conflict. That was stow's **old** wording; 2.4.1 says `cannot stow X
+over existing target Y since neither a link nor a directory`, under a
+`WARNING! … would cause conflicts:` banner.
+
+So the grep matched nothing, and `--dry-run` reported every package clean no
+matter what was sitting in the way — the one job it exists to do. Both it and
+`desk-doctor` (which had inherited the same stale pattern) now key off the
+banner line, which stow prints for every conflict kind.
+
+Found by `desk-doctor` on its first real test, which is the entire argument for
+having it.
 
 ### Waybar's code and office buttons did nothing
 
