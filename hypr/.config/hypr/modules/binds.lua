@@ -231,5 +231,13 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 --
--- Instantly lock the screen when the laptop lid is physically closed
-hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("loginctl lock-session"), { locked = true })
+-- No "switch:on:Lid Switch" bind here, deliberately.
+--
+-- logind already owns the lid (HandleLidSwitch=suspend in
+-- /etc/systemd/logind.conf), and hypridle's before_sleep_cmd already runs
+-- `loginctl lock-session` on the way into suspend. A bind here made that a
+-- *second*, concurrent lock request for the same physical event: both landed
+-- on hypridle's lock_cmd, both raced through lock.sh's guard before either had
+-- exec'd, and two hyprlocks then fought over the one ext_session_lock_v1.
+-- Hyprland grants the lock to one and sends `finished` to the other, which
+-- aborts -- that is the hyprlock "crash screen" on lid open.

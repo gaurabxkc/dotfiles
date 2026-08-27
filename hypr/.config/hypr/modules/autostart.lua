@@ -40,7 +40,21 @@ hl.on("hyprland.start", function()
 	end
 
 	hl.exec_cmd("hypridle")
-	hl.exec_cmd("hyprlock")
+
+	-- Lock at login by calling lock.sh, not hyprlock, and not `loginctl
+	-- lock-session`.
+	--
+	-- Not hyprlock: that bypassed lock.sh's single-instance guard entirely, so
+	-- a login coinciding with any other lock trigger could start a second
+	-- hyprlock and crash one of them.
+	--
+	-- Not `loginctl lock-session` either, though that is the right call
+	-- everywhere else: it only asks logind to emit a Lock signal, and hypridle
+	-- (started just above) has usually not finished registering its D-Bus
+	-- handler yet. The signal lands with nobody listening and the session
+	-- simply never locks. Calling the script directly does not depend on
+	-- hypridle being up, and still takes the flock, so it cannot double-start.
+	hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/lock.sh")
 
 	hl.exec_cmd("systemctl --user start hyprpolkitagent")
 	-- hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 20")
