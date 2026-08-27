@@ -42,7 +42,6 @@
   // dynamic-importance-order decides what gets truncated first when the title is
   // long: the artist goes before the title does.
   "mpris": {
-    "player": "playerctld",
     "format": "{dynamic}",
     "format-paused": "{dynamic}",
     "format-stopped": "",

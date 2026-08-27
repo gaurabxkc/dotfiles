@@ -56,7 +56,16 @@ hl.on("hyprland.start", function()
 	-- hypridle being up, and still takes the flock, so it cannot double-start.
 	hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/lock.sh")
 
-	hl.exec_cmd("systemctl --user start hyprpolkitagent")
+	-- reset-failed before start, not just start.
+	--
+	-- hyprpolkitagent is PartOf=graphical-session.target, but nothing on this
+	-- setup ever *starts* that target, so it is never stopped cleanly when a
+	-- session ends -- its compositor vanishes, it aborts ("Failed to create
+	-- wl_display"), and Restart=on-failure retries until StartLimitBurst (5 in
+	-- 10s) is hit. It then sits in failed/start-limit-hit, where a plain `start`
+	-- is refused, so the next login has no polkit agent at all and every GUI
+	-- privilege prompt silently fails. Observed: 14 restarts in one boot.
+	hl.exec_cmd("systemctl --user reset-failed hyprpolkitagent.service ; systemctl --user start hyprpolkitagent.service")
 	-- hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 20")
 	hl.exec_cmd("udiskie")
 	hl.exec_cmd("awww-daemon")

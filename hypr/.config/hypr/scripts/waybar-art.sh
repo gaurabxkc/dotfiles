@@ -17,14 +17,24 @@
 # steady state has to be one playerctl call and a stat, with no curl and no
 # magick. Both only run on a cache miss.
 #
-# Player selection is -p playerctld, matching "player": "playerctld" in the
-# mpris module. Not incidental: choosing a player independently would let the
-# art drift out of sync with the text beside it whenever two are registered at
-# once, which is the normal state here (Spotify plus a browser).
+# No -p playerctld here, and no "player" on the mpris module either.
+#
+# Pinning both to playerctld did keep the art in sync with the text beside it,
+# which is why it was done. The cost turned out to be far higher: playerctld
+# segfaults on cliamp's MPRIS interface (it errors on TrackList/Playlists), and
+# this module re-summons it over D-Bus every two seconds. One crash therefore
+# became a respawn storm -- 5238 in a single session, ~1.5GB of core dumps and
+# steady CPU on a machine that was meant to be asleep. cliamp exposes no flag
+# to suppress its MPRIS interface, so the only lever is to stop asking for
+# playerctld at all.
+#
+# Both this and the mpris module now take playerctl's default player. With two
+# players registered at once (Spotify plus a browser) the art can occasionally
+# disagree with the title next to it until one stops -- cosmetic, and the
+# trade the crash storm is worth.
 set -uo pipefail
 
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-art"
-PLAYER=playerctld
 RENDER=128
 MAX_AGE_DAYS=30
 
@@ -32,7 +42,7 @@ t=$'\t'
 
 # One playerctl call for all four fields, as waybar-media.sh does, rather than
 # four calls every two seconds.
-line=$(playerctl -p "$PLAYER" metadata \
+line=$(playerctl metadata \
         --format "{{status}}${t}{{mpris:artUrl}}${t}{{artist}}${t}{{title}}" \
         2>/dev/null) || exit 0
 
