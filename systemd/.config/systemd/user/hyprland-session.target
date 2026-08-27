@@ -1,0 +1,34 @@
+# The session target Hyprland was missing.
+#
+# Arch ships a pile of user units that declare themselves PartOf= and
+# WantedBy=graphical-session.target -- hyprpolkitagent, the xdg-desktop-portals,
+# gvfs, cliphist. That target is systemd's, and it carries RefuseManualStart=yes,
+# so a compositor cannot simply start it. The documented way in is a
+# session-specific target that BindsTo it; this is that target, and it is the
+# same shape as the sway-session.target Arch ships for sway.
+#
+# Why it matters here, concretely. Without it graphical-session.target never came
+# up, so nothing was ever bound to the compositor's lifetime. hyprpolkitagent was
+# started by hand from autostart.lua and then simply *orphaned* when Hyprland
+# exited: its wl_display vanished, Qt called qFatal, and Restart=on-failure
+# retried until StartLimitBurst (5 in 10s) tripped. It then sat in
+# failed/start-limit-hit, where a plain `systemctl --user start` is refused
+# outright -- so the *next* login had no polkit agent at all, and every GUI
+# privilege prompt silently did nothing. 14 restarts in one boot, observed.
+#
+# With this target started at hyprland.start and stopped at hyprland.shutdown,
+# graphical-session.target rises and falls with the compositor. PartOf= then does
+# what it was always meant to: the agent is stopped, cleanly, before its display
+# goes away. Nothing aborts, so nothing burns its start limit.
+#
+# BindsTo rather than Wants is deliberate in both directions:
+#   - starting this pulls graphical-session.target up (BindsTo implies Requires)
+#   - graphical-session.target is StopWhenUnneeded=yes, so stopping this lets it
+#     fall straight back down again with no explicit stop of a refused unit.
+
+[Unit]
+Description=Hyprland session
+Documentation=man:systemd.special(7)
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
