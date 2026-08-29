@@ -69,7 +69,7 @@ on_unlock_cmd    = wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
 
 | Setting | Why |
 |---|---|
-| `lock_cmd` | `scripts/lock.sh` — rolls the wallpaper, then locks. Still guards against a second hyprlock; see [The one real lock path](#the-one-real-lock-path) below |
+| `lock_cmd` | `scripts/lock.sh` — locks, and guards against ever starting a second hyprlock; see [The one real lock path](#the-one-real-lock-path) below |
 | `before_sleep_cmd` | Locks *before* sleeping, so waking never briefly shows your desktop |
 | `after_sleep_cmd` | Wakes the display, then restarts `fprintd`. The fingerprint reader doesn't survive suspend |
 | `inhibit_sleep = 1` | Makes systemd wait for the lock to complete before actually sleeping |
@@ -138,32 +138,36 @@ hypridle 5m  ─┘                                    │
                                                    ▼
                                     ~/.config/hypr/scripts/lock.sh
                                                    │
-                                    ┌──────────────┴──────────────┐
-                                    ▼                             ▼
-                          wall-set --random              then: exec hyprlock
-                       (new wallpaper each lock)
+                                     take the flock, confirm no live
+                                      hyprlock surface already up
+                                                   │
+                                                   ▼
+                                            exec hyprlock
 ```
 
 ### What `lock.sh` does, and why it exists
 
-Three lines of real work, each guarding something:
+It exists for exactly one reason: **never stack two lockers.** Two hyprlocks
+fighting over the single `ext_session_lock_v1` end with the loser aborting —
+that is the "crash screen". The script does that in three layers:
 
-```sh
-pidof hyprlock >/dev/null && exit 0                       # 1
-timeout 5 "$HOME/.config/theme/bin/wall-set" --random     # 2
-exec hyprlock                                             # 3
-```
-
-1. **Never stack two lockers.** Two hyprlocks at once is a genuinely bad state.
-2. **Roll the wallpaper, but never let it block the lock.** `wall-set` rewrites
-   the wallpaper path hyprlock draws, and hyprlock reads its config *only at
-   startup* — so the roll has to finish first; nothing after the fact can
-   repaint it. The `timeout 5` matters because this same script runs on the way
-   into suspend, where `inhibit_sleep` holds the machine awake until `lock_cmd`
-   returns. A wedged wallpaper daemon must never be able to delay the lock, so
-   failure here is ignored on purpose — worst case the image just doesn't change.
+1. **An flock** on `$XDG_RUNTIME_DIR/hyprlock.lock`, held on fd 9 and
+   deliberately *inherited* across the `exec`, so the lock stays held for as
+   long as hyprlock itself lives. A second invocation can then tell "a lock is
+   already up" atomically instead of guessing.
+2. **A layer-surface check**, not a bare `pidof`. hyprlock can survive as a
+   process without holding a layer-shell surface (GPU reset on resume, crash,
+   orphaned when hypridle exits), which leaves the screen genuinely unlocked
+   while `pidof` still thinks it's covered. A loser waits up to 5 s for the
+   winner's surface to appear before concluding it's wedged and reclaiming it.
 3. **`exec`**, not a plain call, so hyprlock replaces the script rather than
    leaving a shell parked underneath it.
+
+> **Removed:** this script used to run `wall-set --random` before locking, so
+> every lock came up on a new wallpaper. That's gone — the lock screen shows
+> whatever wallpaper is currently set. Rolling it by hand still works, but
+> since hyprlock only reads its config at startup, a roll shows up on the
+> *next* lock, not the current one.
 
 **Beginner note:** `loginctl lock-session` does not itself draw anything. It
 tells *systemd-logind* "this session is now locked." logind broadcasts that, and

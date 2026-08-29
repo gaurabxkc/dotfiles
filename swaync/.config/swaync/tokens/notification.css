@@ -19,6 +19,25 @@
   border-radius: 8px;
 }
 
+/* Volume/mic/brightness toasts (osd.sh) ride the notification's optional
+ * progress bar -- unstyled by default, so GTK falls back to its own theme's
+ * blue instead of the palette accent. */
+.notification progressbar {
+  margin: 6px 4px 2px 4px;
+}
+
+.notification progressbar trough {
+  min-height: 6px;
+  background: var(--text-dim);
+  border: none;
+  border-radius: 6px;
+}
+
+.notification progressbar progress {
+  background: var(--accent);
+  border-radius: 6px;
+}
+
 /* Critical State */
 .notification.critical {
   background: var(--bg-critical);

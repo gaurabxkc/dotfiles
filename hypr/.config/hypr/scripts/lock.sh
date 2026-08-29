@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# lock.sh -- re-roll the wallpaper, then lock.
+# lock.sh -- lock the session, exactly once.
 #
 # hypridle's lock_cmd, so every lock path funnels through here: the 5-minute
 # idle timeout, SUPER+SHIFT+L, and the lid close (before_sleep_cmd fires
 # `loginctl lock-session`, which comes straight back round to lock_cmd).
-# Rolling the wallpaper here means the lock screen you open the lid to -- and
-# the desktop revealed behind it -- are a different image every time.
 #
-# Order matters: wall-set rewrites `$wall` in hyprlock's layout with sed, and
-# hyprlock reads its config only at startup, so the roll has to complete
-# *before* hyprlock launches. Nothing after the fact can repaint it.
+# This used to re-roll the wallpaper (`wall-set --random`) on the way in, so
+# the lock screen was a different image every time. Dropped on purpose: the
+# lock screen now just shows whatever wallpaper is already set. Rolling it by
+# hand still works -- `wall-set --random` -- but takes effect on the *next*
+# lock, since hyprlock reads its config only at startup.
 
 # Serialise concurrent invocations.
 #
@@ -60,11 +60,5 @@ if pid=$(pidof hyprlock); then
     hyprlock_has_surface && exit 0
     kill -9 $pid 2>/dev/null
 fi
-
-# Bounded, and failure is ignored on purpose. This also runs on the path into
-# suspend, where inhibit_sleep holds the machine awake until the session is
-# locked -- a wedged awww must never be able to delay the lock itself, or it
-# delays the suspend with it. Worst case the wallpaper just doesn't change.
-timeout 5 "$HOME/.config/theme/bin/wall-set" --random >/dev/null 2>&1
 
 exec hyprlock
