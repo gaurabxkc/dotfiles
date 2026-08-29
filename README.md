@@ -140,8 +140,9 @@ thing — one is a symlink to the other.
 
 ⚠ **Two things to know:**
 
-**There is no remote.** Nothing is backed up off this machine. A commit is your
-only undo.
+**Commit, then push.** The remote is `github.com/gaurabxkc/dotfiles`, but an
+unpushed commit is still one disk away from gone — this repo has sat a week at a
+time with the remote none the wiser.
 
 **Move, don't copy, when adding a package.** Stow folds a whole directory into
 one symlink only if the target doesn't already exist. Leave `~/.config/foo` in

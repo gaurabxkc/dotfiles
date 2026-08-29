@@ -151,9 +151,11 @@ desk-doctor --json       # same, for a git hook
 desk-doctor --quiet      # exit status only
 ```
 
-It checks five things, all exactly — nothing here infers or guesses, because a
+It checks eleven things, all exactly — nothing here infers or guesses, because a
 checker with false positives gets ignored and an ignored checker is worse than
-none:
+none. (That is not a slogan: the first draft of the `lock` section matched the
+word `hyprlock` too loosely and flagged seven comments and a variable name
+before it was tightened to command position.)
 
 | Section | What it proves |
 |---|---|
@@ -163,14 +165,39 @@ none:
 | git | nothing a *tracked config* references is untracked. That is the `scripts/lock.sh` bug, mechanised |
 | contrast | WCAG for body text, urgent, borders and dim, across all nine palettes |
 | environment | nothing shadowing the generated files — `LS_COLORS`, `EZA_COLORS`, a stray `BAT_THEME` |
+| ownership | every unit `install.sh` enables is enabled, every unit it masks is **masked** rather than merely disabled, and `autostart.lua` execs nothing a unit already owns. The lists are read out of `install.sh` rather than repeated — two hand-synced lists is the same bug one level up |
+| lock | `hyprlock` is run from exactly one place |
+| systemd | no failed units on either manager, `hyprland-session.target` active, and **no mask `install.sh` does not account for** — that last one is the swaync incident, mechanised |
+| etc | `system/apply.sh --diff` reports no drift between the repo and `/etc` |
+| packages | `packages/*.txt` against `pacman -Qeq` in **both** directions. `install.sh` only ever checked manifest → system, so anything installed by hand and relied on since was missing from a fresh box with no warning |
 
 Known-and-accepted failures go in `theme/doctor-baseline`, one
 `section|problem` per line. That file is **tracked on purpose**: a baseline is a
-decision, and a decision nobody can review is just a silenced check. It carries
-exactly one entry today — nord's urgent contrast, which the palette has no
-brighter red to fix.
+decision, and a decision nobody can review is just a silenced check. Four
+entries today: nord's urgent contrast (no brighter red exists in that palette),
+the two Quickshell PAM stacks that are recorded but deliberately unapplied while
+that locker stays unarmed, and `ttf-iosevka-nerd`, which stays listed even
+though this machine feeds itself a hand-built slim subset from
+`~/.local/share/fonts/iosevka-slim` — a fresh clone has no such directory and
+should get working fonts from the installer.
 
-Also reachable from the menu: `SUPER + ALT + Space` → System → Check desktop.
+### You do not have to remember to run it
+
+`desk-doctor.service` runs it once per session and leaves the JSON in
+`$XDG_RUNTIME_DIR/desk-doctor.json`; waybar's `custom/doctor` pill reads that
+file and shows a count when something is wrong, hiding itself when nothing is —
+the same `hide-on-ok` behaviour as the `systemd-failed-units` pill beside it.
+Click it for the full report.
+
+Two things about that unit are deliberate. It **sleeps 20s first**, because it
+is pulled in by `hyprland-session.target` and would otherwise run while that
+target is still activating and report the very things it exists to watch as
+broken. And its `ExecStart` is prefixed `-`, because a non-zero exit means the
+doctor *found* something — letting that mark the unit failed would be
+self-defeating, since the doctor's own `systemd` section reports failed units.
+
+Also reachable by hand from the menu: `SUPER + ALT + Space` → System → Check
+desktop.
 
 ```sh
 systemctl --failed               # any service that failed to start

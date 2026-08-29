@@ -344,7 +344,10 @@ everything and re-allowing each directory by name.
 
 ### Backups
 
-**There is still no remote.** A commit is your only undo.
+**The remote is `github.com/gaurabxkc/dotfiles`.** A commit is no longer your
+only undo — but an *unpushed* commit still is, and this repo has gone a week at
+a time without a push. See
+[15](15-gotchas-and-known-issues.md#backups-exist-now-but-pushing-is-still-a-habit-not-a-mechanism).
 
 ```sh
 cd ~/dotfiles

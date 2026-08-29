@@ -263,17 +263,40 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("nm-applet")
     hl.exec_cmd("blueman-applet")
     hl.exec_cmd("waybar")
-    hl.exec_cmd("hypridle")
-    hl.exec_cmd("hyprlock")
 
-    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    hl.exec_cmd("systemctl --user start hyprland-session.target")
     hl.exec_cmd("udiskie")
     hl.exec_cmd("awww-daemon")
 
-    hl.exec_cmd("wl-paste --type text  --watch cliphist store")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    -- lock.sh, and the session teardown hook, further down the real file
 end)
 ```
+
+### The one rule about starting things
+
+> **Anything with a systemd unit or a D-Bus activation file is started by that,
+> never by `exec_cmd`.** `exec_cmd` is only for programs that have neither.
+>
+> Where a unit exists that you do *not* want, **mask it** and record why — never
+> leave it merely disabled.
+
+This is not style. Every version of "two owners for one resource" this config
+has had came from breaking it: swaync started here *and* by D-Bus activation,
+hypridle started here *and* by desk-power *and* by a unit, the clipboard
+watchers started here *and* shipped as `cliphist.service`.
+
+The second half matters just as much. `hypridle`, `cliphist`, `waybar` and
+`gammastep` all ship units whose vendor preset is **`enabled`** — so
+`disabled` is not a decision, it is a coin toss waiting for the next
+`systemctl preset-all` or preset-reapplying package update. Masked is a
+decision. `install.sh` holds both lists as `USER_ENABLE` and `USER_MASK`, and
+`desk-doctor`'s `ownership` section reads those lists and asserts them, so the
+rule is checked rather than remembered.
+
+What this leaves in `exec_cmd`: `nm-applet`, `blueman-applet`, `waybar`,
+`udiskie` and `awww-daemon`, none of which ships a user unit;
+`hyprland-session.target`, which is how everything else gets started at all; and
+`lock.sh`.
 
 | Program | What it's for | Remove it and… |
 |---|---|---|
@@ -281,12 +304,12 @@ end)
 | `blueman-applet` | Bluetooth tray icon | Same, for Bluetooth |
 | `waybar` | The bar | No bar |
 | `swaync` | *Not started here.* Its D-Bus activation files point at `swaync.service`, so the first request for `org.freedesktop.Notifications` or `org.erikreider.swaync.cc` starts it — waybar's `swaync-client -swb` does that at login | n/a — there is nothing to remove |
-| `hypridle` | Idle timers: dim, lock, sleep | Screen never dims, locks or sleeps by itself |
+| `hypridle` | *Not started here.* `hypridle.service` is `WantedBy=graphical-session.target`, so the session target starts it and `PartOf=` stops it cleanly. Idle timers: dim, lock, sleep | n/a — disable the unit and the screen never dims, locks or sleeps by itself |
 | `hyprlock` | The lock screen | You land straight on the desktop with no password prompt |
 | `hyprpolkitagent` | Authentication popups ("enter your password to…") | Anything needing admin rights fails silently |
 | `udiskie` | Auto-mounts USB drives | USB sticks don't appear in the file manager |
 | `awww-daemon` | Wallpaper daemon | No wallpaper, and the theme switcher's wallpaper step fails |
-| `wl-paste … cliphist store` ×2 | Clipboard history (text and images) | `SUPER + V` shows an empty list |
+| `wl-paste … cliphist store` ×2 | *Not started here.* `cliphist-text.service` and `cliphist-image.service` (this repo's `systemd/` package). Two **typed** watchers, because the vendor `cliphist.service` runs one untyped one that takes only the preferred MIME type and so drops images | n/a — disable them and `SUPER + V` shows an empty list |
 
 Notes:
 

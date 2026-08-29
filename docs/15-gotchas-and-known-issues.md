@@ -7,6 +7,32 @@ Two lists: **things that surprise people but are working as designed**, and
 
 ## Behaviour that looks like a bug but isn't
 
+### gnome-keyring never unlocks
+
+**Accepted on 29 Aug 2026, not a bug to fix.**
+
+The keyring daemon's socket starts, but nothing ever hands it a password,
+because auto-login means none is typed. `gkr-pam: no password is available for
+user` in the journal every boot is this, and it is not going to stop.
+
+**Symptom:** an app keeps asking you to log in again, or reports the Secret
+Service is unavailable. Brave already carries the workaround —
+`--password-store=basic` in `brave/.config/brave-flags.conf`, because it was
+otherwise flip-flopping between v10 and v11 encryption and logging you out.
+
+The three ways out are restoring the login prompt in `/etc/ly/config.ini`,
+configuring PAM to unlock the keyring at login, or unlocking by hand per
+session. **The decision was made on 29 Aug 2026: keep auto-login, accept the
+broken keyring.** Fingerprint auth makes the PAM route awkward anyway — PAM
+never sees a password to hand over, so it wants a keyring with an empty one,
+which is worse than not having it unlocked.
+
+It is recorded here rather than under "Still open" so it stops reading as
+something waiting to be fixed. If an app you care about starts losing
+credentials, this is the entry to reread — the answer is a policy change, not a
+repair.
+
+
 ### You log in already locked
 
 Boot skips the login prompt entirely (auto-login) and Hyprland then starts
@@ -61,6 +87,118 @@ brighter alternative.
 
 Everything below was a real defect. Each entry says what was wrong and what
 changed, so the behaviour you remember maps to the behaviour you get.
+
+### The shell switch doubled the state space, permanently
+
+`~/.config/hypr/shell.conf` held one word choosing between the waybar stack and
+Quickshell, and **five** files parsed it with their own copy of the same six
+lines: `autostart.lua`, `binds.lua`, `waybar-special-fullscreen.lua`,
+`Config/Shell.qml`, and an inline copy inside `theme-set`.
+
+It was the right thing while the migration was in flight. Afterwards it meant
+every "which shell is live" question had two answers, the branch you were not
+running was never exercised, and state applied for one branch leaked into the
+other — which is precisely how the masked `swaync.service` below survived five
+days past the reason for it.
+
+Retired on 29 Aug 2026. Waybar is the shell; `quickshell/` is dormant code, kept
+the way `sway/` and `wezterm/` are kept. `shell.conf` is gone, `pick()` is gone
+and its 17 call sites collapsed to the rofi and `desk-menu` commands they
+already resolved to on this machine.
+→ [19](19-quickshell.md)
+
+### The tree was never clean, so drift had nowhere to stand out
+
+`.gitignore` already ignored three generated files and explained exactly why:
+tracking them meant every theme switch dirtied the tree, *"so `git status` was
+never clean, and real drift hid in the noise. That is how `scripts/lock.sh`
+stayed untracked for days."*
+
+Six more were never added — `waybar/tokens/shape.css` and `fonts.css`,
+`btop/themes/`, and the three GTK4 paths that `theme-set` now `ln -sfn`s rather
+than writes, so what git stored was a symlink target that changed on every
+switch. And `theme-set` was still sedding the wallpaper path straight into the
+**tracked** `layout-dashboard.conf`, even though `wall-set` had already been
+taught to write the gitignored `layouts/wall.conf` for precisely this reason.
+The indirection only half worked: a theme switch rewrote the tracked fallback
+while `wall.conf` sat stale beside it.
+
+All six are ignored now, and `theme-set` writes `wall.conf` like `wall-set`
+does. **Re-applying the current theme leaves the working tree untouched.** A
+switch to a *different* theme still moves twelve tracked files — those are
+sed-in-place edits to hand-written files, where ignoring would lose the
+hand-written half, so that churn is the accepted price and is documented as
+such at the top of `.gitignore`.
+
+### Two owners for one resource, six times over
+
+Nearly every bug fixed on 27 Aug was the same shape, and the shape survived the
+fixes. `autostart.lua` started daemons imperatively while systemd and D-Bus
+started the same daemons declaratively, so both paths stayed live and raced.
+
+| What | Who else owned it |
+|---|---|
+| `hypridle` | `autostart.lua`, desk-power's `setsid`, desk-power's `pkill`, **and** an installed `hypridle.service` |
+| the two `wl-paste` clipboard watchers | `autostart.lua`, **and** an installed `cliphist.service` |
+| `hyprlock` | `lock.sh`'s flock, **and** `desk-power`'s `exec hyprlock`, which walked straight past it |
+| `nm-applet` | `autostart.lua`, **and** a waybar left-click that started a second one with different flags |
+| `gammastep` | `nightlight.sh`, **and** an installed `gammastep.service` |
+| `~/.config/theme/state` | `theme-set` (non-atomically), **and** `wall-set` |
+
+The rule now, written into [01](01-boot-and-session.md): **anything with a
+systemd unit or a D-Bus activation file is started by that, never by
+`exec_cmd`.** `exec_cmd` is only for programs that have neither.
+
+⚠ And where a unit exists that you do *not* want, **mask it** — do not merely
+leave it disabled. `hypridle`, `cliphist`, `waybar` and `gammastep` all ship
+units whose vendor preset is `enabled`, so one `systemctl preset-all`, or a
+package update reapplying presets, silently starts a second owner with no error
+anywhere. `install.sh` records both lists (`USER_ENABLE`, `USER_MASK`) and
+`desk-doctor` asserts them.
+
+### desk-power locked the screen the wrong way
+
+`8d2b784` made `lock.sh` the single lock owner, and every trigger was routed
+through `loginctl lock-session` to reach it. desk-power's "Lock now" was not: it
+ran `exec hyprlock`, holding no flock and invisible to the one `lock.sh` takes,
+so a lock from that menu landing near any other trigger was the crash screen
+again. It also skipped hypridle's `on_lock_cmd`, so **locking from that menu
+left the microphone live**. `powermenu.sh` in the same repo had it right, with a
+comment saying why — the two power menus disagreed and the newer one was wrong.
+
+### The bar could not show workspaces past 5, or a stashed scratchpad
+
+Only `ws1`–`ws5` were declared, so opening workspace 8 gave it no pill at all —
+no indicator it existed, nothing to click back to. Pills 6–10 are now declared
+as overflow: they print empty text, which collapses the widget, unless the
+workspace actually exists.
+
+The scratchpad pill asked the compositor which special workspace was *shown*,
+which is only true while it is toggled onto the screen. Stashing one therefore
+hid the pill even though the windows were still in it — the only indicator that
+a scratchpad has anything in it vanished exactly when it became the only way to
+know. It now asks whether any `special:*` workspace **has windows** to decide
+whether to draw, and uses "is it on screen" only to pick the class.
+
+### playerctld — a fix that a module quietly routed around
+
+`7d02451` removed `-p playerctld` from `waybar-art.sh` and `custom/media`,
+because playerctld segfaults on cliamp's MPRIS interface and the 2-second poll
+turned one crash into a respawn storm — 5238 in a session.
+
+It is running again, and it is worth knowing why so the fix is not "reapplied"
+wrongly. `media.jsonc`'s **built-in `mpris` module** is itself a libplayerctl
+client (`ldd /usr/bin/waybar` → `libplayerctl.so.2`), so waybar activates
+playerctld over D-Bus at startup regardless of what the scripts pass. **This is
+not the storm.** Measured 29 Aug: killing playerctld with waybar running leaves
+it gone; only restarting waybar brings it back. One activation per bar start,
+not one per poll. The `-p` removal is holding.
+
+So what remains is an idle proxy that will still segfault when cliamp runs,
+leaving a coredump and then staying gone. Not worth reverting the `mpris`
+module for — it answers two real objections to `custom/media` in config
+(`format-stopped` for stale browser players, native `.playing`/`.paused`
+classes) that the script needed code for.
 
 ### A masked swaync.service made a dead notification daemon permanent
 
@@ -282,6 +420,13 @@ retires the whitelist: the repo now contains only files worth tracking, so an
 ordinary ignore list does the job and a new package needs no `.gitignore` edit.
 → [12](12-system-layer.md#the-dotfiles-repo)
 
+**It came back.** On 29 Aug 2026 the tree held 88 changed paths again, some six
+days old, and `binds.lua` was once more calling an untracked script
+(`scripts/osd.sh`). The cause was not carelessness: `theme-set` rewrote sixteen
+tracked files on every theme switch, so `git status` was *never* clean and real
+drift had nowhere to stand out. Committing was not a habit anyone could keep
+when the tree was permanently dirty. See "The tree was never clean" below.
+
 ### Dead files removed
 
 `hypr/hyprland1.conf` (a stub whose own first line said so), `hypr/install.log`
@@ -327,20 +472,6 @@ sudo pacman -S wf-recorder
 ⚠ Don't paste a trailing `# comment` onto that line — it reaches pacman as extra
 package names and the transaction aborts without installing anything.
 
-### gnome-keyring never unlocks
-
-The keyring daemon's socket starts, but nothing hands it a password — because
-auto-login means none is typed at login. Apps storing credentials in the system
-keyring fall back to a weaker store or forget them on exit.
-
-**Symptom:** an app keeps asking you to log in again, or reports the Secret
-Service is unavailable.
-
-Fixing it means one of: restoring the login prompt in `/etc/ly/config.ini`,
-configuring PAM to unlock the keyring at login, or unlocking manually per
-session. All three are policy decisions rather than bugs, so none was made for
-you.
-
 ### ~~The nvim repo's origin looks wrong~~ — resolved 22 Aug 2026
 
 Neovim was a separate repository whose `origin` pointed at
@@ -352,30 +483,26 @@ Worth recording what that check turned up: **nine of its ten commits had never
 been pushed**, and the remote held a single commit. The config existed in one
 place and its history in another, with almost nothing in common between them.
 
-### Nothing is backed up off this machine
+### Backups exist now, but pushing is still a habit, not a mechanism
 
-`~/dotfiles` has **55 commits and no remote**. A commit is your only undo, and a
-disk failure loses everything.
+The remote is `github.com/gaurabxkc/dotfiles`, and the repo is no longer the
+only copy of itself or of nvim's history.
 
-This got worse, not better, on 22 Aug 2026: Neovim's history was folded in here
-by `git subtree`, so this repo is now the only copy of that too. It was already
-the only copy — nine of nvim's ten commits had never been pushed either — but it
-is all in one basket now, and that basket is one SSD.
+What is *not* solved is the gap between commits and pushes. On 29 Aug 2026 this
+repo had **30 unpushed commits on a branch with no upstream, plus 69 modified
+files and 19 untracked paths** — seven days of work, including an entire shell
+migration and eight bug fixes, living on one SSD. The remote had last heard from
+this machine on 22 Aug.
 
-**The publishing check has been done.** `rclone.conf` is not tracked, and a scan
-of every tracked file for private keys, client secrets and API tokens came back
-clean. What you would be publishing is hostnames, hardware details and file
-paths — so private is still the sensible default, but nothing is dangerous.
+So the failure mode changed shape rather than going away: it used to be "there
+is nowhere to push", and it is now "nothing reminds you to". `desk-doctor`
+covers drift within the repo but does not check how far ahead of the remote you
+are; if that week repeats, this entry is the reason to add it.
 
-```sh
-cd ~/dotfiles
-git remote add origin git@github.com:you/dotfiles.git
-git push -u origin main
-```
-
-⚠ Check what you're publishing first. `rclone.conf` holds an OAuth token and
-`spotify-player/app.toml` holds a client ID — neither is in this repo, and both
-should stay out.
+⚠ Check what you're publishing before adding any new package. `rclone.conf`
+holds an OAuth token, `spotify-player/app.toml` holds a client ID, and
+`cliamp`'s `spotify_credentials.json` holds a live OAuth refresh token — none
+of the three is tracked, and all three should stay out.
 
 ### Inert-but-kept files
 
@@ -389,12 +516,19 @@ Not bugs, and deliberately left in place because they're usable alternatives:
   experiments. All work; none is wired up.
 - `wezterm/` — fully configured, WezTerm not installed.
 - `sway/` — a deliberate testbed. → [13](13-sway-session.md)
+- `quickshell/` — a complete QML shell, dormant since the switch was retired.
+  Nothing starts it and reviving it is a manual job with three traps.
+  → [19](19-quickshell.md)
+- `system/etc/pam.d/quickshell-lock` and `quickshell-fprint` — recorded but
+  deliberately **not** applied to `/etc`, because the Quickshell locker is not
+  armed. `lock/Auth.qml` names both, so they are kept rather than deleted.
+  `desk-doctor` reports them and they are baselined as the decision they are.
 
 ---
 
 ## If you change any of this
 
-**Commit first.** There's no remote, so a commit is the only undo you have.
+**Commit first, and push.** A commit is your undo; a push is your backup.
 
 **Update this chapter.** A gotchas list that lags reality is worse than none.
 

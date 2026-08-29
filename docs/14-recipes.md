@@ -637,7 +637,7 @@ git diff                  # look first
 git checkout -- .         # revert all tracked files
 ```
 
-⚠ There is no remote, so a commit is your only backup. See
+⚠ A commit is only a backup once it is **pushed**. See
 [12-system-layer.md](12-system-layer.md#backups).
 
 ---
