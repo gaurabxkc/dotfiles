@@ -23,6 +23,24 @@ local function active_color_scheme()
   return (name:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+-- WezTerm ships a scheme for every palette in the collection except Osaka
+-- Jade, which is an omarchy theme with no upstream iTerm2/Gogh entry. Defining
+-- it here means theme.txt can name it like any of the built-ins.
+-- Source: omarchy themes/osaka-jade/colors.toml.
+config.color_schemes = {
+  ["Osaka Jade"] = {
+    background = "#111c18",
+    foreground = "#C1C497",
+    cursor_bg = "#F7E8B2",
+    cursor_border = "#F7E8B2",
+    cursor_fg = "#111c18",
+    selection_bg = "#32473B",
+    selection_fg = "#C1C497",
+    ansi = { "#111c18", "#FF5345", "#549e6a", "#459451", "#509475", "#D2689C", "#2DD5B7", "#C1C497" },
+    brights = { "#53685B", "#db9f9c", "#63b07a", "#E5C736", "#ACD4CF", "#75bbb3", "#8CD3CB", "#F7E8B2" },
+  },
+}
+
 config.color_scheme = active_color_scheme()
 
 -- 2. ONT (JetBrains Mono Nerd Font)

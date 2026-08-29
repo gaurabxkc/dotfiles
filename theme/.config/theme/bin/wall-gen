@@ -130,6 +130,20 @@ CATALOGUE = {
         ("mohrs-circle", {"diagram": "mohrs-circle", **TALL}),
         ("nabla", {"math": r"\a{\nabla}", **GLYPH}),
     ],
+    # Deep green and stone-heavy, for a city built on soft ground: what the
+    # earth pushes with, and the one subtraction the whole subject rests on.
+    "osaka-jade": [
+        (
+            "rankine-active",
+            {"math": r"K_a = \a{\tan^2\p{45\degree - \frac{\phi}{2}}}"},
+        ),
+        ("effective-stress", {"math": r"\sigma\prime = \a{\sigma - u}"}),
+        ("retaining-wall", {"diagram": "retaining-wall"}),
+        (
+            "bet-on-the-ground",
+            {"prose": ["a wall is a bet", r"on the \a{ground}"], "width": 0.46},
+        ),
+    ],
     # Neon and vertical: what a tower stands on, and what shakes it.
     "tokyo-night": [
         ("natural-frequency", {"math": r"f_n = \a{\frac{1}{2\pi}\sqrt{\frac{k}{m}}}"}),
@@ -155,10 +169,11 @@ CATALOGUE = {
 # *under* an editor's text, not to be an empty field, and one palette takes that
 # somewhere the others do not. Measured, the eight BG0s run:
 #
-#     catppuccin 17.7   kanagawa 22.5   tokyo-night 22.6   rose-pine 24.4
-#     everforest 34.2   dracula  34.5   gruvbox     40.0   nord      51.6
+#     catppuccin 17.7   osaka-jade 18.9   kanagawa 22.5   tokyo-night 22.6
+#     rose-pine  24.4   everforest 34.2   dracula  34.5   gruvbox     40.0
+#     nord       51.6
 #
-# Seven of them span 17.7-40.0. Nord's #2e3440 sits 22 above the top of that,
+# Eight of them span 17.7-40.0. Nord's #2e3440 sits 22 above the top of that,
 # and a nord wallpaper came out washed for it: the same ink, with far less
 # behind it to push against.
 #

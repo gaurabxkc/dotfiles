@@ -89,7 +89,7 @@ Keep this handy. Most changes need one of these, not a reboot.
 ### Change the colour theme
 
 ```sh
-theme-set --list      # see the eight
+theme-set --list      # see the nine
 theme-set kanagawa    # switch
 ```
 

@@ -291,6 +291,9 @@ reads unambiguously.
 | `gtk` | `gtk-3.0` + `gtk-4.0` + `~/.gtkrc-2.0` |
 | `qt` | `qt5ct` + `qt6ct` + `Kvantum` |
 | `xdg` | `mimeapps.list` + `environment.d/` |
+| `brave` | `brave-flags.conf` — one file, but the `--load-extension` line in it is what makes the browser follow the theme |
+| `yazi` | `theme.toml` only. The flavor beside it is generated and gitignored |
+| `git` | `~/.gitconfig`, which `[include]`s the generated colour file |
 | `zsh` `bash` `vim` `x11` `starship` | shell and editor dotfiles |
 
 `gtk` and `qt` group several directories because they are one concern, not one

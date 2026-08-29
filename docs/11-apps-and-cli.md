@@ -106,8 +106,21 @@ btop reads its theme at startup, so a theme switch takes effect next launch.
 fastfetch
 ```
 
-The distro logo plus system specs. `config.jsonc` is 321 lines, entirely
-hand-maintained — `theme-set` doesn't touch it.
+The distro logo plus system specs. `config.jsonc` is 321 lines and hand-maintained,
+**except for its colours** — `gen_fastfetch` rewrites those in place, the same
+partly-generated arrangement `ghostty/config` has for its one `theme =` line.
+
+fastfetch takes `#RRGGBB` directly since v2.42, so these are exact palette
+values rather than the nearest ANSI code: `display.color.keys` → `ACCENT`,
+`title` → `ACCENT2`, `output` → `FG1`, `separator` → `FG3`, the title module's
+`user`/`host` → `ACCENT`/`ACCENT2`, the nine `logo.color` slots → a ramp across
+the palette, and every module's `green`/`yellow`/`red` thresholds → the matching
+semantic tokens.
+
+⚠ **The threshold keys are two different things with the same name.**
+`"green": "32"` is a colour; `"green": 50` is a percentage in the memory, swap
+and disk modules. `gen_fastfetch`'s sed only matches a *quoted* value, which is
+what keeps it from overwriting the five numeric ones with a colour.
 
 Shows: OS, host, kernel, uptime, packages, shell, display, DE/WM, theme, icons,
 font, cursor, terminal, CPU, GPU, memory, swap, disk, local IP, battery, power
@@ -187,18 +200,50 @@ Three ways to play Spotify, which is more than necessary:
 | Tool | Status |
 |---|---|
 | **spotify-launcher** | The official client. `SUPER + S`, and what the window rule targets |
-| `spotify-player` | A TUI client. Configured (`theme = "dracula"`, 320 kbps, media controls, cover art cache) |
-| `ncspot` | Another TUI client. Config file is **0 bytes** — all defaults. Effectively abandoned |
+| `spotify-player` | A TUI client. **The binary is not installed** — only `~/.config/spotify-player/` and a `~/.cache/spotify-player/` with credentials survive. Themed anyway, so a reinstall lands matched |
+| `ncspot` | Another TUI client. Installed (1.3.4), but its config is **0 bytes** — all defaults |
 
-`spicetify` customises the official client: `color_scheme = Retro`, the
-`marketplace` and `lyrics-plus` custom apps, and various UI tweaks.
+`spicetify` customises the official client: the `marketplace` and `lyrics-plus`
+custom apps, plus various UI tweaks. It is **not a pacman package** — it lives at
+`~/.spicetify/spicetify`, installed by hand.
 
 > `spotify-player/app.toml` contains a `client_id` — a Spotify OAuth application
 > identifier. It's public by design rather than secret, but treat the file as
 > sensitive if you ever share it. Actual OAuth tokens live in
-> `~/.cache/spotify-player/`, not in the config.
+> `~/.cache/spotify-player/`, not in the config. **This is why `app.toml` is not
+> a stow package** — its one theme line is edited in place, not generated.
 
-None of these follow the desktop theme.
+### The official client keeps its own theme, on purpose
+
+`theme-set` does **not** touch spicetify. The official client stays on
+`current_theme = marketplace`, `color_scheme = Marketplace`, because the
+Marketplace theme is the one wanted — a matching Spotify is not worth losing it.
+
+There was a `gen_spicetify` briefly. It generated a `Themes/desk/color.ini` from
+the palette and pointed `current_theme` at it, and it worked; it was removed
+because switching `current_theme` away from `marketplace` is the cost, and that
+trade is not worth making. Do not re-add it without deciding that again.
+
+⚠ **The known consequence, which is unchanged and not caused by this:**
+`Themes/marketplace/color.ini` is *empty* — a bare `[Marketplace]` header.
+Marketplace keeps its colours in localStorage, inside Spotify's Chromium
+profile. When that profile is wiped the colours go with it and the theme has to
+be re-picked in the Marketplace app. That is the price of the Marketplace theme
+and it is a deliberate choice.
+
+The **TUI** client is themed, because it costs nothing — no patching, no
+restart, no theme to give up:
+
+| File | Written by |
+|---|---|
+| `~/.config/spotify-player/theme.toml` | `gen_spotify_player` — one `[[themes]]` palette table |
+
+It is not in the repo, for the same reason `~/.local/share/rofi/themes/` is not:
+it is rewritten wholesale on every switch. `app.toml` selects it with
+`theme = "desk"` and is hand-owned.
+
+`ncspot` is deliberately not generated: its config is empty and nothing here
+uses it.
 
 ---
 
@@ -207,7 +252,7 @@ None of these follow the desktop theme.
 | Tool | Config | Notes |
 |---|---|---|
 | `htop` | `htop/htoprc` | **Self-rewriting** — htop overwrites it whenever you change a setting in its UI. Two-column layout, mouse enabled, 1.5 s refresh |
-| `yazi` | none | Terminal file manager. Launch with `y` (the shell wrapper that follows its directory) |
+| `yazi` | `yazi/theme.toml` (+ a generated flavor) | Terminal file manager. Launch with `y` (the shell wrapper that follows its directory). Had no config at all before it was themed — see [08-shell.md](08-shell.md#the-cli-follows-the-theme-too) |
 | `yay` | none | AUR helper, running on defaults |
 | `thefuck` | all defaults | Every setting commented out. Aliased as `fuck` and `fk` |
 | `rclone` | `rclone/rclone.conf` | One remote, `gdrive` (personal Google Drive). Mount point appears to be `~/GDRIVE` |
@@ -301,7 +346,7 @@ control to Kvantum, and their `color_scheme_path` points at a *static*
 `darker.conf`.
 
 ⚠ **Only catppuccin and gruvbox-material have real Kvantum themes.** The other
-six palettes carry `KVANTUM="__fallback__:Kv*"` and get a generic dark theme with
+seven palettes carry `KVANTUM="__fallback__:Kv*"` and get a generic dark theme with
 a warning. Nothing can be installed to fix this — no Kvantum theme exists for
 them. See [06-theme-system.md](06-theme-system.md#known-limitations).
 
@@ -316,6 +361,50 @@ the desktop from `theme/state`.
 All five are now `false`. nwg-look still previews themes and shows you what's
 installed; `theme-set` owns the files.
 → [15-gotchas](15-gotchas-and-known-issues.md#nwg-look-silently-fought-theme-set)
+
+### Brave — the browser chrome
+
+Chromium has no runtime theme API and no CLI to set one. The only way in is an
+extension, so `theme-set`'s `gen_brave` writes one:
+
+```
+~/.config/theme/generated/brave-theme/manifest.json
+```
+
+Manifest v3, `theme.colors` only — flat colour, no image assets, matching every
+other generated surface here. `frame` takes `BG1`, the same value waybar's
+`surface_container` takes, so the browser agrees with the **bar** rather than
+with the wallpaper. `toolbar` is `BG2`, tab text `FG0`/`FG2`, new-tab link
+`ACCENT`.
+
+`brave-flags.conf` points at it:
+
+```
+--load-extension=/home/gaurab/.config/theme/generated/brave-theme
+```
+
+Two things about that line:
+
+- **It must be absolute.** `/usr/bin/brave` word-splits the flags file rather
+  than running it through a shell, so `~` arrives literally and the flag
+  silently does nothing.
+- **Brave re-reads an unpacked extension at launch**, which is the whole reload
+  story — there is nothing to signal, and a theme change lands on the next
+  restart. `gen_brave` says so in its `✓` line.
+
+⚠ **Chrome 137 removed `--load-extension` — in Chrome-*branded* builds only.**
+Chromium, Chrome-for-Testing and other Chromium browsers, Brave among them, were
+explicitly excluded
+([PSA](https://groups.google.com/a/chromium.org/g/chromium-extensions/c/1-g8EFx2BBY/m/S0ET5wPjCAAJ)).
+Verified working on Brave 151. It is upstream policy, though, so if it ever
+breaks the fallback is Brave's own **Appearance → Use GTK theme**, which rides
+the GTK theme `gen_gtk` already sets. Zero maintenance, but only ever
+approximate — GTK here is name-based, and `osaka-jade` for instance borrows
+`Everforest-Green-Dark`.
+
+`brave-flags.conf` is a stow package (`brave/`) precisely so that
+`--load-extension` line survives a fresh clone. Without it `install.sh` builds a
+machine where the generator runs and nothing consumes it.
 
 ---
 

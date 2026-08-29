@@ -1,6 +1,6 @@
 # Desktop theme switcher
 
-One command repaints the whole desktop. Eight themes, each with a folder of matching
+One command repaints the whole desktop. Nine themes, each with a folder of matching
 minimal wallpapers -- one is picked at random every time you switch.
 
 The desktop is described by **independent axes**. The palette is one; every other
@@ -42,7 +42,7 @@ wall-gen rose-pine --force # one theme, redrawing what is already there
 ```
 
 Themes: `catppuccin` `dracula` `everforest` `gruvbox-material` `kanagawa` `nord`
-`rose-pine` `tokyo-night`
+`osaka-jade` `rose-pine` `tokyo-night`
 
 Fonts: `iosevka` `jetbrains` `plain`. `desk-font` is the rofi picker for them
 (`SUPER + ALT + W`); see [`desk/`](../../../desk/.config/desk/README.md).
@@ -218,7 +218,7 @@ Kvantum theme exists, so use a generic one and warn.
 
 A bar profile is waybar's *arrangement and geometry* the way a palette is
 colours. It names no colour and no font: those arrive through the generated
-`tokens/colors.css` and `tokens/fonts.css`, which is what lets three bars, eight
+`tokens/colors.css` and `tokens/fonts.css`, which is what lets three bars, nine
 palettes and three fonts coexist without a file per combination.
 
 ```
@@ -265,7 +265,7 @@ PROMPT_TEMPLATE        a filename in templates/, e.g. "starship-pure.toml"
 `gen_starship` writes `starship.toml` as *the template, then the generated
 `[palettes.theme]` block*. A template therefore names **colours only by palette
 name** -- `fg:green`, `bg:surface0` -- and never a hex value, which is what lets
-twelve prompts and eight palettes coexist without 96 files.
+twelve prompts and nine palettes coexist without 108 files.
 
 The block defines exactly these names, and they are the only legal ones:
 
@@ -508,14 +508,33 @@ reload.)
 
 ## Known limitations
 
-- **Qt apps don't match on 6 themes.** Only catppuccin and gruvbox-material have
+- **Qt apps don't match on 7 themes.** Only catppuccin and gruvbox-material have
   real Kvantum themes; the rest fall back to generic dark ones. Nothing to install
   — no Kvantum theme exists for them. Closing this means hand-authoring Kvantum
   SVG themes.
 - **Urgent workspaces on nord** sit at 2.46:1 contrast, because nord's red
   (`#bf616a`) is muted by design and the palette has no brighter one.
-- **WezTerm is not installed**, so its scheme names are unverified live. They come
-  from the same upstream source ghostty uses and match byte-for-byte.
+- **WezTerm is not installed**, so its scheme names are unverified live. Eight
+  come from the same upstream source ghostty uses and match byte-for-byte; Osaka
+  Jade has no upstream entry at all and is defined by hand in `wezterm.lua`.
+- **Brave's theme rides an upstream policy decision.** `gen_brave` writes an
+  unpacked extension and `brave-flags.conf` loads it with `--load-extension`.
+  Chrome 137 removed that flag in Chrome-*branded* builds; Brave was explicitly
+  excluded and it is verified on Brave 151, but that could change. Fallback is
+  Brave's Appearance -> "Use GTK theme", which is approximate.
+- **The official Spotify client is not themed, deliberately.** It stays on the
+  Marketplace theme, which is worth more than a matching one. A `gen_spicetify`
+  existed briefly and was removed -- switching `current_theme` away from
+  `marketplace` was the price and it is not worth paying. The TUI client is
+  themed, because it costs nothing.
+- **`spotify-player`'s binary is not installed** -- only its config dir is. Its
+  `theme.toml` is generated anyway, on the wezterm precedent, so a reinstall
+  lands matched. Unverified live for the same reason wezterm is.
+- **osaka-jade borrows everforest's GTK theme** (`Everforest-Green-Dark`), the
+  nearest installed dark green. It is the only palette whose GTK apps are a
+  deliberate approximation rather than a match; its terminals are exact,
+  because the collection ships those itself
+  (`ghostty/.config/ghostty/themes/osaka-jade`).
 
 ## Adding a theme
 

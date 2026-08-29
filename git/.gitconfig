@@ -1,0 +1,11 @@
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+
+# Colours follow the desktop theme. theme-set regenerates the included file on
+# every switch; nothing in THIS file is generated, so it stays hand-owned.
+[include]
+	path = ~/.config/git/theme.gitconfig

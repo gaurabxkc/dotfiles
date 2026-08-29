@@ -1,0 +1,10 @@
+# Hand-owned. This file only names the flavor; the colours live in
+# ~/.config/yazi/flavors/desk.yazi/flavor.toml, which theme-set regenerates on
+# every switch.
+#
+# yazi merges this file OVER the flavor, and this one wins -- so anything set
+# here permanently overrides the theme. That is the point of the split: put
+# personal overrides here, never colours you want to follow the palette.
+[flavor]
+dark  = "desk"
+light = "desk"

@@ -107,7 +107,7 @@ SUPER + W          theme picker        SUPER + ALT + L lock
 Print              screenshot          SUPER + Print   screenshot a region
 
 # themes
-theme-set --list                 list the eight
+theme-set --list                 list the nine
 theme-set kanagawa               switch
 wall-set --random                new wallpaper, same colours
 wall-audit --all                 check wallpaper brightness

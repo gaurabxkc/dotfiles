@@ -502,3 +502,58 @@ def golden_spiral(ctx, p):
 
 def h_full_label():
     return 900.0 / ((1 + math.sqrt(5)) / 2) + 96
+
+
+@diagram("retaining-wall")
+def retaining_wall(ctx, p):
+    """A cantilever wall and the active pressure triangle it is designed for.
+
+    The subject is the triangle: earth pressure is not a load you look up, it
+    is a thing that grows linearly with depth, and the rest of the design --
+    the taper, the heel, where the resultant lands -- follows from that shape.
+    """
+    fg, dim, ac, struct = p["fg"], p["dim"], p["accent"], p["struct"]
+
+    H = 460.0  # stem height -- everything else is proportioned off it
+    slab_t = 86.0
+    toe, heel = -180.0, 270.0
+    stem_top_w, stem_bot_w = 56.0, 100.0
+    p_max = 235.0  # horizontal reach of the pressure diagram at the base
+
+    # Founding level, and the backfill surface the pressure is measured from.
+    polyline(ctx, [(toe - 320, slab_t), (heel + 260, slab_t)], struct, LW_STRUCTURE)
+    hatch(ctx, toe - 320, heel + 260, slab_t, dim, depth=24.0, step=26.0)
+    polyline(ctx, [(0.0, -H), (heel + 260, -H)], struct, LW_STRUCTURE)
+    hatch(ctx, 30.0, heel + 260, -H, dim, depth=22.0, step=30.0)
+
+    # The wall: base slab, then a stem tapering to the vertical back face at
+    # x = 0, which is the face the pressure acts on.
+    polyline(
+        ctx,
+        [(toe, 0.0), (heel, 0.0), (heel, slab_t), (toe, slab_t)],
+        struct, LW_STRUCTURE, close=True,
+    )
+    polyline(
+        ctx,
+        [(0.0, -H), (0.0, 0.0), (-stem_bot_w, 0.0), (-stem_top_w, -H)],
+        struct, LW_STRUCTURE, close=True,
+    )
+
+    # The triangle, and the arrows that say which way it pushes. Both accent:
+    # this is the one thing the drawing exists to show.
+    y_r = -H / 3  # the resultant acts at the centroid, a third of the way up
+    polyline(ctx, [(0.0, -H), (p_max, 0.0), (0.0, 0.0)], ac, LW_SUBJECT)
+    for i in range(1, 6):
+        y = -H + i * (H / 6)
+        if abs(y - y_r) < H / 12:  # the slot the resultant takes
+            continue
+        arrow(ctx, p_max * (y + H) / H, y, 10.0, y, ac, LW_AUX, size=15.0)
+
+    arrow(ctx, p_max * 0.62, y_r, 10.0, y_r, ac, LW_SUBJECT, size=24.0)
+    label(ctx, "P_a", p_max * 0.62 + 26, y_r, ac, ac, anchor="lc")
+
+    dimension(ctx, heel + 300, -H, heel + 300, 0.0, dim)
+    label(ctx, "H", heel + 330, -H / 2, fg, ac, anchor="lc")
+    dimension(ctx, -stem_bot_w - 90, y_r, -stem_bot_w - 90, 0.0, dim, size=12.0)
+    label(ctx, r"\frac{H}{3}", -stem_bot_w - 116, y_r / 2, dim, dim, size=38.0,
+          anchor="rc")

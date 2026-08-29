@@ -95,6 +95,14 @@ SOURCES=(
 "nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/nord_triangles.png|png"
 "nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/pixelcity.png|png|pixel-city.png"
 "nord|$RAW/linuxdotexe/nordic-wallpapers/master/wallpapers/pixelmoon.png|png|pixel-moon.png"
+# Omarchy ships osaka-jade with four backgrounds; two of them survive the rule
+# above. omarchy.png is a brand-logo wallpaper, and 3-mountain-moon.jpg is a
+# daylit green landscape that audits at mean luminance 110 against a limit of
+# 70 -- it is a lovely image and it would wash the bar out. These come off
+# master, not the default branch: master carries the jpg originals, quattro
+# re-encoded them to webp, and jpg is what this list and awww already handle.
+"osaka-jade|$RAW/basecamp/omarchy/master/themes/osaka-jade/backgrounds/1-glowing-city.jpg|jpg|glowing-city.jpg"
+"osaka-jade|$RAW/basecamp/omarchy/master/themes/osaka-jade/backgrounds/2-shaded-entrance.jpg|jpg|shaded-entrance.jpg"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/contour-line.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/maze.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/noise-line.png|png"

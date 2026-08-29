@@ -198,6 +198,23 @@ ghostty +list-themes
 If you want to pin one theme permanently regardless of the desktop theme, remove
 `GHOSTTY=` from the palette files — `gen_ghostty()` will warn and skip.
 
+### `ghostty/themes/` — the one theme Ghostty doesn't ship
+
+Eight of the nine palettes name a bundled scheme. Osaka Jade is an omarchy
+theme with no upstream Ghostty entry, so the collection carries its own:
+
+```
+ghostty/.config/ghostty/themes/osaka-jade
+```
+
+Ghostty searches `$XDG_CONFIG_HOME/ghostty/themes` **before** its own resources
+directory, so `theme = osaka-jade` resolves there with nothing else to
+configure. `ghostty +list-themes` marks it `(user)`. Its values are omarchy's
+`themes/osaka-jade/colors.toml` rendered through omarchy's own
+`ghostty.conf.tpl`, so the terminal is what that theme gives you there — one
+quirk included: ANSI 3, nominally yellow, really is a green (`#459451`). The
+desktop's semantic `YELLOW` is not; see the note in `theme/palettes/osaka-jade.sh`.
+
 ### Common changes
 
 | Goal | Setting |
@@ -250,6 +267,12 @@ Gruvbox Material Dark
 `theme-set` overwrites that file; `wezterm.lua` itself is hand-maintained. This
 is a cleaner arrangement than Ghostty's — the generated data is fully separated
 from the config you edit.
+
+The name has to resolve to a scheme WezTerm knows. Eight of the nine are
+built-in; **Osaka Jade is defined in `wezterm.lua`** under `config.color_schemes`,
+for the same reason Ghostty needs a user theme file — there is no upstream
+iTerm2/Gogh entry for it. WezTerm is not installed here, so that block is
+unverified live.
 
 ---
 

@@ -84,7 +84,7 @@ JSON files in `waybar/modules/`. This means when you want to change your
 keybindings you open `binds.lua`, not a 900-line monolith.
 
 **Idea 2 — colours come from one place and are generated into everything else.**
-There are eight colour themes. Picking one rewrites the colours in Waybar,
+There are nine colour themes. Picking one rewrites the colours in Waybar,
 Hyprland, the lock screen, Rofi, btop, Ghostty, GTK apps, Qt apps, the shell
 prompt and Neovim — automatically, from a single 14-line palette file.
 

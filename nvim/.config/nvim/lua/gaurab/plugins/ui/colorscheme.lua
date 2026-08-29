@@ -131,6 +131,24 @@ return {
 		end,
 	},
 
+	-- Bamboo -- the colorscheme omarchy's osaka-jade theme selects.
+	{
+		"ribru17/bamboo.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("bamboo").setup({
+				-- "vulgaris" is the dark jade variant; "multiplex" is the darker one.
+				style = "vulgaris",
+				transparent = true,
+				code_style = {
+					comments = { italic = true },
+					keywords = { italic = true },
+				},
+			})
+		end,
+	},
+
 	-- Theme persistence: remembers your last theme across restarts.
 	--
 	-- priority 900 is deliberate and must stay BELOW every theme above (1000):

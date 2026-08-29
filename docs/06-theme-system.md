@@ -1,6 +1,6 @@
 # 06 — The theme system
 
-One command repaints the entire desktop. Eight themes, and every one of them
+One command repaints the entire desktop. Nine themes, and every one of them
 recolours Waybar, Hyprland, the lock screen, notifications, Rofi, btop, Ghostty,
 WezTerm, GTK apps, Qt apps, the shell prompt and Neovim — from a single 14-line
 palette file.
@@ -18,7 +18,7 @@ it omits: the wallpaper tools, and the complete generated-file table.
 
 ```sh
 theme-set                  # print the current theme
-theme-set --list           # list all eight, current one starred
+theme-set --list           # list all nine, current one starred
 theme-set kanagawa         # switch
 theme-set kanagawa         # re-run: same colours, new random wallpaper
 
@@ -32,10 +32,10 @@ theme-fetch-wallpapers     # one-time download; --force to re-fetch
 wall-gen                   # draw the typeset wallpapers from the palettes
 ```
 
-The eight themes:
+The nine themes:
 
 `catppuccin` · `dracula` · `everforest` · `gruvbox-material` · `kanagawa` ·
-`nord` · `rose-pine` · `tokyo-night`
+`nord` · `osaka-jade` · `rose-pine` · `tokyo-night`
 
 A wallpaper is picked at random from the theme's folder on **every run**,
 including re-applying the same theme — so switching back and forth doesn't give
@@ -138,7 +138,11 @@ Hex is written **without** a leading `#` — every consumer adds its own.
 themes that must already be installed. Two sentinel values exist:
 
 - `BTOP="__generate__"` — no stock btop theme exists, so generate one from the
-  palette. Used by catppuccin and rose-pine.
+  palette. Used by catppuccin, osaka-jade and rose-pine.
+- `BAT="__generate__"` — same idea, and the more common case: six of the nine
+  palettes had been naming a bat theme that was merely *close*. Only catppuccin,
+  dracula and nord name a real match; the rest generate. See
+  [08-shell.md](08-shell.md#-bat-stopped-being-a-guess).
 - `KVANTUM="__fallback__:KvDark"` — no Kvantum theme exists for this palette, so
   use a generic dark one and print a warning.
 
@@ -150,9 +154,17 @@ This distinction explains why some apps match perfectly and others don't:
 Waybar, SwayNC, Hyprland borders and shadow, hyprlock, Rofi, btop, Starship,
 zathura, and fzf's colours.
 
+Three of those live **outside the repo** — the two Spotify files and
+`~/.local/share/rofi/themes/`. Same rule in each case: a file rewritten
+wholesale on every switch does not belong in git. `brave-theme/` sits under
+`theme/generated/`, which is already gitignored.
+
 **Name-based** — the theme must be installed as a system package: GTK2/3/4,
 Kvantum, xsettingsd, Ghostty, WezTerm, Neovim, bat. If the named theme isn't present,
-you get a fallback and a warning.
+you get a fallback and a warning. Two names are supplied by this repo rather
+than by a package, because osaka-jade has no upstream terminal scheme:
+`ghostty/.config/ghostty/themes/osaka-jade` and the `config.color_schemes` block
+in `wezterm.lua` — see [09-terminals.md](09-terminals.md).
 
 ---
 
@@ -171,7 +183,7 @@ The whole file is rewritten. Anything you add is gone on the next switch.
 | `waybar/tokens/colors.css` | 40 `@define-color` declarations |
 | `waybar/tokens/fonts.css` | The bar's three-tier font stack + size (from the font profile) |
 | `hypr/modules/colors.lua` | Border and shadow colours |
-| `btop/themes/catppuccin.theme`, `btop/themes/rose-pine.theme` | Only these two — the rest use stock system themes |
+| `btop/themes/catppuccin.theme`, `btop/themes/osaka-jade.theme`, `btop/themes/rose-pine.theme` | Only these three — the rest use stock system themes |
 | `wezterm/theme.txt` | Just the scheme name |
 | `~/.local/share/nvim/last_theme.txt` | Just the colorscheme name |
 | `~/.local/share/rofi/themes/<slug>.rasi` | Built from whichever `theme/templates/rofi-<launcher>.rasi` the launcher profile names |
@@ -179,6 +191,12 @@ The whole file is rewritten. Anything you add is gone on the next switch.
 | `starship.toml` | The prompt profile's template + the generated palette block |
 | `swaync/config.json` | Four keys only (`widgets`, the two widths, `positionX`) from the panel profile |
 | `theme/generated/shell.sh` | `BAT_THEME` + `FZF_DEFAULT_OPTS`, sourced by `.zshrc` |
+| `theme/generated/brave-theme/manifest.json` | A Chromium theme extension. Brave loads it via `--load-extension` in `brave-flags.conf` |
+| `~/.config/bat/themes/desk.tmTheme` | A TextMate theme, when the palette says `BAT="__generate__"` |
+| `~/.config/yazi/flavors/desk.yazi/flavor.toml` + `tmtheme.xml` | yazi's colours; the tmTheme is the same file bat gets |
+| `~/.config/eza/theme.yml` | eza's filekinds, perms, sizes, git status |
+| `~/.config/git/theme.gitconfig` | git's diff/status/branch colours, `[include]`d from `~/.gitconfig` |
+| `~/.config/spotify-player/theme.toml` | One `[[themes]]` palette table, selected by `theme = "desk"` in the hand-owned `app.toml` |
 | `theme/state` | Current theme, one line per axis, and the wallpaper. Runtime only, gitignored |
 
 These all carry a header saying so:
@@ -247,6 +265,8 @@ package, it must stay tracked.
 | `~/.gtkrc-2.0` | `gtk-theme-name=` | GTK2 apps. Also written by nwg-look |
 | `xsettingsd/xsettingsd.conf` | `Net/ThemeName` | Icon theme, cursor, Xft |
 | `Kvantum/kvantum.kvconfig` | `theme=` | *(that's the whole file)* |
+| `fastfetch/config.jsonc` | the four `display.color` keys, nine `logo.color` slots, `user`/`at`/`host`, and each module's **quoted** `green`/`yellow`/`red` | the other ~300 lines: modules, icons, ordering |
+| `~/.gitconfig` | nothing — but it carries the `[include]` that pulls in the generated file | all of it |
 | `zathura/zathurarc` | The eight colour lines | Keybindings, scroll step, `recolor` |
 
 ### Symlinks — created or deleted
@@ -271,10 +291,9 @@ Everything else. `fastfetch`, `mpv`, `htop`, `spicetify`, `spotify-player`,
 Two music clients keep their own colours, because they're niche enough that
 adding a generator step isn't worth the maintenance:
 
-| Where | Currently |
-|---|---|
-| `spotify-player/app.toml` | `theme = "dracula"` |
-| `spicetify` `color_scheme` | `Retro` |
+| Where | Currently | Why |
+|---|---|---|
+| `spicetify` `color_scheme` | `Marketplace` | **deliberate** — the Marketplace theme is the one wanted, and following the palette would mean giving it up. See [11-apps-and-cli.md](11-apps-and-cli.md#the-official-client-keeps-its-own-theme-on-purpose) |
 
 > `bat`, `fzf`, `zathura` and GTK2 used to be on this list. They now follow the
 > theme — bat and fzf through the generated `theme/generated/shell.sh`, zathura
@@ -377,7 +396,7 @@ reach 13 megapixels — too slow to decode on every launch. Delete the cache
 directory to force a rebuild.
 
 ⚠ **The covers are hand-made.** `theme-fetch-wallpapers` does *not* create them —
-seven of the eight are symlinks to one of the wallpapers beside them, made by
+eight of the nine are symlinks to one of the wallpapers beside them, made by
 hand. A new theme without one shows a flat accent swatch instead of an image.
 The "Adding a theme" checklist in `theme/README.md` doesn't mention this.
 
@@ -439,11 +458,12 @@ wall-gen --size 3840x2400   # default is 2560x1600
 wall-gen --out DIR          # somewhere other than ~/Pictures/Wallpapers
 ```
 
-Four per theme, 32 in all: two equations, one engineering line diagram, and one
+Four per theme, 36 in all: two equations, one engineering line diagram, and one
 other piece — an oversized glyph, a line of type, or Devanagari. Content is
 matched to the palette's character, and leans on civil engineering: Manning's
 equation under everforest, Euler buckling under dracula, Terzaghi's bearing
-capacity under tokyo-night, the wave equation under kanagawa.
+capacity under tokyo-night, the wave equation under kanagawa, Rankine's active
+pressure under osaka-jade.
 
 | Role | Token | |
 |---|---|---|
@@ -454,15 +474,16 @@ capacity under tokyo-night, the wave equation under kanagawa.
 | furniture | `FG3` | dimension lines, hatching, ground |
 
 ⚠ **One palette does not use its `BG0` as drawn.** `BG0` is chosen to sit under
-an editor's text, not to be an empty field, and measured across the eight it
+an editor's text, not to be an empty field, and measured across the nine it
 runs:
 
 ```
-catppuccin 17.7   kanagawa 22.5   tokyo-night 22.6   rose-pine 24.4
-everforest 34.2   dracula  34.5   gruvbox     40.0   nord      51.6
+catppuccin 17.7   osaka-jade 18.9   kanagawa 22.5   tokyo-night 22.6
+rose-pine  24.4   everforest 34.2   dracula  34.5   gruvbox     40.0
+nord       51.6
 ```
 
-Seven span 17.7–40.0; nord's `#2e3440` sits 22 above the top of that, and its
+Eight span 17.7–40.0; nord's `#2e3440` sits 22 above the top of that, and its
 wallpapers came out washed — the same ink with far less behind it to push
 against. So `field()` in `bin/wall-gen` scales a `BG0` above `FIELD_TRIGGER`
 (40.0, the band's top) toward black until it reaches `FIELD_TARGET` (34.0,
@@ -601,7 +622,7 @@ the marks read as one vocabulary instead of as punctuation.
   against all three font profiles' charsets.
 
 A template names **colours only by palette name**, never a hex value — that is
-what lets twelve prompts and eight palettes coexist without 96 files. The
+what lets twelve prompts and nine palettes coexist without 108 files. The
 generated block defines exactly these, and they are the only legal names:
 
 ```
@@ -674,7 +695,7 @@ only cares that the folder isn't empty.
    the `THEMES=(...)` array at `theme/bin/theme-set:19`:
 
    ```sh
-   THEMES=(catppuccin dracula everforest gruvbox-material kanagawa nord rose-pine tokyo-night mytheme)
+   THEMES=(catppuccin dracula everforest gruvbox-material kanagawa nord osaka-jade rose-pine tokyo-night mytheme)
    ```
 
 4. **Add wallpapers** — three ways, and `wall-gen` is the one that needs
@@ -769,7 +790,7 @@ switches between them.
 everything else through unchanged.
 
 So: **edit the template to change font, width, line count or padding.** Those
-flow into all eight generated themes on the next switch.
+flow into all nine generated themes on the next switch.
 
 ```rasi
 font: "FiraCode Nerd Font Medium 12";
@@ -784,7 +805,7 @@ Do **not** edit the five colour lines there (overwritten), and do not edit
 
 ## Known limitations
 
-**Qt apps don't match on six of eight themes.** Only catppuccin and
+**Qt apps don't match on seven of nine themes.** Only catppuccin and
 gruvbox-material have real Kvantum themes; the rest fall back to a generic dark
 one. There's nothing to install — no Kvantum theme exists for them. Closing this
 gap means hand-authoring Kvantum SVG themes.

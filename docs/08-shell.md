@@ -168,7 +168,7 @@ The `↑` binding is `history-search-backward`, not plain "previous command". Ty
 | `FZF_DEFAULT_COMMAND` | `fd --hidden --strip-cwd-prefix --exclude .git` | fzf uses fd |
 | `NVM_DIR` | `$HOME/.nvm` | |
 
-### bat and fzf colours are generated
+### The CLI follows the theme too
 
 `BAT_THEME` and `FZF_DEFAULT_OPTS` are **not** set in `.zshrc` any more. They come
 from a generated file, sourced in section 3.5:
@@ -178,9 +178,47 @@ from a generated file, sourced in section 3.5:
 ```
 
 ⚠ `theme/generated/shell.sh` is fully generated — edit
-`theme/palettes/<slug>.sh` instead (each palette has a `BAT=` field naming the
-closest available bat theme; the fzf colours are derived from the palette tokens
-directly). Then `theme-set <slug>` and open a new shell.
+`theme/palettes/<slug>.sh` instead. Then `theme-set <slug>` and open a new shell.
+
+`shell.sh` is only the part that has to be an environment variable. Four more
+tools are themed by generated **files**, so they need no shell involvement at
+all:
+
+| Tool | File | Note |
+|---|---|---|
+| `bat` | `~/.config/bat/themes/desk.tmTheme` | only when the palette says `BAT="__generate__"` |
+| `eza` | `~/.config/eza/theme.yml` | the five `ls` aliases in section 4 |
+| `git` | `~/.config/git/theme.gitconfig` | pulled in by an `[include]` in `~/.gitconfig` |
+| `yazi` | `~/.config/yazi/flavors/desk.yazi/` | `flavor.toml` + `tmtheme.xml` |
+
+#### ⚠ `BAT=` stopped being a guess
+
+A palette's `BAT=` used to name the nearest stock bat theme, and only three of
+the nine were honest: catppuccin, dracula and nord name their real upstream
+themes. The other six were approximations — tokyo-night on `TwoDark`, kanagawa
+on `Catppuccin Frappe`, everforest and osaka-jade both on `zenburn`.
+
+Those six now say `BAT="__generate__"`, the same sentinel `BTOP=` has always
+used, and `gen_tmtheme` builds a TextMate theme from the palette instead. bat
+identifies a theme by the `name` key *inside* the file, so `BAT_THEME=desk` is
+what `shell.sh` exports.
+
+The same generated file is written a second time as yazi's `tmtheme.xml`, which
+is what its preview pane highlights with — one theme, two consumers. That copy
+is written **unconditionally**, even when a palette names a stock bat theme;
+skipping it left yazi previewing in the previous theme's colours.
+
+`bat cache --build` takes seconds, so it only runs when the colours actually
+moved. Re-running `theme-set` for a new wallpaper does not rebuild it.
+
+#### ⚠ Two ways to silently defeat this
+
+- **`LS_COLORS` or `EZA_COLORS`** take precedence over `eza/theme.yml` and turn
+  it off completely. Neither is set anywhere here; `desk-doctor` checks it stays
+  that way.
+- **git config treats `#` as a comment.** Every colour in `theme.gitconfig` is
+  quoted (`new = "#549e6a"`) for that reason. Unquoted, git parses the value as
+  empty, loads the file without complaint, and colours nothing.
 
 > These used to be hardcoded here — `BAT_THEME` pinned to Catppuccin Mocha and a
 > fixed navy fzf palette — so both stayed put through every theme switch.
