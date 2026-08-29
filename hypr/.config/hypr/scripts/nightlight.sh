@@ -40,10 +40,12 @@ start() {
 }
 
 stop() {
+    # Killing the resident process is the whole of "off": wlr-gamma-control
+    # hands the ramp back to the compositor on disconnect. Do NOT add a
+    # `gammastep -m wayland -x` reset here -- for the same reason, that
+    # command can never apply-and-quit, so it hangs forever holding the
+    # neutral ramp, and the stray process makes is_on() report "on" for good.
     pkill -x gammastep
-    # The compositor restores the original ramp on disconnect, but ask
-    # explicitly in case another client left an adjustment behind.
-    gammastep -m wayland -x >/dev/null 2>&1 || true
     notify-send -t 2000 "Night light" "Off" 2>/dev/null || true
 }
 
