@@ -1,0 +1,34 @@
+#!/usr/bin/env sh
+# ======================================================================
+# cliamp-launch -- single source of truth for cliamp's startup flags.
+# ======================================================================
+# cliamp's config.toml accepts only a `theme` key and per-provider
+# sections ([spotify], [ytmusic], ...). `cliamp setup` writes nothing
+# else, and its TOML decoder ignores unknown keys silently -- so a
+# guessed `provider = "spotify"` looks like it worked and does nothing.
+# Every behavioural setting is therefore a CLI flag, and flags have no
+# home in the config file.
+#
+# Keeping them here rather than in the zsh alias means the terminal and
+# the .desktop entry cannot drift apart; both call this script.
+#
+# --provider    no config key exists for it; radio is the default
+# --visualizer  see `cliamp vis list` (29 modes)
+# --eq-preset   Flat|Rock|Jazz|Acoustic|Loudness|Bass Boost|
+#               Treble Boost|Electronic|Late Night|Vocal
+# --vol         startup volume in dB, range [-30, +6]
+#
+# The theme is deliberately NOT set here: theme-set owns it, writing
+# `theme = "..."` into config.toml so cliamp follows a theme switch
+# like every other app. See theme/.config/theme/bin/theme-set gen_cliamp.
+#
+# "$@" passes through, so `cliamp-launch status`, `cliamp-launch spotify
+# reset` etc. still work -- urfave/cli wants global flags before the
+# subcommand, which is exactly the order this produces.
+
+exec cliamp \
+    --provider spotify \
+    --visualizer ClassicPeak \
+    --eq-preset Flat \
+    --vol 0 \
+    "$@"
