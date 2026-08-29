@@ -48,7 +48,12 @@ hl.on("hyprland.start", function()
 		-- systemd-failed-units module then reported as a red warning icon.
 	end
 
-	hl.exec_cmd("hypridle")
+	-- No hypridle here either. hypridle.service is WantedBy=graphical-session.target,
+	-- so starting the session target below brings it up and PartOf= takes it down
+	-- cleanly with the compositor. Exec'ing it here made this the second of four
+	-- owners -- the other two being desk-power's pkill/setsid pair -- and left the
+	-- process orphaned at logout, which is the failure hyprland-session.target was
+	-- written to end.
 
 	-- Lock at login by calling lock.sh, not hyprlock, and not `loginctl
 	-- lock-session`.

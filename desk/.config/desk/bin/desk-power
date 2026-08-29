@@ -7,8 +7,16 @@
 # failing silently.
 #
 # The idle ladder lives in hypr/hypridle.conf (6 stages, 240s dim -> 1800s
-# suspend). "Keep awake" kills hypridle rather than editing that file, so the
-# ladder is never mutated and a restart restores it exactly.
+# suspend). "Keep awake" stops the hypridle unit rather than editing that file,
+# so the ladder is never mutated and a restart restores it exactly.
+#
+# Through systemctl, not pkill/setsid. hypridle is started by
+# hypridle.service (WantedBy=graphical-session.target), so this menu is a
+# second owner of a daemon it did not start: `pkill` left the unit believing it
+# was up, and `setsid hypridle` put a copy in a brand-new session that outlived
+# the compositor entirely. Two hypridles means two idle ladders both firing
+# lock and both running on_lock_cmd, and the mic mute/unmute can interleave to
+# leave the mic live.
 
 set -uo pipefail
 . "$HOME/.config/desk/lib/menu.sh"
@@ -46,7 +54,10 @@ $list") || return
         note "Power" "Profile: $choice" || note "Power" "Could not set $choice"
 }
 
-idle_running() { pgrep -x hypridle >/dev/null; }
+# hypridle is a systemd user unit (WantedBy=graphical-session.target), not a
+# process this menu owns. Ask systemd, so the answer matches what the toggle
+# below actually does.
+idle_running() { systemctl --user is-active --quiet hypridle.service; }
 
 battery_line() {
     local cap status
@@ -72,9 +83,9 @@ $idle
     case "$choice" in
         *"Power profile"*) profile_menu ;;
         *"Keep awake"*)
-            pkill -x hypridle && note "Power" "Idle timeout off -- screen will stay on" ;;
+            systemctl --user stop hypridle.service && note "Power" "Idle timeout off -- screen will stay on" ;;
         *"Resume idle"*)
-            setsid hypridle >/dev/null 2>&1 &
+            systemctl --user start hypridle.service
             note "Power" "Idle timeout back on" ;;
         *brightness*)
             command -v brightnessctl >/dev/null || { note "Power" "brightnessctl not found"; continue; }

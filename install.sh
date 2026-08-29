@@ -168,6 +168,20 @@ for u in "${SYS_ENABLE[@]}"; do
     run sudo systemctl enable "$u" && ok "enabled $u"
   fi
 done
+# User units. These are the daemons the compositor used to start by hand from
+# autostart.lua, which left them owned by nothing: orphaned at logout, and
+# duplicated the moment anything enabled the unit that already existed for them.
+# Enabled here so graphical-session.target owns their lifetime, and so the
+# intended state is recorded rather than living only as a symlink on one laptop.
+USER_ENABLE=(hypridle.service)
+for u in "${USER_ENABLE[@]}"; do
+  if systemctl --user is-enabled "$u" &>/dev/null; then
+    ok "$u already enabled (user)"
+  else
+    run systemctl --user enable "$u" && ok "enabled $u (user)"
+  fi
+done
+
 # Pure boot tax: holds network-online.target for a link this desktop never
 # blocks on. Explicitly disabled rather than left to chance.
 if systemctl is-enabled NetworkManager-wait-online.service &>/dev/null; then
