@@ -173,12 +173,29 @@ done
 # duplicated the moment anything enabled the unit that already existed for them.
 # Enabled here so graphical-session.target owns their lifetime, and so the
 # intended state is recorded rather than living only as a symlink on one laptop.
-USER_ENABLE=(hypridle.service)
+USER_ENABLE=(hypridle.service cliphist-text.service cliphist-image.service)
 for u in "${USER_ENABLE[@]}"; do
   if systemctl --user is-enabled "$u" &>/dev/null; then
     ok "$u already enabled (user)"
   else
     run systemctl --user enable "$u" && ok "enabled $u (user)"
+  fi
+done
+
+# Masked, not merely disabled. cliphist.service ships with cliphist and its
+# vendor preset is `enabled`, so a `systemctl preset-all` or a package update
+# reapplying presets would start it -- and it runs a single untyped
+# `wl-paste --watch`, which takes only the offer's preferred type. That would
+# add a third watcher AND be the one that silently drops images. The two typed
+# units above replace it. Masking is recorded here rather than left as a bare
+# symlink in ~/.config/systemd/user, which is how the swaync mask survived five
+# days past its reason.
+USER_MASK=(cliphist.service)
+for u in "${USER_MASK[@]}"; do
+  if [[ $(systemctl --user is-enabled "$u" 2>/dev/null) == masked ]]; then
+    ok "$u already masked (user)"
+  else
+    run systemctl --user mask "$u" && ok "masked $u (user)"
   fi
 done
 

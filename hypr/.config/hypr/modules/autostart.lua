@@ -100,8 +100,10 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("udiskie")
 	hl.exec_cmd("awww-daemon")
 
-	hl.exec_cmd("wl-paste --type text --watch cliphist store")
-	hl.exec_cmd("wl-paste --type image --watch cliphist store")
+	-- The two clipboard watchers are cliphist-text.service and
+	-- cliphist-image.service (this repo's systemd package), brought up with the
+	-- session target above. Started from here they reparented to PID 1 and
+	-- outlived the compositor.
 end)
 
 -- Take the session target down with the compositor.

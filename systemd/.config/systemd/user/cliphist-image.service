@@ -1,0 +1,30 @@
+# One of two clipboard watchers, replacing the exec_cmd pair autostart.lua used
+# to run.
+#
+# Why not the cliphist.service Arch ships: that runs a single untyped
+# `wl-paste --watch`, which takes only the offer's preferred MIME type -- in
+# practice text -- so images never reach cliphist at all. Two typed watchers is
+# what cliphist's own documentation calls for, so this package ships both and
+# masks the vendor unit (see install.sh USER_MASK) rather than enabling a unit
+# that would quietly cost image history.
+#
+# Bound to the session for the reason hyprland-session.target exists: started
+# by hand these reparented to PID 1 and outlived the compositor, and any
+# enablement of the vendor unit -- whose preset is `enabled` -- would have
+# added a duplicate watcher, giving two copies of every clipboard entry with no
+# error anywhere.
+
+[Unit]
+Description=Clipboard history watcher (images)
+Documentation=https://github.com/sentriz/cliphist
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/wl-paste --type image --watch cliphist store
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
