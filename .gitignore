@@ -73,14 +73,6 @@ hyprlock/.config/hyprlock/layouts/wall.conf
 hypr/.config/hypr/monitors.conf
 hypr/.config/hypr/workspaces.conf
 
-# --- Which shell stack this machine boots ---
-# One word, read by modules/autostart.lua: "quickshell", or anything else for
-# the waybar + swaync stack. Machine-local on purpose -- it is the rollback
-# switch for the Quickshell migration, and a half-migrated laptop and a fresh
-# clone should not have to agree on which shell is trustworthy today. Absent
-# means waybar, so a clone that has never heard of Quickshell still boots.
-hypr/.config/hypr/shell.conf
-
 # --- Nested git repo: ghostty's shader collection ---
 # Cloned from upstream and versioned on its own. It lives inside the ghostty
 # package because ghostty/config references ~/.config/ghostty/shaders/... and

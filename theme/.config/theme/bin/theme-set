@@ -1776,12 +1776,13 @@ reload_all() {
     if pgrep -x waybar >/dev/null; then
         killall -SIGUSR2 waybar 2>/dev/null && reloaded+=("waybar")
     fi
-    # Gated on the shell selector, not just on `qs` being installed. With the
-    # waybar stack live there is nothing listening, and spawning a doomed ipc
-    # call on every theme switch is work for no one. Flip shell.conf back to
-    # quickshell and this wakes up again.
-    if [[ $(head -n1 "$HOME/.config/hypr/shell.conf" 2>/dev/null) == quickshell ]] \
-        && command -v qs >/dev/null; then
+    # Gated on quickshell actually RUNNING, the same way the swaync nudge below
+    # is gated on `pgrep -x swaync`. This used to read the one-word
+    # ~/.config/hypr/shell.conf shell selector -- the fifth copy of that parse in
+    # the tree -- which is gone now that waybar is the shell. Asking whether the
+    # process is there is both simpler and more honest than asking which shell
+    # was configured: it is right even for a quickshell someone started by hand.
+    if pgrep -x qs >/dev/null && command -v qs >/dev/null; then
         # Quickshell reads state and the palette itself, so there is nothing to
         # regenerate for it -- this only nudges it to re-read.
         #

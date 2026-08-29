@@ -7,29 +7,17 @@
 local terminal = "ghostty"
 local fileManager = "nemo"
 
--- Which shell owns the pickers. Same one-word selector autostart reads, for the
--- same reason: while the Quickshell migration is in flight, both stacks have to
--- keep working, and a keybind that opens nothing is worse than an old one.
+-- The pickers are rofi and the desk menu, unconditionally.
 --
--- Under "quickshell" these become ipc calls into the running shell. Under
--- anything else they stay exactly the rofi commands they have always been.
-local function shell_is_quickshell()
-	local f = io.open(os.getenv("HOME") .. "/.config/hypr/shell.conf")
-	if not f then
-		return false
-	end
-	local word = (f:read("l") or ""):match("%S+")
-	f:close()
-	return word == "quickshell"
-end
+-- There used to be a pick() helper here choosing between these and `qs ipc`
+-- calls, driven by a one-word ~/.config/hypr/shell.conf that autostart.lua,
+-- waybar-special-fullscreen.lua, Shell.qml and theme-set each parsed with their
+-- own copy of the same six lines. That switch is gone: waybar is the shell, and
+-- quickshell/ is kept as dormant code rather than a runtime option. See
+-- docs/19.
 
-local qs = shell_is_quickshell()
-local function pick(quickshell_cmd, rofi_cmd)
-	return qs and quickshell_cmd or rofi_cmd
-end
-
-local launcher = pick("qs -c shell ipc call launcher drun", "rofi -show drun -show-icons")
-local runner = pick("qs -c shell ipc call launcher run", "rofi -show run")
+local launcher = "rofi -show drun -show-icons"
+local runner = "rofi -show run"
 local browser = "brave"
 local youtube = browser .. " --app=https://youtube.com"
 -- local spotify = browser .. " --app=https://spotify.com"
@@ -40,27 +28,22 @@ local gemini = browser .. " --app=https://gemini.google.com/u/1/app?pageId=none"
 local discord = "vesktop"
 local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
-local themePicker = pick("qs -c shell ipc call menu open theme", "~/.config/theme/bin/theme-pick")
-local wallpaperPicker = pick("qs -c shell ipc call menu open wallpaper", "~/.config/theme/bin/wall-pick")
-local barPicker = pick("qs -c shell ipc call menu open bar", "~/.config/theme/bin/bar-pick")
-local launcherPicker = pick("qs -c shell ipc call menu open launcher", "~/.config/theme/bin/launcher-pick")
-local promptPicker = pick("qs -c shell ipc call menu open prompt", "~/.config/theme/bin/prompt-pick")
-local panelPicker = pick("qs -c shell ipc call menu open panel", "~/.config/theme/bin/panel-pick")
+local themePicker = "~/.config/theme/bin/theme-pick"
+local wallpaperPicker = "~/.config/theme/bin/wall-pick"
+local barPicker = "~/.config/theme/bin/bar-pick"
+local launcherPicker = "~/.config/theme/bin/launcher-pick"
+local promptPicker = "~/.config/theme/bin/prompt-pick"
+local panelPicker = "~/.config/theme/bin/panel-pick"
 -- desk-menu is the nested control menu; every entry below is the same script
 -- reached by its path into the tree, so the menu and the keybinds can never
 -- disagree about what an action does.
--- Only the ROOT menu. The five deep links below cannot be built by appending
--- to this -- `ipc call menu open` takes a single name, and the extra path words
--- were being ignored, which silently opened the root menu instead of jumping
--- where the key said. Each deep link names its own target.
-local deskMenu = pick("qs -c shell ipc call menu open desk", "~/.config/desk/bin/desk-menu")
-local powerMenu = pick("qs -c shell ipc call menu open power", "~/.config/hypr/scripts/powermenu.sh")
+local deskMenu = "~/.config/desk/bin/desk-menu"
+local powerMenu = "~/.config/hypr/scripts/powermenu.sh"
 -- Screenshot Commands
 local shot_full_clip = "grim - | wl-copy"
 local shot_area_clip = 'grim -g "$(slurp)" - | wl-copy'
 local shot_area_file = 'grim -g "$(slurp)" ~/Pictures/screenshot_$(date +%Y%m%d_%H%M%S).png'
-local clip_hist = pick("qs -c shell ipc call launcher clip",
-	"cliphist list | rofi -dmenu -display-columns 2 | cliphist decode | wl-copy ")
+local clip_hist = "cliphist list | rofi -dmenu -display-columns 2 | cliphist decode | wl-copy "
 ---------------------
 ---- KEYBINDINGS ----
 ---------------------
@@ -95,7 +78,7 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(spotify))
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd(pick("qs -c shell ipc call panel toggle", "swaync-client -t -sw")))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("swaync-client -t -sw"))
 --
 --
 --
@@ -124,15 +107,15 @@ hl.bind(mainMod .. " + ALT + Space", hl.dsp.exec_cmd(deskMenu))
 -- through the menu -- and it keeps its long-standing SUPER+ALT+W rather than
 -- joining the SUPER+CTRL family above.
 hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(
-	pick("qs -c shell ipc call menu open font", deskMenu .. " style font")))
+	deskMenu .. " style font"))
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(
-	pick("qs -c shell ipc call menu open wifi", deskMenu .. " system wifi")))
+	deskMenu .. " system wifi"))
 hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(
-	pick("qs -c shell ipc call menu open bluetooth", deskMenu .. " system bluetooth")))
+	deskMenu .. " system bluetooth"))
 hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(
-	pick("qs -c shell ipc call menu open audio", deskMenu .. " system audio")))
+	deskMenu .. " system audio"))
 hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(
-	pick("qs -c shell ipc call menu open displays", deskMenu .. " system displays")))
+	deskMenu .. " system displays"))
 hl.bind(mainMod .. " + ALT + Q", hl.dsp.exec_cmd(powerMenu))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
 hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))

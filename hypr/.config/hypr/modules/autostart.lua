@@ -8,45 +8,33 @@
 -- -- Or execute your favorite apps at launch like this:
 --
 
--- Which shell stack to start. One word in ~/.config/hypr/shell.conf (gitignored,
--- machine-local): "quickshell", or anything else for the waybar + swaync stack.
+-- Waybar is the shell.
 --
--- This is the rollback switch for the Quickshell migration. If the new shell
--- misbehaves, write "waybar" into that file and relogin -- no git revert, no
--- reinstall. Missing file means waybar, so a fresh clone boots the old stack.
-local function shell_choice()
-	local f = io.open(os.getenv("HOME") .. "/.config/hypr/shell.conf")
-	if not f then
-		return "waybar"
-	end
-	local word = (f:read("l") or ""):match("%S+")
-	f:close()
-	return word or "waybar"
-end
-
+-- There was a rollback switch here: one word in ~/.config/hypr/shell.conf chose
+-- between this stack and Quickshell, and four other files parsed the same file
+-- with their own copy of the same six lines. It has served its purpose -- the
+-- migration is not in flight any more -- so it is gone, and with it an entire
+-- dimension of state. Every "which shell is live" question had two answers, the
+-- branch not running was never exercised, and state applied for one leaked into
+-- the other: the masked swaync.service was correct on 22 Aug for Quickshell and
+-- wrong by 27 Aug under waybar, unnoticed for five days.
+--
+-- quickshell/ is kept as dormant code, alongside sway/ and wezterm/ -- see
+-- docs/19 for what reviving it would take.
 hl.on("hyprland.start", function()
-	if shell_choice() == "quickshell" then
-		hl.exec_cmd("qs -c shell -d")
+	hl.exec_cmd("nm-applet")
+	hl.exec_cmd("blueman-applet")
+	hl.exec_cmd("waybar")
 
-		-- No nm-applet or blueman-applet here. They existed only to put a
-		-- network and a bluetooth icon in waybar's tray; Quickshell talks to
-		-- NetworkManager and BlueZ directly, so the applets would be two extra
-		-- processes contributing two duplicate tray items.
-	else
-		hl.exec_cmd("nm-applet")
-		hl.exec_cmd("blueman-applet")
-		hl.exec_cmd("waybar")
-
-		-- No swaync here. It ships two D-Bus activation files
-		-- (org.freedesktop.Notifications and org.erikreider.swaync.cc), both
-		-- pointing at swaync.service, so the first request on either name starts
-		-- the daemon -- waybar's own `swaync-client -swb` does exactly that at
-		-- login. Exec'ing it here as well raced with that: this copy won the
-		-- bus name, systemd's copy exited with "already running", Restart=
-		-- on-failure retried it 5x and hit the start limit, leaving
-		-- swaync.service permanently failed -- which waybar's
-		-- systemd-failed-units module then reported as a red warning icon.
-	end
+	-- No swaync here. It ships two D-Bus activation files
+	-- (org.freedesktop.Notifications and org.erikreider.swaync.cc), both
+	-- pointing at swaync.service, so the first request on either name starts
+	-- the daemon -- waybar's own `swaync-client -swb` does exactly that at
+	-- login. Exec'ing it here as well raced with that: this copy won the
+	-- bus name, systemd's copy exited with "already running", Restart=
+	-- on-failure retried it 5x and hit the start limit, leaving
+	-- swaync.service permanently failed -- which waybar's
+	-- systemd-failed-units module then reported as a red warning icon.
 
 	-- No hypridle here either. hypridle.service is WantedBy=graphical-session.target,
 	-- so starting the session target below brings it up and PartOf= takes it down

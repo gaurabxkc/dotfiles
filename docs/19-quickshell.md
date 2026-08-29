@@ -1,25 +1,62 @@
 # 19 — Quickshell
 
-The QML shell that replaces waybar, swaync and rofi. **Mid-migration**: it is
-built and runs, but nothing points at it until you flip one word.
+The QML shell that was written to replace waybar, swaync and rofi. **Dormant**:
+the code is complete and kept, and nothing starts it.
 
 ---
 
-## The switch
+## Why it is dormant, and not deleted
 
-`~/.config/hypr/shell.conf` holds one word. Gitignored, machine-local.
+Waybar is the shell. Quickshell joins the category this repo already has a name
+for — *inert but kept*, alongside `sway/`, `wezterm/` and
+`hyprlock/layouts/` → [15](15-gotchas-and-known-issues.md#inert-but-kept-files).
+The code works; it is simply not wired to anything.
 
+There used to be a runtime switch: one word in `~/.config/hypr/shell.conf`
+selected the stack, and **five** separate files parsed that file with their own
+copy of the same six lines — `autostart.lua`, `binds.lua`,
+`waybar-special-fullscreen.lua`, `Config/Shell.qml` and `theme-set`. It was the
+right thing while the migration was in flight and the wrong thing afterwards,
+because it doubled the state space permanently:
+
+- every "which shell is live" question had two answers,
+- the branch you were not running was never exercised, and
+- state applied for one branch leaked into the other.
+
+That last one is not hypothetical. `swaync.service` was masked on 22 Aug so
+Quickshell could own `org.freedesktop.Notifications` — correct at the time. The
+switch went back to waybar; the mask did not, and a dead notification daemon
+stayed dead for five days
+→ [15](15-gotchas-and-known-issues.md#a-masked-swayncservice-made-a-dead-notification-daemon-permanent).
+
+The switch is gone. `shell.conf` is gone with it.
+
+## Reviving it by hand
+
+Nothing here is automated on purpose — starting a second shell is a decision,
+not a keybind.
+
+```sh
+systemctl --user stop swaync.service   # see the warning below first
+qs -c shell -d
 ```
-quickshell     -> autostart runs `qs -c shell -d`
-anything else  -> autostart runs waybar (swaync follows by D-Bus activation)
-```
 
-`modules/autostart.lua` and `modules/binds.lua` both read it, so the keybinds
-follow the bar. Under `quickshell` the picker binds become `qs ipc call`;
-otherwise they stay the rofi commands they have always been. A missing or
-malformed file means waybar, so the failure mode is the stack that works.
+Three things to know before you do:
 
-This is the rollback. Not a git revert — one word and a relogin.
+1. **The notification bus is winner-takes-all.** Quickshell wants
+   `org.freedesktop.Notifications`; swaync answers to that name via D-Bus
+   activation, so whichever asks first wins and the loser cannot recover without
+   being killed. Stop swaync first. `Config/Shell.qml` now hardcodes
+   `primary: true` — if this is running at all, someone meant it.
+2. **Waybar will still be up**, started by `autostart.lua`, reserving the top
+   exclusive zone. Stop it too, or expect two bars.
+3. **`waybar-special-fullscreen.lua` will fight you.** It signals waybar on
+   fullscreen and probes a layer namespace named `waybar`; `Bar.qml` does the
+   same job as a property binding. Do not load that module.
+
+The picker keybinds are rofi and `desk-menu` now, unconditionally — reviving
+Quickshell does not move them back, and `Ipc/` still accepts the
+`qs -c shell ipc call …` commands directly if you want them.
 
 ---
 

@@ -200,10 +200,9 @@ rough edges, including several that look like bugs but are deliberate.
 **If you want to understand it properly:** read 01 through 13 in order.
 
 **If you are looking at the Quickshell migration:**
-[19-quickshell.md](19-quickshell.md). The QML shell that replaces waybar, swaync
-and rofi is built and runs, but nothing points at it until
-`~/.config/hypr/shell.conf` says so. Until then 04, 05 and 16 still describe the
-live desktop.
+[19-quickshell.md](19-quickshell.md). The QML shell that was written to replace
+waybar, swaync and rofi. Complete, kept, and dormant — nothing starts it, and
+the switch that used to is gone. 04, 05 and 16 describe the live desktop.
 
 ---
 
