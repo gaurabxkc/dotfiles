@@ -9,3 +9,19 @@
 # 15-gotchas as a known limitation; the alternative is inventing a colour nord
 # does not have.
 contrast|nord urgent only 2.46:1
+
+# The Quickshell lock screen is built but deliberately not armed (844c43f), so
+# its two PAM stacks are recorded in system/etc without being installed into
+# /etc. quickshell/lock/Auth.qml names both, so they are kept rather than
+# deleted -- arming the locker means applying them, and that is a decision, not
+# a repair. Until then this is the repo describing a thing it is not doing.
+etc|recorded but not applied to /etc: pam.d/quickshell-fprint
+etc|recorded but not applied to /etc: pam.d/quickshell-lock
+
+# Iosevka comes from a hand-built slim subset in ~/.local/share/fonts/
+# iosevka-slim, not from the full ttf-iosevka-nerd package -- which is why
+# fc-list finds every face the theme asks for while pacman has no iosevka at
+# all. The package STAYS in pacman.txt on purpose: a fresh clone has no
+# ~/.local/share/fonts, and should get working fonts from the installer rather
+# than a font check that fails on a machine nobody has hand-fed yet.
+packages|listed but not installed: ttf-iosevka-nerd

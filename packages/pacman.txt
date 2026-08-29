@@ -72,6 +72,7 @@ nvm
 nvme-cli
 nwg-displays
 nwg-look
+obsidian
 opencv
 pacman-contrib
 papirus-icon-theme

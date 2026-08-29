@@ -8,6 +8,7 @@
 brave-bin
 catppuccin-gtk-theme-mocha
 claude-desktop
+cliamp
 dracula-gtk-theme
 everforest-gtk-theme-git
 gruvbox-material-gtk-theme-git
@@ -22,6 +23,7 @@ localsend-bin
 nordic-theme
 opencv4
 otf-new-computer-modern
+pam-fprint-grosshack
 python-jupytext
 quickshell-git
 rose-pine-gtk-theme

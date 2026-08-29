@@ -41,4 +41,18 @@ while read -r rel; do
   fi
 done < <(cd "$SRC" && find . -type f -printf '%P\n' | sort)
 
-(( changed )) || echo "  nothing to do -- repo and /etc agree"
+# Exit status, so this can gate something.
+#
+# It used to end on `(( changed )) || echo ...`, whose status is 0 either way:
+# true when changed, and the echo's own 0 when not. So --diff reported drift on
+# stdout and then told its caller everything was fine, which is why nothing ever
+# called it. desk-doctor's `etc` section does now.
+#
+# Only --diff signals drift this way. push and pull END drift, so a run that
+# changed something is a success, not a failure.
+if (( changed )); then
+  [[ $MODE == diff ]] && exit 1
+else
+  echo "  nothing to do -- repo and /etc agree"
+fi
+exit 0

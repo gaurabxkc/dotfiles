@@ -305,14 +305,181 @@ else
 fi
 
 # ======================================================================
-if (( JSON )); then
-    printf '{"theme":"%s","passed":%d,"baselined":%d,"failed":%d,"failures":[' \
-        "$THEME" "$PASSES" "$BASELINED" "${#FAILS[@]}"
-    for i in "${!FAILS[@]}"; do
-        (( i )) && printf ','
-        printf '{"section":"%s","problem":"%s"}' "${FAILS[i]%%|*}" "${FAILS[i]#*|}"
+# 7. Ownership. Every "two owners for one resource" bug this config has had --
+#    the masked swaync, hypridle started four ways, the lock screen with three
+#    entry points -- was invisible until it misbehaved. These assert the
+#    arrangement instead of trusting it.
+#
+#    The unit lists are READ FROM install.sh rather than repeated here. Two
+#    hand-synced lists is the same bug one level up.
+# ======================================================================
+section "ownership"
+
+installer="$DOTFILES/install.sh"
+read_array() { sed -n "s/^$1=(\(.*\))\s*$/\1/p" "$installer" 2>/dev/null | tr ' ' '\n' | grep -v '^$'; }
+
+if [[ -f $installer ]]; then
+    while read -r u; do
+        [[ -n $u ]] || continue
+        case "$(systemctl --user is-enabled "$u" 2>/dev/null)" in
+            enabled|enabled-runtime|linked|linked-runtime|static|indirect) pass "$u enabled" ;;
+            masked) fail "$u is MASKED but install.sh enables it" ;;
+            *)      fail "$u should be enabled (install.sh USER_ENABLE) but is not" ;;
+        esac
+    done < <(read_array USER_ENABLE)
+
+    # Masked, not merely disabled. `disabled` is not a decision: these units all
+    # carry vendor preset `enabled`, so one `systemctl preset-all` or a package
+    # update reapplying presets silently starts a second owner.
+    while read -r u; do
+        [[ -n $u ]] || continue
+        if [[ $(systemctl --user is-enabled "$u" 2>/dev/null) == masked ]]; then
+            pass "$u masked"
+        else
+            fail "$u should be masked (install.sh USER_MASK) -- its preset would re-enable it"
+        fi
+    done < <(read_array USER_MASK)
+else
+    fail "install.sh not found, cannot check unit ownership"
+fi
+
+# A daemon that has a unit must not ALSO be exec'd by the compositor. This is
+# the swaync bug and the hypridle bug in one check.
+autostart="$DOTFILES/hypr/.config/hypr/modules/autostart.lua"
+if [[ -f $autostart ]]; then
+    dupes=0
+    for bin in hypridle wl-paste gammastep swaync cliphist; do
+        if grep -qE "^[^-]*exec_cmd\(\"$bin( |\")" "$autostart"; then
+            fail "autostart.lua execs $bin, which is owned by a unit"
+            dupes=1
+        fi
     done
-    printf ']}\n'
+    (( dupes )) || pass "autostart.lua execs nothing that a unit owns"
+else
+    fail "autostart.lua not found"
+fi
+
+# ======================================================================
+# 8. Lock. lock.sh holds an flock for as long as hyprlock lives; two lockers
+#    fighting over the single ext_session_lock_v1 is the crash screen. Any
+#    other place that runs hyprlock walks past that guard.
+#
+#    hyprlock/scripts/ is excluded: docs/15 lists it as inert-but-kept, and its
+#    one hyprlock call carries a comment saying not to wire it up as-is.
+# ======================================================================
+section "lock"
+
+# COMMAND POSITION only: at the start of a line, after a ;&| separator, or
+# inside Hyprland's exec_cmd(". A loose match on the word flagged every comment
+# that discusses the lock, and $hyprlockDir in hyprlock.conf -- seven false
+# positives, which is how a checker stops being read.
+lock_re='^[[:space:]]*(exec[[:space:]]+)?hyprlock([[:space:]]|$)'
+lock_re+='|exec_cmd\("hyprlock'
+lock_re+='|[;&|][[:space:]]*(exec[[:space:]]+)?hyprlock([[:space:]]|$)'
+owners=$(grep -rlE "$lock_re" \
+             "$DOTFILES/hypr" "$DOTFILES/desk" "$DOTFILES/waybar" "$DOTFILES/swaync" \
+             2>/dev/null | grep -v '/hyprlock/scripts/' || true)
+if [[ -z $owners ]]; then
+    fail "nothing runs hyprlock -- lock.sh should"
+elif [[ $owners == "$DOTFILES/hypr/.config/hypr/scripts/lock.sh" ]]; then
+    pass "lock.sh is the only thing that runs hyprlock"
+else
+    while read -r f; do
+        [[ -n $f && $f != "$DOTFILES/hypr/.config/hypr/scripts/lock.sh" ]] || continue
+        fail "runs hyprlock outside lock.sh: ${f#$DOTFILES/}"
+    done <<< "$owners"
+fi
+
+# ======================================================================
+# 9. Systemd. A failed unit is the bar's red triangle; a mask nobody recorded
+#    is how a dead notification daemon stayed dead for five days.
+# ======================================================================
+section "systemd"
+
+failed=$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | grep -v '^$' || true)
+if [[ -z $failed ]]; then pass "no failed user units"
+else while read -r u; do [[ -n $u ]] && fail "failed user unit: $u"; done <<< "$failed"; fi
+
+failed_sys=$(systemctl --system --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | grep -v '^$' || true)
+if [[ -z $failed_sys ]]; then pass "no failed system units"
+else while read -r u; do [[ -n $u ]] && fail "failed system unit: $u"; done <<< "$failed_sys"; fi
+
+case "$(systemctl --user is-active hyprland-session.target 2>/dev/null)" in
+    active) pass "hyprland-session.target active" ;;
+    *)      fail "hyprland-session.target not active -- nothing is bound to the compositor" ;;
+esac
+
+# Any mask that install.sh does not account for. The swaync mask was applied by
+# hand for a reason that expired, and nothing ever asked about it again.
+expected_masks=$(read_array USER_MASK | sort)
+actual_masks=$(systemctl --user list-unit-files --state=masked --no-legend --plain 2>/dev/null \
+               | awk '{print $1}' | grep -v '^$' | sort || true)
+unexpected=$(comm -13 <(printf '%s\n' "$expected_masks") <(printf '%s\n' "$actual_masks") 2>/dev/null || true)
+if [[ -z $unexpected ]]; then
+    pass "no unrecorded masks"
+else
+    while read -r u; do [[ -n $u ]] && fail "masked but not recorded in install.sh: $u"; done <<< "$unexpected"
+fi
+
+# ======================================================================
+# 10. /etc. system/apply.sh knows what the system layer should look like; it
+#     just never had an exit status anyone could act on. It does now.
+# ======================================================================
+section "etc"
+
+if [[ -x $DOTFILES/system/apply.sh ]]; then
+    etcout=$("$DOTFILES/system/apply.sh" --diff 2>/dev/null)
+    if [[ -z $(printf '%s\n' "$etcout" | grep -E '^  (new|DIFFERS)') ]]; then
+        pass "/etc matches system/etc"
+    else
+        # IFS= matters: a bare `read` strips the leading whitespace that
+        # apply.sh's output is aligned with, so patterns anchored on it silently
+        # matched nothing and this section reported neither pass nor fail.
+        while IFS= read -r line; do
+            case "$line" in
+                *"new     /etc/"*) fail "recorded but not applied to /etc: ${line##*new     /etc/}" ;;
+                *"DIFFERS /etc/"*) fail "/etc differs from repo: ${line##*DIFFERS /etc/}" ;;
+            esac
+        done < <(printf '%s\n' "$etcout" | grep -E '^  (new|DIFFERS)')
+    fi
+else
+    fail "system/apply.sh missing or not executable"
+fi
+
+# ======================================================================
+# 11. Packages. install.sh checks the manifest against the system; nothing ever
+#     checked the system against the manifest, so anything installed by hand
+#     and relied on since is missing from a fresh box with no warning.
+# ======================================================================
+section "packages"
+
+manifest=$(cat "$DOTFILES/packages/pacman.txt" "$DOTFILES/packages/aur.txt" 2>/dev/null \
+           | sed 's/#.*//' | tr -d ' \t' | grep -v '^$' | sort -u)
+if [[ -z $manifest ]]; then
+    fail "packages manifests are empty or missing"
+else
+    explicit=$(pacman -Qeq 2>/dev/null | sort -u)
+    missing=$(comm -23 <(printf '%s\n' "$manifest") <(printf '%s\n' "$explicit"))
+    extra=$(comm -13 <(printf '%s\n' "$manifest") <(printf '%s\n' "$explicit"))
+    if [[ -z $missing ]]; then pass "every listed package is installed"
+    else while read -r pkg; do [[ -n $pkg ]] && fail "listed but not installed: $pkg"; done <<< "$missing"; fi
+    if [[ -z $extra ]]; then pass "nothing installed by hand is unlisted"
+    else while read -r pkg; do [[ -n $pkg ]] && fail "installed but not in a manifest: $pkg"; done <<< "$extra"; fi
+fi
+
+# ======================================================================
+if (( JSON )); then
+    # Through jq, not printf. section and problem carry file paths and package
+    # names, and a single " or \\ in one of them produced output that parsed as
+    # nothing at all -- which matters now that a waybar module reads this.
+    printf '%s\n' "${FAILS[@]+"${FAILS[@]}"}" \
+        | jq -R -s --arg theme "$THEME" \
+             --argjson passed "$PASSES" --argjson baselined "$BASELINED" \
+             --argjson failed "${#FAILS[@]}" '
+        {theme: $theme, passed: $passed, baselined: $baselined, failed: $failed,
+         failures: (split("\n") | map(select(length > 0)) | map(
+             (index("|")) as $i |
+             {section: .[0:$i], problem: .[$i+1:]}))}' -c
 elif (( ! QUIET )); then
     if (( ${#FAILS[@]} )); then
         printf '\n\033[31m%d problem(s)\033[0m, %d ok' "${#FAILS[@]}" "$PASSES"
