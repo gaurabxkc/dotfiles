@@ -1,0 +1,35 @@
+# Run desk-doctor once per session and leave the result where the bar can read
+# it.
+#
+# Why a unit and a file rather than a waybar exec: the doctor takes ~5s -- it
+# shells out to `stow -n` for every package, queries pacman twice, and runs a
+# python contrast pass over nine palettes. That is fine once at login and
+# absurd on a bar interval, so the cost is paid here and custom/doctor just
+# reads the JSON.
+#
+# The sleep is not superstition. This unit is pulled in BY hyprland-session.target,
+# so without it the doctor runs while that target is still activating and while
+# hypridle and the two cliphist watchers are still starting -- and it would
+# report the very things it exists to watch as broken. 20s puts it comfortably
+# after the session settles; nothing is waiting on the result.
+
+[Unit]
+Description=Check that the desktop is in the state it claims to be in
+Documentation=file:%h/dotfiles/desk/.config/desk/bin/desk-doctor
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/sleep 20
+# `-` so a non-zero exit (the doctor found something) is not a unit failure.
+# A failed unit here would be self-defeating: the doctor's own systemd section
+# reports failed units, so finding a problem would create a second one.
+ExecStart=-/usr/bin/bash -c '%h/.config/desk/bin/desk-doctor --json > "${XDG_RUNTIME_DIR}/desk-doctor.json"'
+# Nudge waybar so the pill updates the moment the result lands, rather than at
+# the next poll.
+ExecStartPost=-/usr/bin/pkill -RTMIN+9 -x waybar
+
+[Install]
+WantedBy=hyprland-session.target

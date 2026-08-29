@@ -197,6 +197,7 @@
 #sysmon,
 #privacy,
 #idle_inhibitor,
+#custom-doctor,
 #systemd-failed-units {
   margin: 4px 5px;
   background-color: @surface_container;
@@ -210,6 +211,7 @@
 #sysmon:hover,
 #privacy:hover,
 #idle_inhibitor:hover,
+#custom-doctor:hover,
 #systemd-failed-units:hover {
   background-color: @surface_container_high;
 }
@@ -259,6 +261,13 @@
    state.css carries one. */
 #systemd-failed-units {
   color: @error;
+}
+
+/* Drift is not a failure, so it does not borrow the failed-unit red. @tertiary
+   is the same "something wants you, nothing is on fire" weight the occupied
+   workspace pill uses. */
+#custom-doctor.doctor-fail {
+  color: @tertiary;
 }
 
 /* The cockpit workspace strip: script-driven custom modules (custom/ws1..5,

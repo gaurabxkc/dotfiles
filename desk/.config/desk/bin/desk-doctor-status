@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# desk-doctor-status -- turn the last desk-doctor run into one waybar pill.
+#
+# Reads the JSON desk-doctor.service leaves in $XDG_RUNTIME_DIR; it never runs
+# the doctor itself, because that takes ~5s and this is on a bar poll.
+#
+# Prints nothing when the desktop is clean, so the module collapses -- the same
+# hide-on-ok behaviour as systemd-failed-units, which is the pill it sits next
+# to. A permanently visible "all good" badge is one more thing to stop seeing.
+set -uo pipefail
+
+REPORT="${XDG_RUNTIME_DIR:-/tmp}/desk-doctor.json"
+
+# No report yet is not a problem to shout about: this is the window between
+# login and the unit's settle delay. Say nothing rather than flash a warning
+# every boot.
+[[ -s $REPORT ]] || { echo; exit 0; }
+
+jq -c --arg icon "󰺪" '
+    if (.failed // 0) == 0 then
+        {text: "", tooltip: ""}
+    else
+        {text: "\($icon) \(.failed)",
+         class: "doctor-fail",
+         tooltip: ("desk-doctor: \(.failed) problem(s)\n\n"
+                   + ([.failures[] | "• \(.section): \(.problem)"] | join("\n"))
+                   + "\n\nrun `desk-doctor` for the full report")}
+    end
+' "$REPORT" 2>/dev/null || echo

@@ -56,5 +56,24 @@
     "format": "󰀦\u2002<span size='11pt'>{nr_failed}</span>",
     "system": true,
     "user": true
+  },
+
+  // The same idea one level up. systemd-failed-units catches a unit that died;
+  // this catches the desktop quietly drifting out of the shape it claims to be
+  // in -- a mask nobody recorded, a daemon with two owners, /etc out of sync,
+  // a package installed by hand and never listed. Every one of those has bitten
+  // here, and none of them makes a unit fail.
+  //
+  // Reads the JSON desk-doctor.service leaves in $XDG_RUNTIME_DIR rather than
+  // running the doctor, which takes ~5s. The signal is what makes the poll
+  // interval mostly irrelevant: the unit fires RTMIN+9 when the report lands.
+  //
+  // Prints nothing when clean, so it hides exactly like the pill beside it.
+  "custom/doctor": {
+    "exec": "~/.config/desk/bin/desk-doctor-status",
+    "return-type": "json",
+    "interval": 300,
+    "signal": 9,
+    "on-click": "~/.config/desk/bin/desk-menu system doctor"
   }
 }

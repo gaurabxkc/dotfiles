@@ -173,7 +173,7 @@ done
 # duplicated the moment anything enabled the unit that already existed for them.
 # Enabled here so graphical-session.target owns their lifetime, and so the
 # intended state is recorded rather than living only as a symlink on one laptop.
-USER_ENABLE=(hypridle.service cliphist-text.service cliphist-image.service)
+USER_ENABLE=(hypridle.service cliphist-text.service cliphist-image.service desk-doctor.service)
 for u in "${USER_ENABLE[@]}"; do
   if systemctl --user is-enabled "$u" &>/dev/null; then
     ok "$u already enabled (user)"
