@@ -48,11 +48,32 @@ start() {
         geom=(-g "$region")
     fi
 
-    wf-recorder "${geom[@]}" -f "$out" >/dev/null 2>&1 &
+    # 9>&- closes the lock fd in the child. Without it wf-recorder inherits the
+    # flock taken below and holds it for the whole recording, so the click that
+    # is meant to STOP it could never take the lock and the toggle would wedge
+    # on. (lock.sh relies on the opposite: it wants fd 9 inherited across exec,
+    # so the lock lives as long as hyprlock does.)
+    wf-recorder "${geom[@]}" -f "$out" >/dev/null 2>&1 9>&- &
     echo $! > "$PIDFILE"
     disown
     notify "Recording… click again to stop"
 }
+
+# Serialise the whole dispatch. Every branch below is check-then-act on
+# is_recording, with a slurp region-select or a process spawn in the middle:
+# two fast clicks on SwayNC's record button both saw "not recording", both
+# started wf-recorder, and the second `echo $! > $PIDFILE` overwrote the first
+# PID. The first recorder was then disowned and unreachable -- no toggle could
+# stop it -- writing into ~/Videos until reboot, holding the screencopy
+# session. Same shape as the pre-flock lock.sh.
+#
+# -n so a second click reports rather than queueing behind a slurp that may
+# never be answered. status is exempt: it is a read, waybar/SwayNC poll it, and
+# it must never block or lie because a click is in flight.
+if [[ ${1-toggle} != status ]]; then
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/screenrecord.lock"
+    flock -n 9 || { notify "Busy — try again"; exit 0; }
+fi
 
 case "${1-toggle}" in
     status)      if is_recording; then echo true; else echo false; fi ;;

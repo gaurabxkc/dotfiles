@@ -190,7 +190,15 @@ done
 # units above replace it. Masking is recorded here rather than left as a bare
 # symlink in ~/.config/systemd/user, which is how the swaync mask survived five
 # days past its reason.
-USER_MASK=(cliphist.service)
+# gammastep.service joins it for the same reason. hypr/scripts/nightlight.sh is
+# the deliberate single owner -- three callers route through it, and it passes a
+# fixed -t temperature and a location. The unit's ExecStart is a bare
+# `gammastep`, so it would use sun-position defaults instead, and two clients
+# would fight over one gamma ramp. Worse, nightlight.sh's stop() is
+# `pkill -x gammastep`: with the unit running that kill trips Restart=on-failure
+# straight into start-limit-hit, which is the polkit failure 75c7658 fixed,
+# verbatim. Its preset is `enabled`.
+USER_MASK=(cliphist.service gammastep.service)
 for u in "${USER_MASK[@]}"; do
   if [[ $(systemctl --user is-enabled "$u" 2>/dev/null) == masked ]]; then
     ok "$u already masked (user)"

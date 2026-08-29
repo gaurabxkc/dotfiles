@@ -196,7 +196,17 @@ poll() {
 
 frame=0
 
-while :; do
+# Same parent check waybar-workspace.sh uses, and for the same reason. This is a
+# continuous module, so waybar owns the script -- but on `pkill -9 waybar` (a
+# theme switch reload, a crash) it reparents to PID 1 and spins forever, waking
+# every FRAME_SECS to animate a bar nobody is reading. The FIFO trick below only
+# protects the sleep helper from orphaning; nothing protected the loop itself.
+#
+# `kill -0 1` fails as EPERM, so the PPID-1 case is guarded: run by hand there
+# is no parent worth watching and the loop would exit immediately.
+WAYBAR=$PPID
+
+while [[ $WAYBAR -eq 1 ]] || kill -0 "$WAYBAR" 2>/dev/null; do
     (( frame % POLL_FRAMES == 0 )) && poll
 
     # No player, no track, or a stopped husk -> empty line, module disappears.

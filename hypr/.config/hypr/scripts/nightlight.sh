@@ -33,8 +33,16 @@ LOCATION="27.7:85.3"
 is_on() { pgrep -x gammastep >/dev/null; }
 
 start() {
+    # Under a lock: this is check-then-act, and three callers reach it -- the
+    # SUPER bind, SwayNC's toggle button, and quickshell's Nightlight service.
+    # Two of them firing together both saw "off" and both spawned a gammastep,
+    # leaving two clients fighting over one gamma ramp with only one killable by
+    # name. 9>&- keeps the fd out of the child, so the lock covers the decision
+    # rather than the whole time the night light is on.
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/nightlight.lock"
+    flock 9
     is_on && return 0
-    gammastep -m wayland -l "$LOCATION" -t "$TEMP:$TEMP" -r >/dev/null 2>&1 &
+    gammastep -m wayland -l "$LOCATION" -t "$TEMP:$TEMP" -r >/dev/null 2>&1 9>&- &
     disown
     notify-send -t 2000 "Night light" "On (${TEMP}K)" 2>/dev/null || true
 }
