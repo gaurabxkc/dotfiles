@@ -3,7 +3,8 @@
 # What separates this from capsules is not the shape, it is what is on the bar
 # and how much of it is hidden until asked for:
 #
-#   * numbers for workspaces, not the pac-man/ghost icon set
+#   * per-workspace numbers and app icons, not the pac-man/ghost icon set --
+#     script-driven (group/workspaces), see modules/workspace.jsonc
 #   * now playing on the LEFT, with real album art
 #   * ONE system chip -- CPU on the face, memory / temperature / disk on hover --
 #     instead of two always-visible pairs of icons
@@ -28,14 +29,13 @@ WS_BUTTON_RADIUS=9
 # always did without having to declare it.
 BAR_MARGIN_BOTTOM=2
 
-# Media sits left, beside the workspaces, because that is where the eye already
-# is -- and because a now-playing chip that grows with the track title would
-# push the whole right-hand cluster around every time the song changed.
-MODULES_LEFT=(custom/logo "hyprland/workspaces#nums" "group/nowplaying")
+MODULES_LEFT=(custom/logo "group/workspaces")
 
-# The clock, so the middle is not a hole between two clusters. It also shortens
-# the right-hand row, which was seven chips.
-MODULES_CENTER=(clock)
+# Now playing and the clock, as a centred pair. The track text is deliberately
+# truncated hard (see mpris in modules/media.jsonc): the two are centred as one
+# group, so a title free to grow would slide the clock off centre on every track
+# change.
+MODULES_CENTER=("group/nowplaying" clock)
 
 # group/sysmon replaces group/storage + group/system: four icons in two chips
 # become one chip that opens.

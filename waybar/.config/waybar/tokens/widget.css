@@ -261,34 +261,66 @@
   color: @error;
 }
 
-/* The cockpit workspace strip, scoped to .nums -- the class waybar derives from
-   the "hyprland/workspaces#nums" instance name (it renders as
-   #workspaces.horizontal.module.nums). That scope is what lets this exist at
-   all: #workspaces is shared with the three capsule profiles and none of this
-   may reach them.
+/* The cockpit workspace strip: script-driven custom modules (custom/ws1..5,
+   custom/wsspecial) inside group/workspaces, not the native hyprland/
+   workspaces module the other three profiles use -- see the comment above
+   "group/workspaces" in modules/workspace.jsonc for why.
 
-   The numbers are narrower than the icon set the full module uses, so the
-   32px min-width from workspace.css would leave them swimming in their own
-   button. */
-#workspaces.nums button {
+   Each pill's ONLY class is whatever hypr/scripts/waybar-workspace.sh put in
+   its JSON output -- ws-pill-empty/-occupied/-active/-special. There is no
+   shared ".ws-pill" ancestor class: testing showed waybar does not union a
+   custom module's static config "class" with the one its script returns, the
+   widget only ever carries whichever the script supplied. So the shared look
+   (padding, min-width, colour transition) is repeated across the state
+   selectors below via one comma list instead of factored into a parent class.
+
+   group/workspaces gets the container look (background, margin, radius,
+   padding) for free: waybar names a group's box after the part of
+   "group/NAME" following the slash, so "group/workspaces" renders as
+   #workspaces -- the same id the shared capsule/padding rule in shape.css
+   already lists. border-radius is NOT set here -- shape.css sets it
+   per-profile from WS_BUTTON_RADIUS on the ws-pill-* selectors directly, and
+   is imported last, so a value here would just be overridden. */
+.ws-pill-empty,
+.ws-pill-occupied,
+.ws-pill-active,
+.ws-pill-special {
   min-width: 22px;
   margin: 0 1px;
   padding: 0 6px;
-  color: @outline_variant;
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-#workspaces.nums button.persistent,
-#workspaces.nums button.visible {
-  color: @tertiary;
-}
-
-#workspaces.nums button:hover {
+.ws-pill-empty:hover,
+.ws-pill-occupied:hover,
+.ws-pill-special:hover {
   background-color: @surface_container_highest;
   color: @primary;
 }
 
-#workspaces.nums button.active,
-#workspaces.nums button.active:hover {
+/* Occupied vs empty is the ONLY thing left saying where your windows are, now
+   that an empty pill is a number rather than a per-window glyph. */
+.ws-pill-empty {
+  color: @outline_variant;
+}
+
+.ws-pill-occupied {
+  color: @tertiary;
+}
+
+/* The scratchpad pill carries a glyph rather than a numeral, tinted apart from
+   the numbers so it doesn't read as a workspace whose number failed to render. */
+.ws-pill-special {
+  color: @tertiary_fixed;
+}
+
+/* The script emits ws-pill-active instead of -empty/-occupied when the
+   workspace is focused, never alongside them, so an empty active workspace
+   gets this highlight rather than the dimmed -empty colour above -- no
+   two-class case to worry about the cascade for. */
+.ws-pill-active,
+.ws-pill-active:hover {
   background-color: @primary;
   color: @on_primary;
+  padding: 0 8px;
 }

@@ -40,14 +40,19 @@ Singleton {
     // reports nothing.
     property var lastCpu: null
 
+    // blockLoading, or reload() returns before the file is read and the very
+    // next text() is empty -- which is silent: the parse simply finds no match
+    // and the reading stays at its initial 0. These are all small procfs reads.
     FileView {
         id: statFile
         path: "/proc/stat"
+        blockLoading: true
     }
 
     FileView {
         id: memFile
         path: "/proc/meminfo"
+        blockLoading: true
     }
 
     // The hwmon index renumbers across kernel boots, which is why the waybar
@@ -68,6 +73,7 @@ Singleton {
 
     FileView {
         id: tempFile
+        blockLoading: true
     }
 
     Process {

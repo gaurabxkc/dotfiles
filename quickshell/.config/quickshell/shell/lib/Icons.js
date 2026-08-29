@@ -99,3 +99,42 @@ var wsSpecial = "\u{F1042}";
 var wsDefault = "\u{F02A0}";
 var wsUrgent = "\u{F09F5}";
 var wsEmpty = "\u{F444}";
+
+// --- the slabs profile -------------------------------------------------------
+//
+// Added for Bar/slabs/. Every codepoint below was checked against the cmap of
+// the installed SymbolsNerdFont-Regular.ttf rather than guessed, because a
+// missing Material Design glyph renders as a blank box that looks exactly like
+// a module that failed to bind.
+
+var distro = "\u{F303}";        // the same mark the launcher drawer's first app button carries
+
+var mediaPlay = "\u{F040A}";
+var mediaPause = "\u{F03E4}";
+var mediaNext = "\u{F04AD}";
+var mediaPrev = "\u{F04AE}";
+
+var netDown = "\u{F0045}";
+var netUp = "\u{F005D}";
+
+var calendar = "\u{F00ED}";
+var thermometer = "\u{F050F}";
+
+// Window class -> glyph, tolerantly.
+//
+// `windows` above is keyed on short names, but Hyprland reports a reversed-DNS
+// class for anything that ships a proper desktop file -- ghostty arrives as
+// "com.mitchellh.ghostty", not "ghostty", and falls straight through to the
+// default glyph. Trying the last dot-segment recovers those without having to
+// list both spellings for every application.
+function windowIcon(cls) {
+    if (!cls)
+        return windowDefault;
+    if (windows[cls])
+        return windows[cls];
+    const lower = String(cls).toLowerCase();
+    if (windows[lower])
+        return windows[lower];
+    const tail = lower.split(".").pop();
+    return windows[tail] || windowDefault;
+}

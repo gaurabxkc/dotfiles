@@ -23,9 +23,16 @@ function parse(text) {
             continue;
         // Bash arrays -- MODULES_LEFT=(group/storage custom/media) -- hold
         // spaces, so they must be matched before the line is split on ';'.
+        //
+        // Elements are unquoted after splitting. An element may HAVE to be
+        // quoted: the slabs profile uses `|` as its divider token, and bare
+        // `A=(a | b)` is a bash syntax error. Splitting first and stripping
+        // after is safe because no element in any profile contains a space --
+        // if one ever needs to, this has to become a real tokeniser.
         const arr = line.match(/^([A-Za-z_]\w*)=\(([^)]*)\)\s*$/);
         if (arr) {
-            out[arr[1]] = arr[2].trim() ? arr[2].trim().split(/\s+/) : [];
+            const body = arr[2].trim();
+            out[arr[1]] = body ? body.split(/\s+/).map(unquote) : [];
             continue;
         }
         for (const part of line.split(";")) {
@@ -35,6 +42,11 @@ function parse(text) {
         }
     }
     return out;
+}
+
+function unquote(s) {
+    const m = String(s).match(/^"([^"]*)"$/) || String(s).match(/^'([^']*)'$/);
+    return m ? m[1] : s;
 }
 
 // Palette values are bare 6-digit hex. Anything else (a name, an empty value

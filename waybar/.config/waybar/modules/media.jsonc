@@ -39,8 +39,10 @@
   //   no status class -- waybar-mpris(5) documents #mpris.${status} and
   //     #mpris.${player}, so .playing / .paused colouring is native.
   //
-  // dynamic-importance-order decides what gets truncated first when the title is
-  // long: the artist goes before the title does.
+  // dynamic-importance-order decides what gets truncated first: the artist goes
+  // before the title does. The lengths are half what they were, because this
+  // chip now sits in the CENTRE -- a title that grows freely there pushes the
+  // clock beside it off its own centre every time the track changes.
   "mpris": {
     "format": "{dynamic}",
     "format-paused": "{dynamic}",
@@ -48,9 +50,9 @@
     "dynamic-order": ["title", "artist"],
     "dynamic-importance-order": ["title", "artist"],
     "dynamic-separator": "  \u00b7  ",
-    "dynamic-len": 42,
-    "title-len": 30,
-    "artist-len": 18,
+    "dynamic-len": 20,
+    "title-len": 18,
+    "artist-len": 10,
     "on-click": "playerctl play-pause",
     "on-click-right": "playerctl next",
     "on-click-middle": "playerctl previous",

@@ -44,6 +44,40 @@ Singleton {
     readonly property var modulesCenter: profile.MODULES_CENTER || []
     readonly property var modulesRight: profile.MODULES_RIGHT || []
 
+    // --- the slab axis -------------------------------------------------------
+    //
+    // A profile that declares SLABS_* is a different topology, not different
+    // numbers: three detached surfaces that grow downward, rather than one strip
+    // of pills. Bar.qml branches on `slabbed` and everything below is inert for
+    // the three capsule profiles, which keep the properties above untouched.
+    //
+    // The legacy keys are still read from a slab profile because theme-set
+    // validates them and still generates waybar's config from them -- see the
+    // note at the bottom of bars/slabs.sh.
+    readonly property bool slabbed: profile.SLABS_LEFT !== undefined || profile.SLABS_CENTER !== undefined || profile.SLABS_RIGHT !== undefined
+
+    readonly property var slabsLeft: profile.SLABS_LEFT || []
+    readonly property var slabsCenter: profile.SLABS_CENTER || []
+    readonly property var slabsRight: profile.SLABS_RIGHT || []
+
+    // The conditional slab. Not part of the left/centre/right triple because it
+    // is not always on screen -- SlabBar puts it beside the left slab and Slab
+    // hides it whenever nothing inside it has anything to say.
+    readonly property var slabsMedia: profile.SLABS_MEDIA || []
+
+    readonly property int edgeMargin: num("EDGE_MARGIN")
+    readonly property int slabRadius: num("SLAB_RADIUS")
+    readonly property int dividerInset: num("DIVIDER_INSET")
+    readonly property int revealMax: num("REVEAL_MAX")
+
+    readonly property int slabPaddingV: pair("SLAB_PADDING", 0)
+    readonly property int slabPaddingH: pair("SLAB_PADDING", 1)
+
+    // The bar window is this tall when slabbed. Only `height` is the exclusive
+    // zone; the rest is transparent canvas the reveals grow into, masked down to
+    // the slabs themselves so it stays click-through.
+    readonly property int windowHeight: slabbed ? height + edgeMargin + revealMax : height
+
     function num(key) {
         const v = parseInt(profile[key] !== undefined ? profile[key] : fallback[key], 10);
         return isNaN(v) ? 0 : v;

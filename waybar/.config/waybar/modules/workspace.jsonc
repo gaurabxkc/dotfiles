@@ -11,17 +11,25 @@
       "ghostty": "󰆍",
       "nvim": "󰨞",
       "mousepad": "󱓧",
+      "cmake-gui": "",
       // --- Apps ---
       "discord": "",
+      "vesktop": "",
       "spotify": "",
+      "brave-browser": "󰒘",
+      "com.anthropic.Claude": "󰫢",
+      "org.localsend.localsend_app": "󰒗",
       "org.kde.kdeconnect.app": "󰦉",
       "org.qbittorrent.qBittorrent": "󰘿",
+      "jd-Main": "󰇚",
       // --- Graphics & Visual ---
       "xdg-desktop-portal-gtk": "",
-      "nemo": "",
+      "nemo": "󰉖",
       "imv": "󰄄",
       "swappy": "󰄄",
       "org.gnome.FileRoller": "",
+      "org.pwmt.zathura": "󰈦",
+      "koodo-reader": "󰗚",
       "vlc": "󰕼",
       "mpv": "󰕼",
       // --- System ---
@@ -32,58 +40,84 @@
       "nwg-look": "󰒓",
       "qt5ct": "󰒓",
       "qt6ct": "󰒓",
+      "kvantummanager": "󰏘",
       "designer": "󰒓",
       "linguist": "󰒓",
       "assistant": "󰒓",
       "pixeltool": "󰒓",
       "qdbusviewer": "󰒓"
-    },
+  },
     "format-icons": {
       "active": "󰮯",
       "special": "󱁂",
       "default": "󰊠",
       "urgent": "󰧵",
       "empty": ""
-    },
+  },
     "show-special": true,
     "all-outputs": true
   },
 
-  // The cockpit bar's workspace strip: plain numbers.
+  // The cockpit bar's workspace strip: a script-driven pill per workspace,
+  // not the native hyprland/workspaces module the other three bar profiles
+  // use. Reason: that module picks a pill's icon by matching the workspace's
+  // own NAME first (which, for a plain workspace, IS its number) and only
+  // falls back to state keys (active/empty/default) when no name matches.
+  // So a config can make every pill show its number always -- occupied or
+  // not -- or make no pill show a number at all, with every empty one
+  // sharing one generic glyph. There is no format-icons combination that
+  // shows workspace 3's actual "3" only while it is empty and nothing but
+  // app icons while it is occupied. That is real per-workspace conditional
+  // logic, which format-icons cannot express -- hence
+  // hypr/scripts/waybar-workspace.sh, one instance per pill, reacting to
+  // Hyprland's IPC event socket instead of polling.
   //
-  // format-icons matches the workspace NAME first and only then falls back to
-  // the state keys, so mapping "1".."9" to themselves yields the number for
-  // every real workspace -- including the active one, which is distinguished by
-  // colour in the stylesheet rather than by swapping the glyph. That is why the
-  // pac-man/ghost set the full module uses is absent here: a number tells you
-  // which workspace it is, an icon does not.
-  //
-  // The scratchpad is caught by the "special" STATE key, not by its name: a
-  // name of "special:music" does not match a format-icons key of the same
-  // string, and without this it fell through to "default" and rendered a dot
-  // indistinguishable from an empty workspace.
-  //
-  // It is "0" rather than a music glyph because the row is numerals: a single
-  // icon among them reads as the one broken entry, whatever the icon is.
-  "hyprland/workspaces#nums": {
-    "format": "{icon}",
-    "on-click": "activate",
-    "persistent-workspaces": { "*": 5 },
-    "format-icons": {
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4",
-      "5": "5",
-      "6": "6",
-      "7": "7",
-      "8": "8",
-      "9": "9",
-      "special": "0",
-      "default": "\u00b7"
-    },
-    "show-special": true,
-    "all-outputs": true
+  // The four scratchpads collapse into one pill, custom/wsspecial, which
+  // shows whichever of magic/music/scratchpad/term is currently toggled on
+  // screen and hides itself (empty text) when none are -- mirroring
+  // show-special on the other profiles' native module, since scratchpads
+  // are not persistent workspaces and should not reserve a slot when idle.
+  "group/workspaces": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/ws1",
+      "custom/ws2",
+      "custom/ws3",
+      "custom/ws4",
+      "custom/ws5",
+      "custom/wsspecial"
+    ]
+  },
+  "custom/ws1": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 1",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=1})\""
+  },
+  "custom/ws2": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 2",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=2})\""
+  },
+  "custom/ws3": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 3",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=3})\""
+  },
+  "custom/ws4": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 4",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=4})\""
+  },
+  "custom/ws5": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 5",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=5})\""
+  },
+  // No on-click: it only ever shows a scratchpad already on screen, and
+  // SUPER+N/M/O is what toggles those, not this pill.
+  "custom/wsspecial": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh special",
+    "return-type": "json"
   },
 
   // The focused window, and the reason the cockpit bar reads as a cockpit.

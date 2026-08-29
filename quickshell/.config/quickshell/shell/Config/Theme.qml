@@ -85,12 +85,51 @@ Singleton {
     // names in camelCase, so the vocabulary survives if the palette is ever
     // swapped for a real matugen run.
 
+    // --- why every "on-" role is bound here instead of above ------------------
+    //
+    // QML reads `onFoo:` as a signal handler for a property named `foo`. Every
+    // role below is `on` + a role that is ALSO declared in this file --
+    // onSurface beside surface, onPrimary beside primary -- so the initialiser
+    // was parsed as handler code, the binding never attached, and the property
+    // kept the default a QColor gets: BLACK.
+    //
+    // c("FG0") returned the right colour the whole time; the property bound to
+    // it did not. It hid for so long because the capsule bar draws all of its
+    // text with secondaryFixedDim, and the one place a broken role did show --
+    // the active workspace glyph, onPrimary -- was black on a light accent and
+    // read as deliberate. On the slabs bar it is onSurface text on a dark slab,
+    // which is invisible.
+    //
+    // Declaring them before their partner does not help, and neither does
+    // qualifying the call as root.c(...). Only binding at runtime by name does.
+    // A role with no partner (onGadget, in a scratch singleton) binds normally,
+    // so the trigger is the name collision rather than the "on" prefix itself.
+    //
+    // They lose `readonly` as the price of this. Nothing assigns them.
+    Binding { target: root; property: "onBackground";            value: root.c("FG0") }
+    Binding { target: root; property: "onSurface";               value: root.c("FG0") }
+    Binding { target: root; property: "onSurfaceVariant";        value: root.c("FG1") }
+    Binding { target: root; property: "onPrimary";               value: root.c("BG0") }
+    Binding { target: root; property: "onPrimaryContainer";      value: root.c("FG1") }
+    Binding { target: root; property: "onPrimaryFixed";          value: root.c("BG0") }
+    Binding { target: root; property: "onPrimaryFixedVariant";   value: root.c("ACCENT") }
+    Binding { target: root; property: "onSecondary";             value: root.c("BG0") }
+    Binding { target: root; property: "onSecondaryContainer";    value: root.c("FG1") }
+    Binding { target: root; property: "onSecondaryFixed";        value: root.c("BG0") }
+    Binding { target: root; property: "onSecondaryFixedVariant"; value: root.c("FG2") }
+    Binding { target: root; property: "onTertiary";              value: root.c("BG0") }
+    Binding { target: root; property: "onTertiaryContainer";     value: root.c("FG1") }
+    Binding { target: root; property: "onTertiaryFixed";         value: root.c("BG0") }
+    Binding { target: root; property: "onTertiaryFixedVariant";  value: root.c("ACCENT2") }
+    Binding { target: root; property: "onError";                 value: root.c("BG0") }
+    Binding { target: root; property: "onErrorContainer";        value: root.c("FG0") }
+
     function c(key) {
         return Sh.hex(palette[key] || fallback[key]);
     }
 
     readonly property color background: c("BG0")
-    readonly property color onBackground: c("FG0")
+    property color onBackground
     readonly property color surface: c("BG0")
     readonly property color surfaceDim: c("BG0")
     readonly property color surfaceBright: c("BG3")
@@ -107,45 +146,41 @@ Singleton {
     readonly property color surfaceContainerHigh: c("BG2")
     readonly property color surfaceContainerHighest: c("BG3")
 
-    readonly property color onSurface: c("FG0")
-    readonly property color onSurfaceVariant: c("FG1")
-
+    property color onSurface
+    property color onSurfaceVariant
     readonly property color primary: c("ACCENT")
-    readonly property color onPrimary: c("BG0")
+    property color onPrimary
     readonly property color primaryContainer: c("BG2")
-    readonly property color onPrimaryContainer: c("FG1")
+    property color onPrimaryContainer
     readonly property color primaryFixed: c("ACCENT")
     readonly property color primaryFixedDim: c("ACCENT")
-    readonly property color onPrimaryFixed: c("BG0")
-    readonly property color onPrimaryFixedVariant: c("ACCENT")
+    property color onPrimaryFixed
+    property color onPrimaryFixedVariant
     readonly property color inversePrimary: c("ACCENT")
 
     readonly property color secondary: c("FG1")
-    readonly property color onSecondary: c("BG0")
+    property color onSecondary
     readonly property color secondaryContainer: c("BG2")
-    readonly property color onSecondaryContainer: c("FG1")
+    property color onSecondaryContainer
     readonly property color secondaryFixed: c("FG1")
 
     // The main body-text colour (clock, battery, widgets), despite the "dim" in
     // the name -- it must be a real foreground.
     readonly property color secondaryFixedDim: c("FG1")
-    readonly property color onSecondaryFixed: c("BG0")
-    readonly property color onSecondaryFixedVariant: c("FG2")
-
+    property color onSecondaryFixed
+    property color onSecondaryFixedVariant
     readonly property color tertiary: c("ACCENT2")
-    readonly property color onTertiary: c("BG0")
+    property color onTertiary
     readonly property color tertiaryContainer: c("BG2")
-    readonly property color onTertiaryContainer: c("FG1")
+    property color onTertiaryContainer
     readonly property color tertiaryFixed: c("ACCENT2")
     readonly property color tertiaryFixedDim: c("ACCENT2")
-    readonly property color onTertiaryFixed: c("BG0")
-    readonly property color onTertiaryFixedVariant: c("ACCENT2")
-
+    property color onTertiaryFixed
+    property color onTertiaryFixedVariant
     readonly property color error: c("RED")
-    readonly property color onError: c("BG0")
+    property color onError
     readonly property color errorContainer: c("RED")
-    readonly property color onErrorContainer: c("FG0")
-
+    property color onErrorContainer
     // success/warning complete the state triad alongside error: charging,
     // warning/critical thresholds, notification states. These were hardcoded
     // catppuccin hex once, which made every alert colour wrong on the other
