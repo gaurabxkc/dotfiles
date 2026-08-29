@@ -17,7 +17,7 @@
 # theme-set rewrites the line below with
 #   sed -i "s|^theme = .*|theme = $GHOSTTY|"
 # so it must stay uncommented, at column 0, and must be the ONLY such line.
-theme = Nord
+theme = osaka-jade
 
 # ==========================================================
 # 2. FONT
