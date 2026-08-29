@@ -11,7 +11,7 @@ built and runs, but nothing points at it until you flip one word.
 
 ```
 quickshell     -> autostart runs `qs -c shell -d`
-anything else  -> autostart runs waybar + swaync
+anything else  -> autostart runs waybar (swaync follows by D-Bus activation)
 ```
 
 `modules/autostart.lua` and `modules/binds.lua` both read it, so the keybinds

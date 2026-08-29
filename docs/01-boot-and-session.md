@@ -263,7 +263,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("nm-applet")
     hl.exec_cmd("blueman-applet")
     hl.exec_cmd("waybar")
-    hl.exec_cmd("swaync")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("hyprlock")
 
@@ -281,7 +280,7 @@ end)
 | `nm-applet` | NetworkManager tray icon | The network icon vanishes from the tray. Waybar's own network module still works |
 | `blueman-applet` | Bluetooth tray icon | Same, for Bluetooth |
 | `waybar` | The bar | No bar |
-| `swaync` | Notification daemon + control centre | No notifications at all — apps that send them get errors |
+| `swaync` | *Not started here.* Its D-Bus activation files point at `swaync.service`, so the first request for `org.freedesktop.Notifications` or `org.erikreider.swaync.cc` starts it — waybar's `swaync-client -swb` does that at login | n/a — there is nothing to remove |
 | `hypridle` | Idle timers: dim, lock, sleep | Screen never dims, locks or sleeps by itself |
 | `hyprlock` | The lock screen | You land straight on the desktop with no password prompt |
 | `hyprpolkitagent` | Authentication popups ("enter your password to…") | Anything needing admin rights fails silently |

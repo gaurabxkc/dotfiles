@@ -36,7 +36,16 @@ hl.on("hyprland.start", function()
 		hl.exec_cmd("nm-applet")
 		hl.exec_cmd("blueman-applet")
 		hl.exec_cmd("waybar")
-		hl.exec_cmd("swaync")
+
+		-- No swaync here. It ships two D-Bus activation files
+		-- (org.freedesktop.Notifications and org.erikreider.swaync.cc), both
+		-- pointing at swaync.service, so the first request on either name starts
+		-- the daemon -- waybar's own `swaync-client -swb` does exactly that at
+		-- login. Exec'ing it here as well raced with that: this copy won the
+		-- bus name, systemd's copy exited with "already running", Restart=
+		-- on-failure retried it 5x and hit the start limit, leaving
+		-- swaync.service permanently failed -- which waybar's
+		-- systemd-failed-units module then reported as a red warning icon.
 	end
 
 	hl.exec_cmd("hypridle")
