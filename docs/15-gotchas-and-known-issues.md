@@ -460,17 +460,15 @@ unused `music.conf` entry point sources it.
 
 ## Still open
 
-### wf-recorder isn't installed
+### ~~wf-recorder isn't installed~~ — resolved, noticed 29 Aug 2026
 
-The SwayNC record button reports this rather than failing silently, but the
-feature needs:
+It is installed (0.6.0-2) and listed in `packages/pacman.txt`. This entry sat
+under "Still open" after the fact, which is the failure this chapter is supposed
+to prevent — a gotchas list that lags reality is worse than none.
 
-```sh
-sudo pacman -S wf-recorder
-```
-
-⚠ Don't paste a trailing `# comment` onto that line — it reaches pacman as extra
-package names and the transaction aborts without installing anything.
+Worth keeping the warning that came with it: ⚠ don't paste a trailing
+`# comment` onto a `pacman -S` line — it reaches pacman as extra package names
+and the transaction aborts without installing anything.
 
 ### ~~The nvim repo's origin looks wrong~~ — resolved 22 Aug 2026
 
