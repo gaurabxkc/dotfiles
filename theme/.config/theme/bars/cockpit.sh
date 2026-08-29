@@ -40,5 +40,5 @@ MODULES_CENTER=("group/nowplaying" clock)
 # group/sysmon replaces group/storage + group/system: four icons in two chips
 # become one chip that opens.
 MODULES_RIGHT=(privacy idle_inhibitor systemd-failed-units custom/doctor
-               "group/sysmon" group/audio group/connections battery
-               "group/tray-group")
+               "group/sysmon" group/brightness group/audio group/connections
+               battery "group/tray-group")
