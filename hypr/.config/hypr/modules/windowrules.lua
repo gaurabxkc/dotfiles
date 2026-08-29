@@ -37,11 +37,17 @@ hl.window_rule({
 	opacity = 0.80, -- This sets both active and inactive opacity
 })
 
+-- Bluetooth manager: a floating device list, centered. Sized in *logical*
+-- pixels like the dropdown terminal below -- the old 1600x450 was the full
+-- logical width of eDP-1 (1920/1.2), so it spawned as a letterbox strip
+-- pinned to the left edge instead of a window you could read.
 hl.window_rule({
-	name = "blue",
-	match = { class = "blueman-manager" },
+	name = "blueman-manager",
+	match = { class = "^(blueman-manager)$" },
+
 	float = true,
-	size = { 1600, 450 },
+	size = { 820, 560 },
+	center = true,
 })
 hl.window_rule({
 	name = "spotify-rules",
@@ -50,6 +56,58 @@ hl.window_rule({
 	float = true,
 	size = { 900, 400 },
 	move = { "50", "150" },
+	opacity = "1.0 0.8",
+})
+
+-- cliamp joins spotify on special:music (SUPER+M toggles it).
+--
+-- Matched on a dedicated app_id, not a title: cliamp is a TUI, so it would
+-- otherwise inherit com.mitchellh.ghostty like every other Ghostty window --
+-- the same problem the dropdown terminal below has. That one locks
+-- `--title=dropterm`, but cliamp animates the terminal title (the Winamp
+-- marquee), and Ghostty's `title` option *forces* the title and swallows the
+-- escape sequences that drive it. So the .desktop entry launches
+-- `ghostty --class=com.mitchellh.ghostty-cliamp -e cliamp-launch` instead,
+-- which leaves the marquee intact.
+--
+-- Floated at a fixed size rather than left to tile or go fullscreen. cliamp
+-- draws fixed-proportion Winamp chrome: at full width the progress rule and
+-- volume bar stretch the whole monitor while the track list stays a narrow
+-- column, which is what makes fullscreen look wrong. ~115 columns keeps them
+-- in proportion.
+--
+-- Same logical-pixel arithmetic as the dropdown terminal: `size` takes only
+-- pixels, and a percentage string is accepted silently and then ignored.
+-- Measured on this panel at font-size 14 Iosevka: 80x16 cells = 787x466
+-- logical px, i.e. ~9.8px per column and ~29px per row.
+--
+-- Parked top right rather than centred, inset from the edge so the window
+-- underneath still reads. `center` would fight the placement, so it is gone and
+-- the position is computed instead -- and like `size`, `move` takes only pixels.
+-- The top inset is measured from the monitor's reserved strip (waybar's
+-- exclusive zone) rather than a hardcoded bar height, so it stays correct if the
+-- bar is resized or swapped for Quickshell; `center` was accounting for that on
+-- its own before.
+local cliampW, cliampH = 992, 740
+local cliampX, cliampY = 560, 66
+local cliampMon = hl.get_monitor("eDP-1") or hl.get_active_monitor()
+if cliampMon then
+	local logicalW = cliampMon.width / cliampMon.scale
+	local logicalH = cliampMon.height / cliampMon.scale
+	local barH = (cliampMon.reserved and cliampMon.reserved.top) or 0
+	cliampW = math.floor(logicalW * 0.62)
+	cliampH = math.floor(logicalH * 0.74)
+	cliampX = math.floor(logicalW - cliampW - 48)
+	cliampY = barH + 24
+end
+
+hl.window_rule({
+	name = "cliamp-rules",
+	match = { class = "^(com\\.mitchellh\\.ghostty-cliamp)$" },
+	workspace = "special:music",
+	float = true,
+	size = { cliampW, cliampH },
+	move = { tostring(cliampX), tostring(cliampY) },
 	opacity = "1.0 0.8",
 })
 
