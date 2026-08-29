@@ -132,8 +132,13 @@ else
       # point where they should; that is bookkeeping, not a change. Only real
       # conflicts (a non-symlink already sitting on a target) matter here.
       if out=$(stow -n -v --dir="$DOTFILES" --target="$HOME" --restow "$p" 2>&1); then
-        if grep -q 'existing target is neither' <<<"$out"; then
-          err "$p -- conflict: $(grep 'existing target is neither' <<<"$out" | tr '\n' ' ')"
+        # "existing target is neither" was stow's OLD wording; 2.4.1 says
+        # "cannot stow ... since neither a link nor a directory". This grep had
+        # stopped matching, so --dry-run reported every package clean no matter
+        # what was in the way. Found by desk-doctor, which had inherited the
+        # same stale pattern.
+        if grep -q 'would cause conflicts' <<<"$out"; then
+          err "$p -- conflict: $(grep 'cannot stow' <<<"$out" | tr '\n' ' ')"
         else
           ok "$p"
         fi

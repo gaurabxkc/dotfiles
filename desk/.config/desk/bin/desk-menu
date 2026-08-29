@@ -20,6 +20,15 @@ HYPR_SCRIPTS="$HOME/.config/hypr/scripts"
 # holding the parent open would keep a stale rofi in the background.
 spawn() { setsid "$@" >/dev/null 2>&1 & exit 0; }
 
+# desk-doctor prints a report rather than driving a GUI, so unlike every other
+# leaf here it needs a terminal to print INTO -- and one that stays open long
+# enough to read. Hence the trailing read rather than a bare spawn.
+doctor() {
+    local term=ghostty
+    command -v "$term" >/dev/null || term=wezterm
+    spawn "$term" -e bash -c "\"$BIN/desk-doctor\"; printf '\\npress enter\\n'; read -r"
+}
+
 style_menu() {
     local choice
     choice=$(menu "Style" "$(
@@ -56,6 +65,7 @@ system_menu() {
         entry "󰓅" "Power"
         entry "󰍹" "Displays" "system displays"
         entry "󰃠" "Night light" "nightlight"
+        entry "󰸉" "Check desktop" "deskDoctor"
     )") || return 1
     case "$choice" in
         "$BACK") return 1 ;;
@@ -65,6 +75,7 @@ system_menu() {
         *Power*)     spawn "$BIN/desk-power" ;;
         *Displays*)  spawn "$BIN/desk-monitor" ;;
         *Night*)     "$HYPR_SCRIPTS/nightlight.sh"; exit 0 ;;
+        *Check*)     doctor ;;
     esac
 }
 
@@ -106,6 +117,7 @@ case "${1-}" in
             audio)     spawn "$BIN/desk-audio" ;;
             power)     spawn "$BIN/desk-power" ;;
             displays)  spawn "$BIN/desk-monitor" ;;
+            doctor)    doctor ;;
             *)         while system_menu; do :; done; exit 0 ;;
         esac ;;
     session) exec "$HYPR_SCRIPTS/powermenu.sh" ;;

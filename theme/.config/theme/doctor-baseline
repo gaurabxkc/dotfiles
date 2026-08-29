@@ -1,0 +1,11 @@
+# desk-doctor baseline -- known and accepted failures, one per line, as
+# "section|problem" exactly as the report prints it.
+#
+# This file is TRACKED on purpose. A baseline is a decision, and a decision
+# that nobody can review is just a silenced check.
+#
+# nord's red (#bf616a) is muted by design and the palette has no brighter one,
+# so urgent workspaces sit below 3:1. Documented in theme/README.md and
+# 15-gotchas as a known limitation; the alternative is inventing a colour nord
+# does not have.
+contrast|nord urgent only 2.46:1

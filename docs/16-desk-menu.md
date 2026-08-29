@@ -28,6 +28,7 @@ All on `SUPER + ALT`, because `SUPER` and `SUPER + SHIFT` are both crowded.
 | `SUPER + ALT + B` | Bluetooth |
 | `SUPER + ALT + A` | audio devices |
 | `SUPER + ALT + D` | displays |
+| — | `desk-menu system doctor` — the desktop check, no keybind |
 | `SUPER + ALT + Q` | session / power menu |
 
 Already taken on the same modifier, do not reuse: `ALT + L` lock, `ALT + M`
