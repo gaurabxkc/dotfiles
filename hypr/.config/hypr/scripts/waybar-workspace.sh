@@ -11,9 +11,12 @@
 # 3's actual "3" only while it happens to be empty. That needs real
 # per-workspace conditional logic, which means a script.
 #
-# $1 is "1".."5" for a persistent workspace pill, or the literal "special"
-# for the one pill that shows whichever scratchpad (magic/music/scratchpad/
-# term) is currently toggled on screen, if any.
+# $1 is a workspace number for a numbered pill, or the literal "special" for the
+# one pill that shows a scratchpad. Numbers up to PERSISTENT always draw; past
+# it a pill draws only while its workspace exists, so opening workspace 8 gives
+# it a pill and closing it takes the pill away again. The special pill shows
+# whichever scratchpad (magic/music/scratchpad/term) HAS windows, on screen or
+# stashed.
 #
 # Prints one JSON line per state change and then blocks on Hyprland's IPC
 # event socket, reprinting whenever something relevant happens -- no polling,
@@ -22,6 +25,11 @@
 set -uo pipefail
 
 WS=$1
+
+# How many numbered pills are permanent. 1..PERSISTENT always draw their number,
+# occupied or not; anything past it draws only while it actually exists, so
+# opening workspace 8 gives it a pill and closing it takes the pill away again.
+PERSISTENT=5
 SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
 
 # Same window-rewrite table as modules/workspace.jsonc's two copies -- kept in
@@ -61,13 +69,20 @@ render_numbered() {
     # script's JSON supplied, never both at once. So the base ws-pill look
     # (padding, min-width, colour transition) is written per state-class in
     # widget.css instead of shared through a common ".ws-pill" ancestor class.
-    jq -cn --arg ws "$WS" --arg active_id "$active_id" \
+    jq -cn --arg ws "$WS" --arg active_id "$active_id" --arg persistent "$PERSISTENT" \
         --argjson icons "$ICON_MAP" --arg def "$DEFAULT_ICON" --argjson clients "$wins" '
         ($icons | to_entries) as $entries |
         ($clients | [.[] | select(.workspace.id == ($ws|tonumber))]) as $wins |
         ($ws == $active_id) as $is_active |
         if ($wins | length) == 0 then
-            {text: $ws, class: (if $is_active then "ws-pill-active" else "ws-pill-empty" end)}
+            # Past the persistent run, an empty workspace is not a workspace:
+            # print nothing so waybar collapses the pill entirely. Within it,
+            # an empty workspace still shows its number -- that is the whole
+            # point of a persistent pill.
+            (if ($ws|tonumber) > ($persistent|tonumber) and ($is_active | not)
+             then {text: "", class: "ws-pill-empty"}
+             else {text: $ws, class: (if $is_active then "ws-pill-active" else "ws-pill-empty" end)}
+             end)
         else
             {text: ([$wins[] | .class as $c |
                         (($entries | map(select(.key as $k | $c | test($k)))) [0].value // $def)]
@@ -78,14 +93,37 @@ render_numbered() {
 }
 
 render_special() {
-    local name
-    name=$(hyprctl monitors -j 2>/dev/null | jq -r '[.[] | select(.focused==true)][0].specialWorkspace.name // empty')
-    if [[ -z $name ]]; then
-        echo '{"text": "", "class": "ws-pill-empty"}'
-    else
-        jq -cn --arg name "${name#special:}" --argjson icons "$SCRATCH_MAP" --arg def "$SCRATCH_DEFAULT" \
-            '{text: ($icons[$name] // $def), class: "ws-pill-special"}'
-    fi
+    # Two different questions, and this pill used to ask only the first:
+    #
+    #   shown   -- monitors[focused].specialWorkspace.name, non-empty ONLY while
+    #              the scratchpad is toggled onto the screen
+    #   exists  -- a workspace named "special:*" with windows in it
+    #
+    # Asking only "shown" meant toggling the scratchpad away hid the pill even
+    # though the windows were still in there, so the one indicator that a
+    # scratchpad HAS anything in it vanished exactly when it became the only way
+    # to know. Now "exists" decides whether the pill renders at all, and "shown"
+    # only picks the class, so a stashed scratchpad stays visible and reads
+    # differently from one on screen.
+    local shown occupied
+    shown=$(hyprctl monitors -j 2>/dev/null \
+        | jq -r '[.[] | select(.focused==true)][0].specialWorkspace.name // empty')
+    occupied=$(hyprctl workspaces -j 2>/dev/null \
+        | jq -c '[.[] | select(.name | startswith("special:")) | select(.windows > 0)
+                       | .name | sub("^special:"; "")]' 2>/dev/null) || occupied='[]'
+    [[ -z $occupied ]] && occupied='[]'
+
+    jq -cn --arg shown "${shown#special:}" --argjson occupied "$occupied" \
+        --argjson icons "$SCRATCH_MAP" --arg def "$SCRATCH_DEFAULT" '
+        # Prefer the one on screen; otherwise the first that has windows.
+        (if $shown != "" then $shown else ($occupied[0] // "") end) as $name |
+        if $name == "" then
+            {text: "", class: "ws-pill-empty"}
+        else
+            {text: ($icons[$name] // $def),
+             class: (if $shown != "" then "ws-pill-special" else "ws-pill-special-stashed" end)}
+        end
+    '
 }
 
 render() {

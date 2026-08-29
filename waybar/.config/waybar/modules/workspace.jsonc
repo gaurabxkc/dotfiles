@@ -85,6 +85,11 @@
       "custom/ws3",
       "custom/ws4",
       "custom/ws5",
+      "custom/ws6",
+      "custom/ws7",
+      "custom/ws8",
+      "custom/ws9",
+      "custom/ws10",
       "custom/wsspecial"
     ]
   },
@@ -112,6 +117,36 @@
     "exec": "~/.config/hypr/scripts/waybar-workspace.sh 5",
     "return-type": "json",
     "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=5})\""
+  },
+  // 6..10 are OVERFLOW pills. The script prints empty text for these unless the
+  // workspace actually exists, so they cost a collapsed widget each and appear
+  // only once you open one. Hyprland will happily put you on workspace 8; with
+  // only five pills declared there was no indicator for it at all, occupied or
+  // not, and no way to click back to it.
+  "custom/ws6": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 6",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=6})\""
+  },
+  "custom/ws7": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 7",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=7})\""
+  },
+  "custom/ws8": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 8",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=8})\""
+  },
+  "custom/ws9": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 9",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=9})\""
+  },
+  "custom/ws10": {
+    "exec": "~/.config/hypr/scripts/waybar-workspace.sh 10",
+    "return-type": "json",
+    "on-click": "hyprctl dispatch \"hl.dsp.focus({workspace=10})\""
   },
   // No on-click: it only ever shows a scratchpad already on screen, and
   // SUPER+N/M/O is what toggles those, not this pill.

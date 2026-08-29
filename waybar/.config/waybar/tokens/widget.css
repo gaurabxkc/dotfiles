@@ -284,7 +284,8 @@
 .ws-pill-empty,
 .ws-pill-occupied,
 .ws-pill-active,
-.ws-pill-special {
+.ws-pill-special,
+.ws-pill-special-stashed {
   min-width: 22px;
   margin: 0 1px;
   padding: 0 6px;
@@ -293,7 +294,8 @@
 
 .ws-pill-empty:hover,
 .ws-pill-occupied:hover,
-.ws-pill-special:hover {
+.ws-pill-special:hover,
+.ws-pill-special-stashed:hover {
   background-color: @surface_container_highest;
   color: @primary;
 }
@@ -312,6 +314,16 @@
    the numbers so it doesn't read as a workspace whose number failed to render. */
 .ws-pill-special {
   color: @tertiary_fixed;
+}
+
+/* Same glyph as -special, but for a scratchpad that has windows and is NOT on
+   screen. It used to render as nothing at all: the pill asked the compositor
+   which special workspace was *shown*, so stashing one hid the only indicator
+   that it had anything in it. Dimmed the way -empty is dimmed against
+   -occupied, so "there is something in there" and "it is in front of you" stay
+   tellable apart at a glance. */
+.ws-pill-special-stashed {
+  color: @outline_variant;
 }
 
 /* The script emits ws-pill-active instead of -empty/-occupied when the
