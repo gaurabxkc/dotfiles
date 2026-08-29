@@ -75,7 +75,7 @@ There is no `bar {}` block on purpose — Waybar is the bar here too.
 | **SwayNC** | Identical — same config, same styles |
 | **Rofi** | Identical |
 | **Theme** | Waybar and SwayNC follow `theme-set` in both sessions |
-| **`launch_brave.sh`** | ⚠ `sway/config.d/00-vars.conf` points at `~/.config/hypr/scripts/launch_brave.sh` |
+| **Browser** | Identical — both sessions set `$browser` to `brave` directly |
 | **`nightlight.sh`** | ⚠ also under `hypr/scripts/`, since the duplicate here was removed |
 | **Environment** | ⚠ `environment.d/wayland-toolkit.conf` reaches Hyprland only — Sway runs without those 13 vars |
 

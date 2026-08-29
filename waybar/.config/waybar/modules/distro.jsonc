@@ -26,7 +26,7 @@
   // route to the same place.
   "custom/office": {
     "format": "󰏆",
-    "on-click": "~/.config/hypr/scripts/launch_brave.sh --app=https://www.office.com",
+    "on-click": "brave --app=https://www.office.com",
     "tooltip": false
   },
   "custom/files": {

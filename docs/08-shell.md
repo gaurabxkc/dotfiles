@@ -54,7 +54,6 @@ deleted.
 | 135–142 | zoxide, thefuck |
 | 145–152 | The `y()` yazi wrapper |
 | 157–181 | NVM lazy-load shims |
-| 187–189 | NetShare proxy, if `/tmp/ns_proxy` exists |
 | 194 | **zsh-syntax-highlighting — must be last** |
 
 Two positions matter. **zsh-syntax-highlighting must be last** — it wraps the

@@ -58,7 +58,7 @@ var apps = [
     { icon: "\u{F018D}", exec: "ghostty" },
     { icon: "\u{F0A1E}", exec: "ghostty -e nvim" },
     { icon: "\u{F0E55}", exec: "obsidian" },
-    { icon: "\u{F03C6}", exec: "~/.config/hypr/scripts/launch_brave.sh --app=https://www.office.com" },
+    { icon: "\u{F03C6}", exec: "brave --app=https://www.office.com" },
     { icon: "\u{F07B}", exec: "nemo" },
     { icon: "\u{F1BC}", exec: "spotify-launcher" },
     { icon: "\u{E658}", exec: "brave" },

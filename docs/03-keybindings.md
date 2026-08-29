@@ -40,7 +40,7 @@ The dozen you'll use constantly:
 |---|---|---|
 | `SUPER + T` | Terminal | `ghostty` |
 | `SUPER + F` | File manager | `nemo` |
-| `SUPER + B` | Browser | `~/.config/hypr/scripts/launch_brave.sh` |
+| `SUPER + B` | Browser | `brave` |
 | `SUPER + Y` | YouTube | Brave app-mode → `youtube.com` |
 | `SUPER + G` | Gemini | Brave app-mode → `gemini.google.com` |
 | `SUPER + C` | Canva | Brave app-mode → `canva.com` |

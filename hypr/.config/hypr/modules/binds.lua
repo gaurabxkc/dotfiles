@@ -30,7 +30,7 @@ end
 
 local launcher = pick("qs -c shell ipc call launcher drun", "rofi -show drun -show-icons")
 local runner = pick("qs -c shell ipc call launcher run", "rofi -show run")
-local browser = "~/.config/hypr/scripts/launch_brave.sh"
+local browser = "brave"
 local youtube = browser .. " --app=https://youtube.com"
 -- local spotify = browser .. " --app=https://spotify.com"
 -- --skip-update: never block launch on the (very slow) 171MB CDN download.

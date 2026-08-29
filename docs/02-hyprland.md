@@ -464,7 +464,6 @@ If Waybar ever gets stuck hidden, `pkill -SIGUSR1 waybar` toggles it back.
 
 | Script | Called by | What it does |
 |---|---|---|
-| `launch_brave.sh` | every browser keybind | Sources `/tmp/ns_proxy` if it exists (NetShare proxy settings), then runs `brave "$@"`. The passthrough args are how `--app=https://…` shortcuts work |
 | `nightlight.sh` | `SUPER + SHIFT + N` | Warm screen tint. See below |
 | `powermenu.sh` | Waybar's power button | Rofi menu: Lock / Log out / Suspend / Reboot / Shut down |
 | `battery_suspend.sh` | hypridle at 10 min | Suspends **only if on battery**. Chapter 07 |

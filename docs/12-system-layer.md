@@ -210,10 +210,6 @@ sudo ufw allow 22/tcp
 sudo ufw enable / disable
 ```
 
-There's also a NetShare proxy integration: if `/tmp/ns_proxy` exists, both
-`.zshrc` and `hypr/scripts/launch_brave.sh` source it, so proxy
-settings reach the shell and the browser.
-
 ---
 
 ## Bluetooth

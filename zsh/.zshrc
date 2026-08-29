@@ -196,10 +196,6 @@ npx() {
 
 
 
-# Apply NetShare proxy if the dispatcher script created the file
-if [ -f /tmp/ns_proxy ]; then
-    source /tmp/ns_proxy
-fi
 
 
 
