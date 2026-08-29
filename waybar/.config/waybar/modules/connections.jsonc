@@ -17,8 +17,13 @@
     "tooltip-format-wifi": "󱄙  {essid} ({signalStrength}%)\n\n󰐻  Freq: {frequency}GHz\n  {bandwidthDownBytes}   {bandwidthUpBytes}",
     "tooltip-format-ethernet": "󰈀  {ifname} (Connected)\n  {bandwidthDownBytes}   {bandwidthUpBytes}",
     "tooltip-format-linked": "󱘖 {ifname}: No IP Address",
-    "on-click": "nm-applet --indicator",
-    "on-click-right": "pkill nm-applet",
+    // desk-wifi, not nm-applet. autostart.lua already runs one nm-applet for
+    // the tray icon; `nm-applet --indicator` here started a SECOND one with
+    // different flags, so a left-click added a duplicate tray item. The
+    // right-click that used to undo it was `pkill nm-applet`, which killed
+    // both -- including the autostarted one -- leaving no tray icon until the
+    // next login. Scrolling already toggles the radio, so nothing is lost.
+    "on-click": "~/.config/desk/bin/desk-wifi",
     "on-scroll-up": "nmcli radio wifi on",
     "on-scroll-down": "nmcli radio wifi off"
   },
