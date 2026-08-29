@@ -89,6 +89,11 @@ $idle
             # so the menu and the keys move the backlight the same way.
             brightnessctl -e4 -n2 set "$lvl" >/dev/null 2>&1 ;;
         *Suspend*) systemctl suspend; exit 0 ;;
-        *Lock*)    exec hyprlock ;;
+        # loginctl, not hyprlock -- the same reason powermenu.sh gives. lock.sh
+        # is the single lock owner (an flock plus a layer-surface check), and it
+        # is reached through the session's lock signal. Calling hyprlock here
+        # walked straight past that guard, and past hypridle's on_lock_cmd, so
+        # locking from this menu left the mic live.
+        *Lock*)    exec loginctl lock-session ;;
     esac
 done
