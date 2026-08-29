@@ -5,6 +5,7 @@
 
 # --- Runtime state, regenerated on every theme switch ---
 theme/.config/theme/state
+theme/.config/theme/.state.lock
 theme/.config/theme/generated/
 
 # Same category, but these live inside other packages rather than under theme/.

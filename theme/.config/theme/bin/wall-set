@@ -138,11 +138,22 @@ fi
 # rewritten. Via a temp file because the redirect would truncate STATE_FILE
 # before the read of it had run.
 mkdir -p "$THEME_DIR"
+# Under the same lock theme-set takes, because this is a read-modify-write of a
+# file theme-set rewrites wholesale, and SUPER+W and SUPER+SHIFT+W are one
+# keypress apart. Without it a theme switch landing between the grep and the mv
+# is silently undone: the axes read here are the pre-switch ones, and they get
+# written back over the new ones.
+exec 9>"$THEME_DIR/.state.lock"
+flock 9
 _state_tmp=$(mktemp) || { echo "wall-set: mktemp failed" >&2; exit 1; }
 {
     [[ -f $STATE_FILE ]] && grep -v '^WALLPAPER=' "$STATE_FILE"
     printf 'WALLPAPER=%s\n' "$TARGET"
 } > "$_state_tmp"
+# 0644 to match atomic_write: mktemp creates 0600, and state is read by every
+# shell and by quickshell, not only by the user who rolled the wallpaper.
+chmod 644 "$_state_tmp"
 mv "$_state_tmp" "$STATE_FILE"
+flock -u 9
 
 printf '\033[1m%s\033[0m set as wallpaper\n' "$(basename "$TARGET")"
