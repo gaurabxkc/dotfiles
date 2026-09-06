@@ -1,58 +1,86 @@
-# cliamp — startup flags
+# cliamp — configuration
 
-A retro terminal music player (Winamp 2.x). This package is **only**
-`bin/cliamp-launch`; everything else in `~/.config/cliamp/` is runtime state and
-is deliberately untracked.
+A retro terminal music player (Winamp 2.x). This package tracks **nothing but
+this README**: `config.toml` holds live credentials and is rewritten by
+`theme-set`, so it stays untracked, and everything else in `~/.config/cliamp/`
+is runtime state.
 
 ```sh
-cliamp-launch                 the TUI, on Spotify, ClassicPeak, flat EQ
-cliamp-launch status          subcommands pass through unchanged
-cliamp-launch spotify reset   clear credentials and force re-auth
+cliamp                  the TUI
+cliamp status           subcommands work as normal
+cliamp spotify reset    clear credentials and force re-auth
 ```
 
-`bin/` is symlinked into `~/.local/bin`, same arrangement as the `desk` and
-`theme` packages.
+## There is no wrapper any more
 
-## Why a wrapper and not config.toml
+There used to be a `bin/cliamp-launch` script here, on the belief that
+cliamp's `config.toml` accepted only a `theme` key plus the per-provider
+sections, and that every behavioural setting therefore had to be a CLI flag.
 
-cliamp's `config.toml` accepts a `theme` key and per-provider sections
-(`[spotify]`, `[ytmusic]`, …) — nothing else. `cliamp setup` writes only those,
-and the TOML decoder ignores unknown keys **silently**, so a guessed
-`provider = "spotify"` looks like it took effect and does nothing at all.
+**That belief was wrong.** `config/config.go` reads all of these from
+`config.toml`, in v1.63.2 as well as v2.x:
 
-So every behavioural setting is a CLI flag, and flags need somewhere to live.
-Putting them in the zsh alias alone would leave rofi launches on the default
-provider; putting them in both the alias and the `.desktop` entry means two
-copies to keep in sync. One script, called by both, avoids that.
+```
+volume  volume_min  vis_volume_linked  repeat  shuffle  mono  auto_play
+seek_large_step_sec  eq  eq_preset  theme  provider  visualizer
+sample_rate  buffer_ms  resample_quality  bit_depth  speed  simplified
+hide_help_bar  audio_device  initial_directory  padding_horizontal
+padding_vertical  log_level  low_power
+```
 
-⚠ The `.desktop` entry must use the **absolute** path
-`~/.config/cliamp/bin/cliamp-launch`. Hyprland's `PATH` does not include
-`~/.local/bin`, so a bare `cliamp-launch` works when typed in a terminal and
-fails silently from rofi — see `docs/02-hyprland.md`.
+The wrapper was passing `--provider`, `--visualizer`, `--eq-preset` and
+`--vol`, all of which have config keys. Worse, flags override the config
+file, so `--eq-preset Flat` silently discarded the EQ curve in `config.toml`
+for as long as the wrapper existed. It is gone; `config.toml` is the single
+source of truth and the `.desktop` entry calls `cliamp` directly.
 
-## What is untracked, and why
+## EQ: cut, never boost
+
+`player/eq.go` chains ten Audio-EQ-Cookbook peaking biquads straight into the
+sample buffer. There is no preamp, no limiter and no clamp anywhere after
+them, so a positive band gain clips on peaks — and the 12k/14k/16k filters
+overlap, so their boosts stack well past their nominal value.
+
+Keep a 0 dB ceiling, cut the other bands, and make the loudness back up with
+`volume`.
+
+Note also that the custom `eq` array only applies when `eq_preset` is `""` or
+`"Custom"` (`config.go:915`). Naming a real preset silently discards it.
+
+## Spotify
+
+Authenticates against a personal Developer app rather than the shared
+librespot keymaster ID, which is rate-limited globally across every
+librespot-derived client and hands out a 24-hour ban on first use.
+
+**Search works on this app.** An earlier note here claimed Spotify's
+2024-11-27 change blocked `/v1/search` for apps registered afterwards. It does
+not — verified directly, `/v1/search` returns 200. That change removed
+Recommendations, Audio Features/Analysis, Related Artists, Featured and
+Category playlists, and 30-second preview URLs; those do return 403/404.
+Development Mode apps only get a smaller `limit` cap on search.
+
+What actually blocked search was cliamp itself: up to and including v1.63.2,
+`spotify.friendlySearchError` refused client-side, before any HTTP request,
+whenever `client_id` was not the built-in one. Its advice to delete
+`client_id` would have traded the private quota for the rate-limited shared
+pool and gained nothing.
+
+v2.0.0 pages around the Development Mode limit instead (upstream #315, #337),
+so **this setup needs cliamp ≥ v2.0.0**. Do not delete `client_id`.
+
+## Theme
+
+Not set here — `theme-set` owns it, writing `theme = "…"` into `config.toml`
+via `gen_cliamp`, so cliamp follows a theme switch like everything else. Eight
+of the nine palettes map to a cliamp theme by exact name; `gruvbox-material`
+maps to `gruvbox`. cliamp does not watch the file, so it applies at next
+launch.
+
+## Untracked runtime state
 
 | file | contents |
 |---|---|
 | `spotify_credentials.json` | **live OAuth refresh token** — never commit |
-| `config.toml` | client_id, bitrate, and the `theme` line theme-set rewrites |
+| `config.toml` | client_id, EQ, audio chain, and the `theme` line theme-set rewrites |
 | `resume.json`, `history.toml`, `cliamp.log`, `cliamp.sock*` | runtime state |
-
-Stow folds a single `bin` symlink into the existing real directory, so those
-stay put as ordinary files.
-
-## Theme
-
-Not set here — `theme-set` owns it, writing `theme = "…"` into `config.toml` via
-`gen_cliamp`, so cliamp follows a theme switch like everything else. Eight of the
-nine palettes map to a cliamp theme by exact name; `gruvbox-material` maps to
-`gruvbox`. cliamp does not watch the file, so it applies at next launch.
-
-## Spotify
-
-Authenticates against a personal Developer app rather than the shared librespot
-keymaster ID, which is rate-limited globally across every librespot-derived
-client and handed out a 24-hour ban on first use. The trade-off is that apps
-registered after 2024-11-27 cannot call `/v1/search`, so in-app search is
-unavailable — browse Liked Songs and playlists, and `/` filters the loaded list
-locally. The reasoning is written up in `config.toml`'s own comments.
