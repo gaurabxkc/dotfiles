@@ -1,0 +1,44 @@
+--- a/external/spotify/provider.go
++++ b/external/spotify/provider.go
+@@ -705,10 +705,11 @@
+ // through their spotify:episode: URI so they play correctly.
+ // limit is clamped to Spotify's accepted range of 1..50.
+ //
+-// Album hits lead the results as album placeholders (playlist.Track.IsAlbum),
+-// because a query is usually an artist or record name and the album is the
+-// more useful answer than whichever of its tracks Spotify ranks highest. They
+-// are not playable as-is: the caller expands the chosen one with AlbumTracks.
++// LOCAL PATCH: tracks and episodes lead the results, with album placeholders
++// (playlist.Track.IsAlbum) after them. Upstream puts albums first on the
++// grounds that a query is usually an artist or record name; this build
++// prefers the individual tracks. Albums are not playable as-is: the caller
++// expands the chosen one with AlbumTracks.
+ //
+ // Apps in Development Mode cap /v1/search at devModeSearchLimit results per
+ // request, so larger result sets always use offset pagination.
+@@ -740,12 +741,6 @@
+ 	}
+ 
+ 	var tracks []playlist.Track
+-	for _, a := range result.Albums.Items {
+-		if a == nil || a.ID == "" {
+-			continue // skip null/unavailable results
+-		}
+-		tracks = append(tracks, albumFromItem(a))
+-	}
+ 	for _, items := range [][]*spotifyItem{result.Tracks.Items, result.Episodes.Items} {
+ 		for _, t := range items {
+ 			if t == nil || t.ID == "" {
+@@ -754,6 +749,12 @@
+ 			tracks = append(tracks, trackFromItem(t))
+ 		}
+ 	}
++	for _, a := range result.Albums.Items {
++		if a == nil || a.ID == "" {
++			continue // skip null/unavailable results
++		}
++		tracks = append(tracks, albumFromItem(a))
++	}
+ 	return tracks, nil
+ }
+ 

@@ -69,13 +69,55 @@ pool and gained nothing.
 v2.0.0 pages around the Development Mode limit instead (upstream #315, #337),
 so **this setup needs cliamp ≥ v2.0.0**. Do not delete `client_id`.
 
+## Local patch: tracks before albums in search
+
+Upstream's `SearchTracks` (`external/spotify/provider.go`) appends album
+placeholders **before** tracks, on the grounds that a query is usually an
+artist or record name. There is no config key for the order, so `build/`
+carries a patch that swaps the two loops, plus `rebuild.sh` to apply it:
+
+```sh
+sudo pacman -S --needed go     # cliamp's makedepends, not installed by default
+~/.config/cliamp/build/rebuild.sh --install
+```
+
+The script clones the AUR package, injects the patch into `source=()` and a
+generated `prepare()`, stamps `pkgrel` with `.tracksfirst` so `pacman -Qi
+cliamp` shows the build is not stock, and builds.
+
+⚠ **Every cliamp upgrade silently reverts this.** `yay -Syu` installs the
+stock AUR package and album-first ordering comes back with no warning — the
+same trap as the libfprint patch. Re-run `rebuild.sh` after any cliamp update.
+`pacman -Qi cliamp | grep Version` ending in `.tracksfirst` means the patch is
+in place.
+
 ## Theme
 
 Not set here — `theme-set` owns it, writing `theme = "…"` into `config.toml`
 via `gen_cliamp`, so cliamp follows a theme switch like everything else. Eight
-of the nine palettes map to a cliamp theme by exact name; `gruvbox-material`
-maps to `gruvbox`. cliamp does not watch the file, so it applies at next
-launch.
+of the ten palettes map to a cliamp theme by exact name; `gruvbox-material`
+maps to `gruvbox`, and `monochrome` maps to `vantablack` — cliamp's own pure
+black-and-white theme, and the only one with no colour in it. cliamp does not
+watch the file, so a switch made while it is closed lands at next launch.
+
+⚠ **This file has two owners, and cliamp is the stronger one.** While the player
+is running it rewrites `config.toml` from its own in-memory state — so a write
+from `theme-set` is not merely "applied at next launch", it is *reverted* the
+next time that instance saves, with nothing reporting a failure. Seen live:
+`theme-set` wrote `vantablack`, the running player put `matte-black` back.
+
+`gen_cliamp` therefore does both. It writes the file (the only path that works
+when nothing is running), and if a player is up — `cliamp.sock` exists and a
+`cliamp` process is alive — it also sends `cliamp theme <name>` over that socket
+and lets the instance persist the file itself. That run reports `(live)` instead
+of `(applies next launch)`. Same shape as `gen_ghostty` synthesising a reload
+keypress: tell the live process rather than fight it.
+
+⚠ It also matches the key **with its padding** (`theme[[:space:]]*=`), not as the
+literal `theme = `. The assignments here were once aligned in a column, so an
+exact-spacing match found nothing and every switch skipped the step silently,
+reporting only "no theme line in config.toml". The generator preserves whatever
+spacing it finds — though cliamp's own rewrite flattens it.
 
 ## Untracked runtime state
 
