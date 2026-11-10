@@ -1,0 +1,47 @@
+# The speaker DSP chain.
+#
+# Why this exists at all: the ALC257 in this machine has no smart-amp chip, and
+# every gain in the SOF path -- Master, Speaker, and all seven PGA stages -- is
+# already pinned at 0.00 dB. There is nothing left to turn up. Windows is louder
+# because Realtek's DSP does makeup gain, a high-pass and a limiter before the
+# signal reaches the drivers; nothing on Linux does that by default, so this
+# unit supplies it. See easyeffects/.../output/SpeakerBoost.json for the chain
+# and what each stage measured.
+#
+# --service-mode, not the GUI: the window is a client of the same process, and
+# the chain runs with no window open. --hide-window because 8.x still opens the
+# window at startup without it. Launching the GUI later attaches to this
+# instance rather than starting a second one.
+#
+# A unit rather than an exec_cmd in autostart.lua, for the reason
+# hyprland-session.target was written: EasyEffects owns virtual PipeWire nodes
+# and moves every application stream into them. Started from the compositor it
+# reparents to PID 1, keeps those nodes alive across logout, and the next login
+# starts a second instance -- two sinks competing to capture the same streams,
+# with no supervisor for either.
+#
+# After pipewire.service because the chain has nowhere to attach without a
+# graph; WirePlumber is pulled in by pipewire-session-manager.service.
+
+[Unit]
+Description=EasyEffects (speaker DSP chain)
+Documentation=https://github.com/wwmm/easyeffects
+PartOf=graphical-session.target
+After=graphical-session.target pipewire.service
+Requisite=graphical-session.target
+# Evaluated against the *user manager's* environment, which autostart.lua
+# populates with `systemctl --user import-environment` before starting the
+# session target -- same dependency as power-osd and desk-rotate.
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/easyeffects --service-mode --hide-window
+# It holds the virtual sink open and has nothing to exit for, so any exit is a
+# fault worth retrying. Two seconds is enough for PipeWire to settle if the
+# graph was the reason.
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,32 @@
+# Keeps the EasyEffects preset matched to the active output device.
+#
+# Split from easyeffects.service because they are two different lifetimes: the
+# DSP host has to be up before a preset can be loaded into it, and this watcher
+# must survive the host being restarted. BindsTo= gets both -- it stops when the
+# host stops and comes back with it, instead of sitting there issuing
+# `easyeffects -l` at a process that is gone.
+#
+# See easyeffects/bin/ee-preset-follow for why the rule lives in a script rather
+# than in EasyEffects' own autoload files.
+
+[Unit]
+Description=Match EasyEffects preset to the active output device
+PartOf=graphical-session.target
+BindsTo=easyeffects.service
+# Explicit, or the target gets an implicit After= on this unit, and with
+# easyeffects.service ordered after the target that closes a cycle; systemd
+# then silently drops this job at every login.
+After=easyeffects.service graphical-session.target
+Requisite=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=%h/.config/easyeffects/bin/ee-preset-follow
+# It blocks on `pactl subscribe` forever, so any exit is a fault -- most likely
+# PipeWire restarting underneath it, which is exactly the case worth retrying.
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

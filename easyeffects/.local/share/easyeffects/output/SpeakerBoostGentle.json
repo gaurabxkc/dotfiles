@@ -1,0 +1,78 @@
+{
+  "output": {
+    "blocklist": [],
+    "plugins_order": [
+      "bass_enhancer#0",
+      "filter#0",
+      "filter#1",
+      "compressor#0",
+      "limiter#0"
+    ],
+    "bass_enhancer#0": {
+      "bypass": false,
+      "input-gain": 0.0,
+      "output-gain": 0.0,
+      "amount": 6.0,
+      "harmonics": 8.0,
+      "scope": 130.0,
+      "floor": 40.0,
+      "floor-active": true,
+      "blend": 0.0,
+      "listen": false
+    },
+    "filter#0": {
+      "bypass": false,
+      "input-gain": 0.0,
+      "output-gain": 0.0,
+      "type": "High-pass",
+      "mode": "RLC (BT)",
+      "frequency": 120.0,
+      "width": 4.0,
+      "gain": 0.0,
+      "quality": 0.0,
+      "slope": "x2",
+      "balance": 0.0,
+      "equal-mode": "IIR"
+    },
+    "filter#1": {
+      "bypass": false,
+      "input-gain": 0.0,
+      "output-gain": 0.0,
+      "type": "Bell",
+      "mode": "RLC (BT)",
+      "frequency": 3000.0,
+      "width": 4.0,
+      "gain": 2.5,
+      "quality": 1.0,
+      "slope": "x1",
+      "balance": 0.0,
+      "equal-mode": "IIR"
+    },
+    "compressor#0": {
+      "bypass": false,
+      "input-gain": 0.0,
+      "output-gain": 0.0,
+      "mode": "Downward",
+      "threshold": -20.0,
+      "ratio": 2.5,
+      "attack": 20.0,
+      "release": 200.0,
+      "knee": -6.0,
+      "makeup": 2.0
+    },
+    "limiter#0": {
+      "bypass": false,
+      "input-gain": 4.5,
+      "output-gain": 0.0,
+      "mode": "Herm Wide",
+      "threshold": -1.0,
+      "gain-boost": false,
+      "lookahead": 5.0,
+      "release": 20.0,
+      "alr": true,
+      "alr-attack": 5.0,
+      "alr-release": 50.0,
+      "dithering": "None"
+    }
+  }
+}

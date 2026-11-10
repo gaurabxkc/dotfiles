@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Pick the EasyEffects output preset from whichever sink is currently default.
+#
+# SpeakerBoost is tuned for the built-in speakers and only for them: it
+# high-passes at 120 Hz and fakes the missing bass with harmonics, because the
+# ALC257 drives those drivers with no smart amp and they cannot reproduce that
+# band at all. Send the same chain to headphones or a Bluetooth speaker and it
+# deletes bass the hardware CAN produce. So anything that is not the internal
+# speaker gets Neutral.
+#
+# Why this script rather than EasyEffects' own autoload: autoload exists in 8.2.9
+# and matches on device plus "route", but nothing published documents the JSON
+# those entries need, and hand-written files for both the speaker sink
+# ("HiFi: Speaker: sink") and the Bluetooth sink ("a2dp-sink") never fired --
+# no match, no fallback, and not one line in the journal either way. Rather than
+# leave two config files that look load-bearing and do nothing, the entries were
+# deleted and the decision moved here, where it is one visible rule driven by
+# the documented CLI.
+#
+# The headphone jack needs no special case: this machine exposes the internal
+# speaker as its own sink, so plugging in produces a *different* sink name and
+# falls through to Neutral on the same rule.
+
+set -uo pipefail
+
+SPEAKER_SINK=alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__Speaker__sink
+SPEAKER_PRESET=SpeakerBoost
+OTHER_PRESET=Neutral
+
+last=""
+
+apply() {
+	local sink preset
+	sink=$(pactl get-default-sink 2>/dev/null) || return 0
+	[[ -n $sink ]] || return 0
+
+	if [[ $sink == "$SPEAKER_SINK" ]]; then
+		preset=$SPEAKER_PRESET
+	else
+		preset=$OTHER_PRESET
+	fi
+
+	# Reloading the same preset would rebuild the whole filter graph on every
+	# unrelated sink event, which pactl emits freely.
+	[[ $preset == "$last" ]] && return 0
+
+	if easyeffects -l "$preset" >/dev/null 2>&1; then
+		last=$preset
+		echo "default sink is $sink -- loaded preset $preset"
+	else
+		echo "failed to load preset $preset (is easyeffects running?)" >&2
+	fi
+}
+
+# The default sink at startup is as much a change as any later one.
+apply
+
+# 'change' on server is the default-sink move; sink events cover a device
+# appearing or disappearing underneath it.
+pactl subscribe 2>/dev/null | while read -r line; do
+	case $line in
+	*"on server"* | *"on sink"*) apply ;;
+	esac
+done
