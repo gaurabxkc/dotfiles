@@ -1,0 +1,34 @@
+# Monochrome -- a user theme, because Ghostty ships no neutral greyscale scheme.
+#
+# Ghostty searches $XDG_CONFIG_HOME/ghostty/themes before its own resources
+# dir, so `theme = monochrome` in ../config resolves to this file. Verify with
+#   ghostty +list-themes | grep -i monochrome     -> "monochrome (user)"
+#
+# Values come from theme/palettes/monochrome.sh. Slots 2, 4, 5, 6 and their
+# bright halves are greys that differ only in lightness -- the palette has no
+# hue to give them -- so they are spaced far enough apart to stay legible as
+# separate ANSI slots. Slots 1 and 3 (red, yellow) keep real hue on purpose:
+# that is the whole alert policy of this palette, and a terminal is where it
+# shows up most (test failures, warnings, git status).
+background = #0d0d0d
+foreground = #b8b8b8
+cursor-color = #e8e8e8
+selection-background = #2a2a2a
+selection-foreground = #e8e8e8
+
+palette = 0=#0d0d0d
+palette = 1=#a85a5a
+palette = 2=#8f8f8f
+palette = 3=#a89a5a
+palette = 4=#767676
+palette = 5=#b0b0b0
+palette = 6=#a5a5a5
+palette = 7=#b8b8b8
+palette = 8=#4d4d4d
+palette = 9=#c47a7a
+palette = 10=#b4b4b4
+palette = 11=#c4b47a
+palette = 12=#9a9a9a
+palette = 13=#cfcfcf
+palette = 14=#c8c8c8
+palette = 15=#e8e8e8

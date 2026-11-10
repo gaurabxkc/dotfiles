@@ -25,6 +25,13 @@ theme = Rose Pine
 # Iosevka is narrow -- more columns at the same point size. SemiBold because
 # Regular reads thin on a dark background. The non-"Mono" Nerd Font variant is
 # deliberate: it keeps icons double-width, which is what most prompts expect.
+#font-family = JetBrainsMono Nerd Font Mono  
+
+# Iosevka carries no Devanagari, so without this Ghostty picks whatever
+# fallback fontconfig hands it -- which renders conjuncts badly. Noto Sans
+# Devanagari shapes them correctly. Ghostty walks font-family lines in order
+# and only falls through for codepoints the earlier fonts don't cover, so
+# Latin text is untouched.
 font-family = Iosevka Nerd Font
 font-style = SemiBold
 font-size = 14
@@ -50,12 +57,18 @@ background-opacity-cells = true
 # Floor on the fg/bg contrast ratio (WCAG 2.0, 1 = anything goes, 21 = max).
 # NOT insurance against the wallpaper, whatever the old comment here claimed:
 # Ghostty measures against the *configured* background colour and has no idea
-# what is showing through the transparency. What 1.1 actually buys is the
-# guarantee that no cell is drawn in its own background colour, i.e. invisible.
-# Ghostty's own docs put the "comfortably readable" floor at 3 -- but that high
-# a value starts flattening the deliberately dim greys in Kanagawa's comments
-# and in dim/faint prompt segments, so it stays at the invisibility guard.
-minimum-contrast = 1.1
+# what is showing through the transparency. Was 1.1, meant only as an
+# invisibility guard -- but the starship prompts lean on powerline separators
+# whose whole trick is a glyph's fg exactly matching one neighbour's bg and
+# its own bg exactly matching the other, and several theme ramps (tokyo's
+# surface0/surface1/base, the gray descents in monochrome) put adjacent
+# segments at near-identical luminance on purpose. Ghostty can't tell that
+# apart from real near-invisible text, so it nudges the separator's colour to
+# clear 1.1 -- breaking the exact match and leaving a visible seam right at
+# the arrow. Left at 1 (disabled) so powerline separators render as designed;
+# no prompt segment here actually sets fg == bg for real text, so the
+# invisibility case this guarded against doesn't occur in practice.
+minimum-contrast = 1
 
 # Dim/faint text (SGR 2) at Ghostty's default 0.5 half-disappears once the
 # background is 85% opaque and a wallpaper is behind it. 0.65 keeps faint

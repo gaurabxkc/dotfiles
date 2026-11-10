@@ -84,8 +84,9 @@ format = '[$user ]($style)'
 [directory]
 style = "fg:crust bg:blue"
 format = '[ $path ]($style)'
-truncation_length = 3
-truncation_symbol = "…/"
+truncation_length = 4
+truncation_symbol = "… "
+truncate_to_repo = false
 
 [directory.substitutions]
 "Documents" = "󰈙 "
@@ -95,20 +96,20 @@ truncation_symbol = "…/"
 "Developer" = "󰣛 "
 
 [git_branch]
-symbol = ""
+symbol = ""
 style = "bg:surface1"
-format = '[[ $symbol $branch](fg:blue bg:surface1)]($style)'
+format = '[[ $symbol  $branch](fg:blue bg:surface1)]($style)'
 
 [git_status]
 style = "bg:surface1"
-format = '[[($all_status$ahead_behind )](fg:blue bg:surface1)]($style)'
-conflicted = " "
-ahead = " 󰁝"
-behind = " 󰁅"
-diverged = " "
+format = '[([$conflicted](fg:git_conflict bg:surface1)[$stashed](fg:git_stash bg:surface1)[$deleted](fg:git_conflict bg:surface1)[$renamed](fg:git_rename bg:surface1)[$modified](fg:git_modify bg:surface1)[$typechanged](fg:git_typechange bg:surface1)[$staged](fg:git_stage bg:surface1)[$untracked](fg:git_untrack bg:surface1)[$ahead_behind](fg:git_sync bg:surface1)[ ](bg:surface1))]($style)'
+conflicted = " "
+ahead = " "
+behind = " "
+diverged = " "
 up_to_date = ""
 untracked = " "
-stashed = " "
+stashed = " "
 modified = " "
 staged = " "
 renamed = " "
@@ -167,13 +168,13 @@ format = '[[ $symbol( $context) ](fg:sapphire bg:surface0)]($style)'
 [cmd_duration]
 min_time = 2000
 style = "bg:base"
-format = '[[ 󱎫 $duration ](fg:peach bg:base)]($style)'
+format = '[[   $duration ](fg:peach bg:base)]($style)'
 
 [time]
 disabled = false
 time_format = "%R"
 style = "bg:base"
-format = '[[  $time ](fg:subtext0 bg:base)]($style)'
+format = '[[   $time ](fg:subtext0 bg:base)]($style)'
 
 [line_break]
 disabled = false
@@ -219,4 +220,22 @@ purple = "#c4a7e7"
 pink = "#c4a7e7"
 flamingo = "#c4a7e7"
 rosewater = "#e0def4"
+
+# git_status semantics are the one deliberate exception to "never a fixed
+# value, only a palette name" above. A theme like monochrome maps green/blue/
+# sapphire to near-zero-saturation grays on purpose -- correct for the rest of
+# the desktop, but it leaves staged/renamed/ahead-behind indistinguishable
+# from each other in the one place (git status) where telling categories
+# apart at a glance is the entire point. These names are fixed across all ten
+# themes instead of derived from the active one, the same way a red error
+# message stays red regardless of app theme. Referenced only by [git_status]
+# (and bracketed's equivalent), never by anything else.
+git_conflict = "#e05c5c"
+git_stash = "#b57edb"
+git_rename = "#5c94e0"
+git_modify = "#e0c15c"
+git_typechange = "#e0985c"
+git_stage = "#5cbf6e"
+git_untrack = "#8f8f9a"
+git_sync = "#5cc8e0"
 # <<< theme-set palette <<<

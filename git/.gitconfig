@@ -9,3 +9,6 @@
 # every switch; nothing in THIS file is generated, so it stays hand-owned.
 [include]
 	path = ~/.config/git/theme.gitconfig
+[user]
+	email = gaurab.kc.a@gmail.com
+	name = Gaurab

@@ -149,6 +149,37 @@ return {
 		end,
 	},
 
+	-- Monochrome -- the editor half of the desktop's greyscale palette. The one
+	-- colorscheme here with no hue: greys only, which is the point.
+	--
+	-- It ships no transparency option, unlike every other theme above, so the
+	-- backgrounds are cleared on ColorScheme instead -- ghostty runs at
+	-- background-opacity 0.85 and a solid editor would be the odd one out.
+	{
+		"kdheepak/monochrome.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			vim.api.nvim_create_autocmd("ColorScheme", {
+				pattern = "monochrome",
+				callback = function()
+					for _, group in ipairs({
+						"Normal",
+						"NormalNC",
+						"NormalFloat",
+						"FloatBorder",
+						"SignColumn",
+						"LineNr",
+						"FoldColumn",
+						"EndOfBuffer",
+					}) do
+						vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", vim.api.nvim_get_hl(0, { name = group }), { bg = "NONE" }))
+					end
+				end,
+			})
+		end,
+	},
+
 	-- Theme persistence: remembers your last theme across restarts.
 	--
 	-- priority 900 is deliberate and must stay BELOW every theme above (1000):

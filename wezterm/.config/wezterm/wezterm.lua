@@ -23,10 +23,12 @@ local function active_color_scheme()
   return (name:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- WezTerm ships a scheme for every palette in the collection except Osaka
--- Jade, which is an omarchy theme with no upstream iTerm2/Gogh entry. Defining
--- it here means theme.txt can name it like any of the built-ins.
--- Source: omarchy themes/osaka-jade/colors.toml.
+-- WezTerm ships a scheme for every palette in the collection except two:
+-- Osaka Jade, an omarchy theme with no upstream iTerm2/Gogh entry, and
+-- Monochrome, which is this collection's own palette and exists nowhere else.
+-- Defining them here means theme.txt can name them like any of the built-ins.
+-- Sources: omarchy themes/osaka-jade/colors.toml, and
+-- theme/palettes/monochrome.sh (mirrored from ghostty/themes/monochrome).
 config.color_schemes = {
   ["Osaka Jade"] = {
     background = "#111c18",
@@ -38,6 +40,19 @@ config.color_schemes = {
     selection_fg = "#C1C497",
     ansi = { "#111c18", "#FF5345", "#549e6a", "#459451", "#509475", "#D2689C", "#2DD5B7", "#C1C497" },
     brights = { "#53685B", "#db9f9c", "#63b07a", "#E5C736", "#ACD4CF", "#75bbb3", "#8CD3CB", "#F7E8B2" },
+  },
+  -- Greys where the palette has no hue; slots 1 and 3 keep real (desaturated)
+  -- red and yellow, because alerts are the one thing this theme lets through.
+  ["Monochrome"] = {
+    background = "#0d0d0d",
+    foreground = "#b8b8b8",
+    cursor_bg = "#e8e8e8",
+    cursor_border = "#e8e8e8",
+    cursor_fg = "#0d0d0d",
+    selection_bg = "#2a2a2a",
+    selection_fg = "#e8e8e8",
+    ansi = { "#0d0d0d", "#a85a5a", "#8f8f8f", "#a89a5a", "#767676", "#b0b0b0", "#a5a5a5", "#b8b8b8" },
+    brights = { "#4d4d4d", "#c47a7a", "#b4b4b4", "#c4b47a", "#9a9a9a", "#cfcfcf", "#c8c8c8", "#e8e8e8" },
   },
 }
 
