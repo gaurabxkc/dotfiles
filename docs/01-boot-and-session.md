@@ -310,6 +310,7 @@ What this leaves in `exec_cmd`: `nm-applet`, `blueman-applet`, `waybar`,
 | `udiskie` | Auto-mounts USB drives | USB sticks don't appear in the file manager |
 | `awww-daemon` | Wallpaper daemon | No wallpaper, and the theme switcher's wallpaper step fails |
 | `wl-paste … cliphist store` ×2 | *Not started here.* `cliphist-text.service` and `cliphist-image.service` (this repo's `systemd/` package). Two **typed** watchers, because the vendor `cliphist.service` runs one untyped one that takes only the preferred MIME type and so drops images | n/a — disable them and `SUPER + V` shows an empty list |
+| `power-osd.py` | *Not started here.* `power-osd.service` (this repo's `systemd/` package). Watches the platform profile with `POLLPRI` and toasts every change, which is the only way `Fn + Q` can have an OSD — the EC handles that key in firmware and emits no keycode to bind. See [03](03-keybindings.md#the-fn-keys-that-are-not-bindable) | n/a — disable it and `Fn + Q` still switches the profile, silently, as it did before |
 
 Notes:
 

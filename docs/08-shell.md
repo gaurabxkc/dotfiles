@@ -193,12 +193,13 @@ all:
 #### ⚠ `BAT=` stopped being a guess
 
 A palette's `BAT=` used to name the nearest stock bat theme, and only three of
-the nine were honest: catppuccin, dracula and nord name their real upstream
+the nine then were honest: catppuccin, dracula and nord name their real upstream
 themes. The other six were approximations — tokyo-night on `TwoDark`, kanagawa
 on `Catppuccin Frappe`, everforest and osaka-jade both on `zenburn`.
 
-Those six now say `BAT="__generate__"`, the same sentinel `BTOP=` has always
-used, and `gen_tmtheme` builds a TextMate theme from the palette instead. bat
+Those six now say `BAT="__generate__"` — as does monochrome, which has no stock
+bat theme to name either — the same sentinel `BTOP=` has always used, and
+`gen_tmtheme` builds a TextMate theme from the palette instead. bat
 identifies a theme by the `name` key *inside* the file, so `BAT_THEME=desk` is
 what `shell.sh` exports.
 

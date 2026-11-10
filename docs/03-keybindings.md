@@ -48,7 +48,7 @@ The dozen you'll use constantly:
 | `SUPER + D` | Discord | `vesktop` |
 | `SUPER + Space` | **App launcher** | `rofi -show drun -show-icons` |
 | `SUPER + SHIFT + Space` | Run a command | `rofi -show run` |
-| `SUPER + V` | **Clipboard history** | `cliphist list \| rofi -dmenu -display-columns 2 \| cliphist decode \| wl-copy` |
+| `SUPER + V` | **Clipboard history** | `~/.config/hypr/scripts/clip-picker.sh` (image entries get a real thumbnail) |
 | `SUPER + SHIFT + N` | Night light toggle | `~/.config/hypr/scripts/nightlight.sh` |
 
 ---
@@ -245,6 +245,45 @@ Two details:
 `playerctl` controls whatever MPRIS-capable player is active — Spotify, a browser
 tab, mpv, VLC. It follows the most recently active one.
 
+### The Fn keys that are not bindable
+
+Not every `Fn` combination is a key. Two on this laptop are handled entirely by
+the embedded controller and **emit no input event at all** — they cannot be
+rebound, and there is nothing for `hl.bind` to catch:
+
+| Key | What it does | Where it is handled |
+|---|---|---|
+| `Fn + Space` | Cycle the keyboard backlight | EC, firmware |
+| `Fn + Q` | Cycle the power profile | EC, writes `/sys/firmware/acpi/platform_profile` |
+
+This was measured, not assumed: watching all 27 `/dev/input/event*` nodes
+through eleven `Fn + Q` presses produced **zero** keycodes, while
+`platform_profile` walked `low-power → balanced → performance` under them the
+whole time. `power-profiles-daemon` follows that file, so `powerprofilesctl
+get` already agrees with the key without anything in this config helping.
+
+So `Fn + Q` works and always did — it just used to be silent. The OSD toast for
+it comes from watching the *outcome* rather than the key: `power-osd.service`
+runs `hypr/scripts/power-osd.py`, which waits on `POLLPRI` against the sysfs
+attribute and calls `osd.sh power show` when it changes. The kernel raises that
+even for the EC's own changes, so the toast lands 10–20ms after the key
+(measured, change → toast: 5.36s → 5.38s, 6.92s → 6.93s, 8.93s → 8.94s). Every
+route into a profile change writes that file — the firmware key, the desk menu,
+and ppd's battery-aware switching — so one watcher covers all three, and
+`desk-power` no longer pops a note of its own.
+
+**Not** ppd's `ActiveProfile` D-Bus property, which is the obvious source and
+the wrong one. ppd finds out about a firmware change by polling that same file
+every ~2 seconds, so its signal arrives about two seconds after the key press
+(measured, sysfs → D-Bus: 8.6s → 10.6s, 11.4s → 13.4s, 14.6s → 16.6s). And
+presses inside one poll interval vanish entirely: three fast presses took the
+profile right around the cycle back to where it started, ppd saw no net change
+and emitted nothing at all.
+
+The script also polls every 250ms as a backstop. It has never been observed to
+be needed — it is there because a missed notification would fail silently, and
+a read costs 2.9µs.
+
 ---
 
 ## System and session
@@ -303,6 +342,97 @@ it.
 > appears frozen — no workspace switching, no volume — press `Escape`.
 
 Full rationale in [02-hyprland.md § Presentation submap](02-hyprland.md#presentation-submap).
+
+---
+
+## Inside zathura
+
+Everything above is on `SUPER`, so nothing here collides with it. Zathura's
+defaults are already mostly vim; these are the places they weren't, plus the two
+custom tools. Full config: `zathura/.config/zathura/zathurarc`.
+
+### The fixes
+
+| Key | Was | Now | vim equivalent |
+|---|---|---|---|
+| `Ctrl + E` | *unbound* | scroll down a line | `^e` |
+| `Ctrl + Y` | scroll half-page **right** | scroll up a line | `^y` |
+| `]` / `[` | *unbound* | next / previous page | `]b` / `[b` |
+| `Ctrl + P` | *unbound* | print | |
+| `Ctrl + S` | *unbound* | toggle statusbar | |
+| `Ctrl + I` | *unbound* | page → Obsidian inbox | |
+| `Ctrl + G` | *unbound* | OCR a region → clipboard | |
+| `F1` | *unbound* | open this cheatsheet as a PDF | |
+
+`hjkl` also works in presentation mode (`F5`) now, and `Ctrl+E`/`Ctrl+Y`/`[`/`]`
+in fullscreen (`F11`) — stock zathura leaves you on arrow keys in both.
+
+### Full-page jumps without the spacebar
+
+`Space` and `Shift + Space` scroll a full page down and up (they're `^f` / `^b`
+under different keys). Both need a thumb on the bar, so the same jump also sits
+on the bottom row, directly under the `k` and `l` fingers:
+
+| Key | Moves |
+|---|---|
+| `,` | a full page down — same as `Space` and `^f` |
+| `.` | a full page up — same as `Shift + Space` and `^b` |
+
+The direction follows `j`/`k`, not the media-player convention: the **left** key
+of the pair goes down and the **right** key goes up, exactly as `j` sits left of
+`k`. One rule for both rows. Both are also mapped in fullscreen (`F11`) and
+presentation (`F5`) mode.
+
+These were safe to take because they are genuinely unbound. Measured on stock
+zathura from an identical mid-document position, pressing each bottom-row key
+and diffing the window:
+
+| Key | Pixels changed | |
+|---|---|---|
+| `x` `v` `b` `,` `.` | 0 | free |
+| `z` `m` | 20 / 137 | bound — pending-prefix indicator (`zI`, `m{x}`) |
+| `c` | 23,290 | bound — copy link target |
+| `/` `n` | 16 / 0 | bound — search (`n` is inert only because nothing is searched yet) |
+
+`x`, `v` and `b` are still spare if you ever want a left-hand pair as well.
+
+### Scrolling sideways
+
+Only relevant once you've zoomed past the window width; at fit-to-width there is
+nowhere to go, which is why these can look broken.
+
+| Key | Moves |
+|---|---|
+| `h` / `l`, `←` / `→` | one `scroll-hstep` (60) |
+| `Ctrl + T` | half a page left |
+| `t` / `y` | a full page left / right |
+
+⚠ There is **no half-page right**. `Ctrl+Y` was stock zathura's, and it is now
+line-scroll up; it can't be rebound to another key either, because `scroll` has
+no `half-right` argument — only `half-up`, `half-down`, `full-up`, `full-down`,
+`left`, `right`. `Ctrl+T` keeps working without its mirror image.
+
+### Already vim, left alone
+
+```
+  h j k l         scroll            gg / G / nG     first / last / nth page
+  ^d / ^u         half page         ^f / ^b         full page
+  J / K           next / prev page  H / L           top / bottom of page
+  / ?             search            n / N           next / prev hit
+  ^o / ^i         jumplist          m{x} / '{x}     set / goto mark
+  Tab             index             q               quit
+  + - =           zoom              a / s           fit page / fit width
+  d               dual page         w               single-page mode
+  ^r              toggle dark mode  R               reload
+  F5 / F11        presentation / fullscreen
+```
+
+### One limitation
+
+Zathura's `map` takes **one key plus modifiers**. There are no user-defined
+multi-key sequences, so there is no `<leader>` layer like Neovim's `<leader>ff`.
+Built-in chords (`gg`, `zI`, `m{x}`, `'{x}`) work; new ones can't be created.
+That's a zathura limitation, not a config choice.
 
 ---
 

@@ -70,7 +70,7 @@ went to night light. Music and scratchpad are consistent.
 Not `SUPER + SHIFT + L` — "L" and "l" are the same physical key, and
 `SUPER + SHIFT + l` is already move-window-right.
 
-### Qt apps don't match on seven of nine themes
+### Qt apps don't match on eight of ten themes
 
 Only catppuccin and gruvbox-material have real Kvantum themes; the rest fall back
 to a generic dark one. Nothing can be installed to fix this — no Kvantum theme
@@ -80,6 +80,18 @@ exists for them. Closing the gap means hand-authoring Kvantum SVG themes.
 
 2.46:1, because nord's red (`#bf616a`) is muted by design and the palette has no
 brighter alternative.
+
+### monochrome's GTK4 apps fall back to libadwaita
+
+`Adwaita-dark` is the only installed theme that is genuinely neutral grey, and it
+ships no `gtk-4.0` directory — so `gen_gtk` warns, removes the GTK4 symlinks, and
+GTK4 apps use libadwaita's own dark. That is also neutral grey, so the desktop
+still matches; it is a fallback, not a mismatch. Closing it means installing a
+grey GTK4 theme (Graphite, Colloid) and recording it in `packages/`. GTK3, GTK2
+and XSETTINGS apps are exact.
+
+Its terminals are exact too, for the same reason osaka-jade's are: the collection
+ships `ghostty/.config/ghostty/themes/monochrome` itself.
 
 ---
 
@@ -199,6 +211,31 @@ leaving a coredump and then staying gone. Not worth reverting the `mpris`
 module for — it answers two real objections to `custom/media` in config
 (`format-stopped` for stale browser players, native `.playing`/`.paused`
 classes) that the script needed code for.
+
+**"Staying gone" turned out to be wrong (2026-09-11).** 918 playerctld cores
+on 10 Sep and 1921 on 11 Sep, both after a resume. Two corrections:
+
+- **The crash is a playerctld bug, not a cliamp one.** When a player answers a
+  forwarded call with a D-Bus error that has *no body*,
+  `proxy_method_call_async_callback` (`playerctl-daemon.c:741`) calls
+  `g_variant_n_children(NULL)` — the `g_variant_n_children` frame in every
+  trace. cliamp sends such errors, and so does a player left stale by a resume.
+  Reproduced with a 20-line stub player (`~/.local/src/playerctl-bodyless-error-patch/repro.py`).
+  Unfixed on upstream master.
+- **playerctld is not optional here.** `mpris.cpp` defaults `player_` to
+  `"playerctld"` when the config sets no `"player"`, and media.jsonc sets none —
+  so the pill *is* a playerctld client, and D-Bus re-activates it after every
+  crash. `"ignored-players": ["playerctld"]` does not change that.
+
+**Do not block playerctld's activation.** Tried twice the same day, and
+measured with a fake MPRIS player each time: a user `.service` override routed
+through a masked unit, and deleting the system `.service` file with a pacman
+hook. Both stopped the crashes, and both left the pill blank, because the
+module then has no player at all. Restoring the file brought the title back.
+
+The fix is the patched build in `~/.local/src/playerctl-bodyless-error-patch/`
+(`rebuild.sh`, pkgrel `<official>.1`, same scheme as the waybar mpris patch).
+Like that one, an official playerctl update silently reverts it.
 
 ### A masked swaync.service made a dead notification daemon permanent
 
@@ -329,7 +366,44 @@ Two new `theme-set` steps:
 - **`gen_shell`** writes `theme/generated/shell.sh` with `BAT_THEME` and
   `FZF_DEFAULT_OPTS` derived from the palette. `.zshrc` sources it. Each palette
   gained a `BAT=` field naming the closest available bat theme.
-- **`gen_zathura`** patches the eight colour lines in `zathurarc`.
+- **`gen_zathura`** patches the colour lines in `zathurarc`. It started at eight
+  (document + statusbar); the index and completion panels were still stock grey,
+  so `Tab` and `:` stayed un-themed under every palette. Now 27 lines plus
+  `set font`.
+
+### zathura's `exec` does not expand `~`
+
+`map <F1> exec "zathura ~/Documents/zathura-keybindings.pdf"` looks right and is
+broken. Zathura spawns the command directly — no shell — so the tilde is passed
+through as a literal character. The symptom is a blank zathura window that
+appeared to open nothing, because it is genuinely trying to load a file named
+`~/Documents/zathura-keybindings.pdf`. Nothing is printed anywhere.
+
+Every `exec` in `zathurarc` is therefore wrapped:
+
+```
+map <F1> exec "sh -c 'exec zathura \"$HOME/Documents/zathura-keybindings.pdf\"'"
+```
+
+The wrapper also fixes the second half of the problem: document paths in
+`~/Downloads` are full of spaces, so the file has to reach the script as a
+single quoted argument (`"$0"`), not as whatever the spawn splitting produces.
+
+Verified by binding it, pressing the key, and watching the file appear —
+`$FILE`/`$PAGE` substitution and the quoting both hold.
+
+### zathura's theme step can fail while reporting success
+
+`gen_zathura` is `sed -i` anchored to `^set <option> `. If a generated line in
+`zathurarc` is reformatted — indented, re-quoted, given a trailing comment — the
+substitution matches nothing, `sed` still exits 0, and the step prints its green
+tick. The only symptom is zathura keeping a previous theme's colour forever.
+
+The generated lines are marked `[gen]` in `zathurarc` and the file opens with a
+warning about this. Same class of bug as the stow/`sed` trap in
+[12 — System layer](12-system-layer.md): the
+config is stowed, so plain `sed -i` would also replace the symlink with a real
+file and quietly detach it from the repo.
 
 ### fzf-tab got no colours at all
 
@@ -481,6 +555,36 @@ Worth recording what that check turned up: **nine of its ten commits had never
 been pushed**, and the remote held a single commit. The config existed in one
 place and its history in another, with almost nothing in common between them.
 
+### zathura's memory climbs with zoom, and only `a`/`s` gives it back — 1 Sep 2026
+
+Noticed as "zathura is consuming too much RAM", and it is real. Measured on
+`11th_ed_Structural_Analysis_by_RC_11th_ed.pdf` (765 pages), this laptop having
+7.3 GB total:
+
+| state | RSS |
+|---|---|
+| just opened | ~170 MB |
+| after eight presses of `+` | ~1970 MB |
+| after zooming back out with `-` | ~1970 MB (it does **not** come back) |
+| after pressing `a` or `s` | ~160 MB |
+
+So the release valve is `a` (fit page) or `s` (fit width). Zooming out does not
+free anything — the accumulated renders are only dropped when the adjust mode is
+reset. A long session at high zoom is what turns into gigabytes, and on 7.3 GB
+that is enough to make the window stop responding to keys, which is how it first
+showed up: sideways-scroll keys appearing "not to work" while zathura was busy
+thrashing. Hyprland's "Application Not Responding" dialog is the tell.
+
+⚠ `page-cache-size` is **not** the lever, however plausible it looks. `cache=4`
+and `cache=25` both ended at 534 MB after an identical zoom-and-scroll sequence,
+repeated twice. `zathurarc` used to set it to 25 (with `page-thumbnail-size`
+doubled to 8 MB); both lines are gone, replaced by a comment recording the
+measurement so they don't get re-added by someone reasoning from first
+principles instead of measuring.
+
+This is upstream zathura/mupdf render-cache behaviour, not something the config
+causes — no version of this config makes it better or worse.
+
 ### Backups exist now, but pushing is still a habit, not a mechanism
 
 The remote is `github.com/gaurabxkc/dotfiles`, and the repo is no longer the
@@ -533,3 +637,29 @@ Not bugs, and deliberately left in place because they're usable alternatives:
 ---
 
 **Back to:** [00-start-here.md](00-start-here.md) · [14-recipes.md](14-recipes.md)
+
+## `hyprctl keyword` silently does nothing
+
+This config is Lua, and Hyprland answers `hyprctl keyword` with:
+
+```
+keyword can't work with non-legacy parsers. Use eval.
+```
+
+Exit status is **0**, so a script that does not read stderr sees success and
+carries on. Every rotation, gap-tweaking or monitor script written against the
+hyprlang config is affected. The replacement is `hyprctl eval '<lua>'`, which
+shares the config's Lua state. See [20-touch.md](20-touch.md).
+
+## The on-screen keyboard does not appear when you tap a text field
+
+Deliberate. `wvkbd` is summoned by hand — `SUPER+ALT+K`, the waybar button in
+tablet mode, or a four-finger swipe up. Auto-raise needs `squeekboard`, whose
+`text-input-v3` focus tracking is unreliable under Hyprland. The reasoning is in
+[20-touch.md](20-touch.md).
+
+## Four-finger gestures, not three
+
+`HL.GestureSpec` cannot select an input source, so gestures fire from the
+touchpad and touchscreen alike. Three fingers was already taken by workspace
+switching, so the keyboard gesture is four.

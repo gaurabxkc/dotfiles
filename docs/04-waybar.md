@@ -423,7 +423,7 @@ Material-You-shaped naming scheme inherited from an earlier setup:
 | `tertiary` | The secondary accent (`ACCENT2`) |
 
 > Waybar's window is transparent, so `surface_container` is the only thing behind
-> module text. Contrast was measured with WCAG across all nine themes — body
+> module text. Contrast was measured with WCAG across all ten themes — body
 > text sits between 7.26:1 and 12.50:1. If you remap it to a lighter shade,
 > re-check the contrast.
 

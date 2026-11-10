@@ -299,11 +299,13 @@ To disable format-on-save, edit `plugins/editor/formatting.lua` and remove the
 
 ## Colorschemes
 
-**Ten are installed**, all with transparency enabled: tokyonight, vesper,
+**Eleven are installed**, all with transparency enabled: tokyonight, vesper,
 catppuccin, gruvbox-material, rose-pine, everforest, nord, kanagawa, dracula,
-bamboo.
+bamboo, monochrome.
 
-Nine of them match the nine desktop themes. Vesper is a bonus.
+Ten of them match the ten desktop themes. Vesper is a bonus. Monochrome ships no
+transparency option of its own, so its spec clears the background groups on
+`ColorScheme` instead.
 
 ### ⚠ The colorscheme follows the desktop theme
 

@@ -84,7 +84,7 @@ JSON files in `waybar/modules/`. This means when you want to change your
 keybindings you open `binds.lua`, not a 900-line monolith.
 
 **Idea 2 — colours come from one place and are generated into everything else.**
-There are nine colour themes. Picking one rewrites the colours in Waybar,
+There are ten colour themes. Picking one rewrites the colours in Waybar,
 Hyprland, the lock screen, Rofi, btop, Ghostty, GTK apps, Qt apps, the shell
 prompt and Neovim — automatically, from a single 14-line palette file.
 
@@ -198,6 +198,11 @@ exact file and the exact line.
 rough edges, including several that look like bugs but are deliberate.
 
 **If you want to understand it properly:** read 01 through 13 in order.
+
+**If you are using the touchscreen or tablet mode:**
+[20-touch.md](20-touch.md). The Yoga's digitizer, rotation, on-screen keyboard
+and fold-back switch. Also explains why `hyprctl keyword` does nothing on this
+machine, which will bite you the first time you copy a script off the internet.
 
 **If you are looking at the Quickshell migration:**
 [19-quickshell.md](19-quickshell.md). The QML shell that was written to replace

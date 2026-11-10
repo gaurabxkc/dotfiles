@@ -5,7 +5,7 @@ The configuration for one Arch Linux laptop running Hyprland, managed with
 
 ```
   Arch Linux · Hyprland 0.56.2 (Lua config) · Waybar · SwayNC · Rofi
-  Ghostty · zsh + Starship · Neovim · 8-theme system-wide colour switcher
+  Ghostty · zsh + Starship · Neovim · 10-theme system-wide colour switcher
 ```
 
 **New here? → [docs/00-start-here.md](docs/00-start-here.md)**
@@ -107,7 +107,7 @@ SUPER + W          theme picker        SUPER + ALT + L lock
 Print              screenshot          SUPER + Print   screenshot a region
 
 # themes
-theme-set --list                 list the nine
+theme-set --list                 list the ten
 theme-set kanagawa               switch
 wall-set --random                new wallpaper, same colours
 wall-audit --all                 check wallpaper brightness
