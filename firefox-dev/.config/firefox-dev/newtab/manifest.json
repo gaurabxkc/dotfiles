@@ -1,0 +1,8 @@
+{
+  "manifest_version": 2,
+  "name": "Desk New Tab",
+  "version": "1.0",
+  "description": "Brave-style new tab: a random wallpaper and a clock.",
+  "browser_specific_settings": { "gecko": { "id": "desk-newtab@local" } },
+  "chrome_url_overrides": { "newtab": "newtab.html" }
+}
