@@ -16,32 +16,62 @@
 # gap. This way each template's git_status format keeps exactly the trailing
 # space it was written with, and simply drops its leading one.
 #
-#   working tree, boxed:     staged    modified    deleted    renamed
-#   odd states, circled:     untracked             conflicted
-#   the remote, arrows:     󰁝 ahead   󰁅 behind    diverged
-#    stashed
+#   working tree, boxed:     staged    modified    deleted    renamed 
+#   odd states, thin-line:   untracked           conflicted 
+#   the remote, arrows:      ahead     behind     diverged 
+#                            stashed 
+#
+# This set is deliberately all one family and one stroke weight: GitHub
+# Octicons (oct-*), the same family the working-tree glyphs were already in.
+# It used to be a grab-bag of three -- ahead/behind were bold Material Design
+# "arrow-in-a-box" icons, stashed was a Font Awesome floppy disk -- three
+# heavy/mismatched glyphs sitting next to five slim octicons in the same small
+# segment, which is what made the whole cluster read as noise. ahead/behind/
+# diverged are now the matched oct-arrow_up/arrow_down/arrow_both trio,
+# stashed is oct-archive, conflicted is oct-alert.
 #
 # ⚠ Not a free swap of one glyph for another: starship's defaults for ahead,
 # behind, diverged and deleted are U+21E1, U+21E3, U+21D5 and U+2718, and
 # **none of the four is in JetBrainsMono Nerd Font**. Under the `jetbrains` and
 # `plain` font profiles they were being drawn by whatever fontconfig fell back
 # to, at whatever metrics that font had. Every glyph below is present in all
-# three font profiles. To re-check after editing this file:
+# three font profiles.
 #
-#   for f in "Iosevka Nerd Font" "JetBrainsMono Nerd Font" "JetBrainsMonoNL Nerd Font"
-#   do fc-list -f '%{charset}\n' "$f" | head -1 | tr ' ' '\n' | grep -iE '^f4[0-7]|^f0'
-#   done
+# The previous version of this comment's own re-check snippet only inspected
+# one font *file* per family (`fc-list ... | head -1`) and grepped for exact
+# tokens -- which misses any codepoint fc-list reports as part of a range
+# (e.g. "f400-f4a2") rather than its own token. That is almost certainly how
+# the Material Design and Font Awesome glyphs above went unnoticed despite this
+# file's own instructions. Use this instead -- it merges every file's charset
+# per family and parses ranges properly:
+#
+#   python3 -c '
+#   import subprocess
+#   def charset(fam):
+#       out = subprocess.run(["fc-list","-f","%{charset}\\n",fam],capture_output=True,text=True).stdout
+#       rs=[]
+#       for line in out.splitlines():
+#           for tok in line.split():
+#               a,_,b = tok.partition("-")
+#               rs.append((int(a,16), int(b or a,16)))
+#       return rs
+#   def has(rs, cp): return any(a<=cp<=b for a,b in rs)
+#   codepoints = [0xF421,0xF431,0xF433,0xF416,0xF411]  # edit to match what you changed
+#   for fam in ["Iosevka Nerd Font","JetBrainsMono Nerd Font","JetBrainsMonoNL Nerd Font"]:
+#       rs = charset(fam)
+#       print(fam, {hex(cp): has(rs, cp) for cp in codepoints})
+#   '
 #
 # `bracketed` does not use this file. Its whole promise is that it renders with
 # no Nerd Font at all, so it keeps its own ASCII markers.
 
-conflicted = " "
-ahead = " 󰁝"
-behind = " 󰁅"
-diverged = " "
+conflicted = " "
+ahead = " "
+behind = " "
+diverged = " "
 up_to_date = ""
 untracked = " "
-stashed = " "
+stashed = " "
 modified = " "
 staged = " "
 renamed = " "

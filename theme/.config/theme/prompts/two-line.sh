@@ -4,3 +4,4 @@
 # many language versions wrap without a ragged edge of half-drawn segments.
 NAME="Two-line"
 PROMPT_TEMPLATE="starship-two-line.toml"
+TMUX_SHAPE="flat"   # tmux status bar caps, see gen_tmux

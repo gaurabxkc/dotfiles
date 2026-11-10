@@ -65,8 +65,9 @@ format = '[ $user ]($style)'
 [directory]
 style = "fg:mantle bg:peach"
 format = "[ $path ]($style)"
-truncation_length = 3
-truncation_symbol = "…/"
+truncation_length = 4
+truncation_symbol = "… "
+truncate_to_repo = false
 
 [directory.substitutions]
 "Documents" = "󰈙 "
@@ -76,9 +77,9 @@ truncation_symbol = "…/"
 "Developer" = "󰲋 "
 
 [git_branch]
-symbol = ""
+symbol = ""
 style = "bg:teal"
-format = '[[ $symbol $branch](fg:base bg:green)]($style)'
+format = '[[ $symbol  $branch](fg:base bg:green)]($style)'
 
 [git_status]
 style = "bg:teal"
@@ -139,7 +140,7 @@ format = '[[ $symbol( $context) ](fg:text bg:surface0)]($style)'
 disabled = false
 time_format = "%R"
 style = "bg:peach"
-format = '[[  $time ](fg:mantle bg:purple)]($style)'
+format = '[[   $time ](fg:mantle bg:purple)]($style)'
 
 [line_break]
 disabled = false

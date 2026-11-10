@@ -17,7 +17,7 @@ TEMPLATE_DIR="$THEME_DIR/templates"
 STATE_FILE="$THEME_DIR/state"
 WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
 
-THEMES=(catppuccin dracula everforest gruvbox-material kanagawa nord osaka-jade rose-pine tokyo-night)
+THEMES=(catppuccin dracula everforest gruvbox-material kanagawa monochrome nord osaka-jade rose-pine tokyo-night)
 
 # Every axis other than the palette. One row is "axis:dir:STATE_KEY:default":
 # the flag is --<axis>, the listing flag --list-<axis>s, and the profiles are
@@ -32,6 +32,7 @@ AXES=(
     "launcher:launchers:LAUNCHER:squared"
     "prompt:prompts:PROMPT:powerline"
     "panel:panels:PANEL:full"
+    "tmux:tmuxbars:TMUXBAR:split"
 )
 
 # ---------------------------------------------------------------- reporting --
@@ -410,7 +411,7 @@ gen_bar() {
   "include": [$(json_list \
         ./modules/groups.jsonc ./modules/distro.jsonc ./modules/storage.jsonc \
         ./modules/system.jsonc ./modules/workspace.jsonc ./modules/media.jsonc \
-        ./modules/brightness.jsonc ./modules/utils.jsonc ./modules/audio.jsonc \
+        ./modules/brightness.jsonc ./modules/utils.jsonc ./modules/touch.jsonc ./modules/audio.jsonc \
         ./modules/connections.jsonc ./modules/battery.jsonc ./modules/clock.jsonc \
         ./modules/tray-notif.jsonc)
   ],
@@ -919,6 +920,24 @@ purple = "#$ACCENT"
 pink = "#$MAGENTA"
 flamingo = "#$MAGENTA"
 rosewater = "#$FG1"
+
+# git_status semantics are the one deliberate exception to "never a fixed
+# value, only a palette name" above. A theme like monochrome maps green/blue/
+# sapphire to near-zero-saturation grays on purpose -- correct for the rest of
+# the desktop, but it leaves staged/renamed/ahead-behind indistinguishable
+# from each other in the one place (git status) where telling categories
+# apart at a glance is the entire point. These names are fixed across all ten
+# themes instead of derived from the active one, the same way a red error
+# message stays red regardless of app theme. Referenced only by [git_status]
+# (and bracketed's equivalent), never by anything else.
+git_conflict = "#e05c5c"
+git_stash = "#b57edb"
+git_rename = "#5c94e0"
+git_modify = "#e0c15c"
+git_typechange = "#e0985c"
+git_stage = "#5cbf6e"
+git_untrack = "#8f8f9a"
+git_sync = "#5cc8e0"
 $end
 TOML
 
@@ -1101,11 +1120,183 @@ EOF
 }
 
 # ======================================================================
+# tmux -- the status bar and the rest of tmux's chrome.
+#
+# Two axes meet here. The tmux profile (tmuxbars/<slug>.sh) picks the LAYOUT:
+#   split   catppuccin-style two-tone blocks: coloured index cap + surface label
+#   mode    solid powerline bar led by a NORMAL/PREFIX/COPY/SYNC mode block
+#   island  transparent, windows centred, session and context at the edges
+#   prompt  the old look: caps borrowed from the prompt profile's TMUX_SHAPE
+# and the palette colours whichever layout is chosen.
+#
+# The palette is exported as @thm_* user options rather than baked into every
+# format, because several colours are picked at draw time (#{?client_prefix,...})
+# and a literal "#e0af68" inside a #{?} branch is parsed as a format escape,
+# not a colour.
+#
+# Written to generated/ (gitignored) and pulled in by the stowed tmux.conf with
+# source-file -q, so a fresh clone starts cleanly before theme-set has run.
+# ======================================================================
+gen_tmux() {
+    local dir="$HOME/.config/theme/generated"
+    mkdir -p "$dir" || { err "tmux: cannot create $dir"; return; }
+
+    local layout="${TMUX_LAYOUT:-split}"
+    local RND_L=$'' RND_R=$'' ARR_R=$'' ARR_L=$''
+    local I_GIT=$'\ue0a0' I_DIR=$'\uf07b'
+
+    # ---- shared pieces, all resolved at draw time ------------------------
+    # Mode: what the keyboard is about to do. Prefix beats copy beats sync.
+    local mode_c='#{?client_prefix,#{@thm_prefix},#{?pane_in_mode,#{@thm_copy},#{?pane_synchronized,#{@thm_sync},#{@thm_accent}}}}'
+    local mode_t='#{?client_prefix,PREFIX,#{?pane_in_mode,COPY,#{?pane_synchronized,SYNC,NORMAL}}}'
+    # Window extras: zoom, and a pane count once a window is split.
+    local flags='#{?window_zoomed_flag, 󰁌,}#{?#{==:#{window_panes},1},, 󰕰 #{window_panes}}'
+    # Git branch of the active pane; empty (and the block hidden) outside a repo.
+    local git="#(git -C '#{pane_current_path}' branch --show-current 2>/dev/null)"
+    local git_t="#{=/24/…:$git}"
+    local dir_t='#{b:pane_current_path}'
+    # Inactive-window text colour. The formats set fg explicitly, which beats
+    # window-status-activity-style, so bell/activity have to be picked here.
+    local idle_c='#{?window_bell_flag,#{@thm_red},#{?window_activity_flag,#{@thm_orange},#{@thm_dim}}}'
+    local clock='%H:%M'
+
+    local left right win win_cur justify="left" bar_bg="default"
+
+    case $layout in
+    split)
+        # One block = coloured icon cap | surface text, rounded at both ends.
+        blk() {  # blk <colour-format> <icon> <text>
+            # Attributes are space-separated: a block can sit inside a #{?..}
+            # branch, where a comma would end the branch early.
+            printf '#[fg=%s bg=default]%s#[fg=#{@thm_ink} bg=%s] %s #[fg=#{@thm_fg} bg=#{@thm_surface}] %s #[fg=#{@thm_surface} bg=default]%s' \
+                "$1" "$RND_L" "$1" "$2" "$3" "$RND_R"
+        }
+        left="$(blk "$mode_c" "󰆍" "#S") "
+        win="$(blk "$idle_c" '#I' "#[fg=$idle_c]#W$flags") "
+        win_cur="$(blk '#{@thm_accent}' '#I' "#[bold]#W$flags#[nobold]") "
+        right="#{?#{!=:$git,},$(blk '#{@thm_green}' "$I_GIT" "$git_t") ,}$(blk '#{@thm_blue}' "$I_DIR" "$dir_t") $(blk '#{@thm_orange}' '󰥔' "$clock")"
+        ;;
+    mode)
+        # A solid strip, like a vim statusline: mode block first, arrows between.
+        bar_bg='#{@thm_bar}'
+        left="#[fg=#{@thm_ink},bg=$mode_c,bold] $mode_t #[fg=$mode_c,bg=#{@thm_surface},nobold]$ARR_R#[fg=#{@thm_fg},bg=#{@thm_surface}] 󰆍 #S #[fg=#{@thm_surface},bg=#{@thm_bar}]$ARR_R "
+        win="#[fg=$idle_c,bg=#{@thm_bar}] #I #W$flags "
+        win_cur="#[fg=#{@thm_bar},bg=#{@thm_accent}]$ARR_R#[fg=#{@thm_ink},bg=#{@thm_accent},bold] #I #W$flags #[fg=#{@thm_accent},bg=#{@thm_bar},nobold]$ARR_R"
+        right="#{?#{!=:$git,},#[fg=#{@thm_green} bg=#{@thm_bar}] $I_GIT $git_t ,}#[fg=#{@thm_surface},bg=#{@thm_bar}]$ARR_L#[fg=#{@thm_fg},bg=#{@thm_surface}] $I_DIR $dir_t #[fg=#{@thm_accent},bg=#{@thm_surface}]$ARR_L#[fg=#{@thm_ink},bg=#{@thm_accent},bold] 󰥔 $clock "
+        ;;
+    island)
+        # Floating: nothing painted but the active window, dead centre.
+        justify="absolute-centre"
+        left="#[fg=$mode_c,bold] 󰆍 #S#[nobold,fg=#{@thm_dim}]  $mode_t"
+        win="#[fg=$idle_c]   #I #W$flags  "
+        win_cur="#[fg=#{@thm_accent},bg=default]$RND_L#[fg=#{@thm_ink},bg=#{@thm_accent},bold] #I #W$flags #[fg=#{@thm_accent},bg=default,nobold]$RND_R"
+        right="#{?#{!=:$git,},#[fg=#{@thm_green}]$I_GIT $git_t  ,}#[fg=#{@thm_blue}]$I_DIR $dir_t "
+        ;;
+    prompt|*)
+        [[ $layout == prompt ]] || warn "tmux: unknown TMUX_LAYOUT '$layout', using prompt"
+        layout=prompt
+        # Caps from the prompt profile, so tmux wears the prompt's shape.
+        local shape="${TMUX_SHAPE:-round}" lead="" l r filled=1
+        case $shape in
+            fade)    lead="░▒▓"; l=$RND_L; r=$RND_R ;;
+            round)   l=$RND_L; r=$RND_R ;;
+            chevron) l=$ARR_L; r=$ARR_R ;;
+            slant)   l=$''; r=$'' ;;
+            ascii)   l="["; r="]"; filled=0 ;;
+            flat)    l=""; r=""; filled=0 ;;
+            *) warn "tmux: unknown TMUX_SHAPE '$shape', using round"
+               shape=round; l=$RND_L; r=$RND_R ;;
+        esac
+        local icon="󰆍 " zoom=' 󰁌'
+        [[ $shape == ascii ]] && { icon=""; zoom=' +'; }
+        if (( filled )); then
+            left="#[fg=${mode_c},bg=default]${lead:-$l}#[fg=#{@thm_ink},bg=${mode_c},bold] ${icon}#S #[fg=${mode_c},bg=default,nobold]${r} "
+            win_cur="#[fg=#{@thm_accent},bg=default]${l}#[fg=#{@thm_ink},bg=#{@thm_accent},bold] #I #W#{?window_zoomed_flag,${zoom},} #[fg=#{@thm_accent},bg=default,nobold]${r}"
+        else
+            left="#[fg=${mode_c},bold]${l}${icon}#S${r}#[nobold] "
+            win_cur="#[fg=#{@thm_accent},bold]${l}#I #W#{?window_zoomed_flag,${zoom},}${r}#[nobold]"
+        fi
+        # Inactive windows mirror the caps' width with spaces so the row
+        # does not jump sideways when the current window changes.
+        local pad_l="${l//?/ }" pad_r="${r//?/ }"
+        (( filled )) && { pad_l+=" "; pad_r+=" "; }
+        win="#[fg=${idle_c}]${pad_l}#I #W#{?window_zoomed_flag,${zoom},}${pad_r}"
+        right=""
+        layout="prompt ($shape)"
+        ;;
+    esac
+
+    atomic_write "$dir/tmux.conf" <<EOF || { err "tmux: write failed"; return; }
+# Generated by theme-set ($THEME, tmux: $layout) -- do not edit manually.
+# Sourced from ~/.config/tmux/tmux.conf.
+
+set -g @thm_accent   "#$ACCENT"
+set -g @thm_prefix   "#$YELLOW"
+set -g @thm_copy     "#$GREEN"
+set -g @thm_sync     "#$RED"
+set -g @thm_ink      "#$BG0"
+set -g @thm_bar      "#$BG1"
+set -g @thm_surface  "#$BG2"
+set -g @thm_surface2 "#$BG3"
+set -g @thm_fg       "#$FG0"
+set -g @thm_dim      "#$FG2"
+set -g @thm_green    "#$GREEN"
+set -g @thm_blue     "#$BLUE"
+set -g @thm_orange   "#$ORANGE"
+set -g @thm_red      "#$RED"
+
+set -g status-style "bg=$bar_bg,fg=#$FG1"
+set -g status-justify $justify
+set -g status-left-length 80
+set -g status-right-length 120
+set -g status-left "$left"
+set -g status-right "$right"
+set -g window-status-separator ""
+set -g window-status-format "$win"
+set -g window-status-current-format "$win_cur"
+set -g window-status-activity-style "fg=#$ORANGE,bold"
+set -g window-status-bell-style "fg=#$RED,bold"
+
+set -g pane-border-style "fg=#$BORDER_INACTIVE"
+set -g pane-active-border-style "fg=#$BORDER_ACTIVE"
+set -g pane-border-lines heavy
+set -g display-panes-colour "#$FG3"
+set -g display-panes-active-colour "#$ACCENT"
+
+set -g message-style "bg=#$BG2,fg=#$FG0"
+set -g message-command-style "bg=#$BG2,fg=#$ACCENT"
+set -g mode-style "bg=#$ACCENT,fg=#$BG0"
+set -g copy-mode-match-style "bg=#$BG3,fg=#$FG0"
+set -g copy-mode-current-match-style "bg=#$YELLOW,fg=#$BG0"
+set -g clock-mode-colour "#$ACCENT"
+EOF
+    ok "tmux: $NAME, $layout bar"
+}
+
+# ======================================================================
 # Zathura -- the PDF reader. Colours were hardcoded Catppuccin.
+#
+# This started as the eight document/statusbar lines. The index (Tab) and the
+# completion menu (:) were still on zathura's stock grey, so under Kanagawa or
+# Nord the reader was themed but every panel it opened was not -- the most
+# visible remaining hole in the theme once bat and fzf were fixed.
+#
+# All of it is sed anchored to `^set <option> `, which means zathurarc must
+# keep those lines at column 0 in exactly that shape. If one is reformatted the
+# sed matches nothing, this step still reports success, and zathura silently
+# keeps the previous theme's colour. zathurarc carries a warning saying so.
+#
+# --follow-symlinks matters: zathurarc is stowed, so the path here is a link
+# into the repo and plain sed -i would replace the LINK with a regular file.
 # ======================================================================
 gen_zathura() {
     local cfg="$HOME/.config/zathura/zathurarc"
     [[ -f $cfg ]] || { warn "zathura: zathurarc missing, skipped"; return; }
+
+    # Search hits are painted over the text. A solid fill hides the word you
+    # searched for, so these two carry alpha -- the only rgba() in this file.
+    local hl="rgba($(rgb "$YELLOW"), 0.5)"
+    local hl_active="rgba($(rgb "$ACCENT"), 0.5)"
 
     sed -i --follow-symlinks \
         -e "s|^set default-bg .*|set default-bg \"#$BG0\"|" \
@@ -1116,7 +1307,39 @@ gen_zathura() {
         -e "s|^set inputbar-fg .*|set inputbar-fg \"#$FG0\"|" \
         -e "s|^set recolor-lightcolor .*|set recolor-lightcolor \"#$BG0\"|" \
         -e "s|^set recolor-darkcolor .*|set recolor-darkcolor \"#$FG0\"|" \
-        "$cfg" && ok "zathura: $NAME" || err "zathura: sed failed"
+        -e "s|^set index-bg .*|set index-bg \"#$BG0\"|" \
+        -e "s|^set index-fg .*|set index-fg \"#$FG0\"|" \
+        -e "s|^set index-active-bg .*|set index-active-bg \"#$ACCENT\"|" \
+        -e "s|^set index-active-fg .*|set index-active-fg \"#$BG0\"|" \
+        -e "s|^set completion-bg .*|set completion-bg \"#$BG1\"|" \
+        -e "s|^set completion-fg .*|set completion-fg \"#$FG0\"|" \
+        -e "s|^set completion-group-bg .*|set completion-group-bg \"#$BG2\"|" \
+        -e "s|^set completion-group-fg .*|set completion-group-fg \"#$FG2\"|" \
+        -e "s|^set completion-highlight-bg .*|set completion-highlight-bg \"#$ACCENT\"|" \
+        -e "s|^set completion-highlight-fg .*|set completion-highlight-fg \"#$BG0\"|" \
+        -e "s|^set notification-bg .*|set notification-bg \"#$BG1\"|" \
+        -e "s|^set notification-fg .*|set notification-fg \"#$FG0\"|" \
+        -e "s|^set notification-error-bg .*|set notification-error-bg \"#$RED\"|" \
+        -e "s|^set notification-error-fg .*|set notification-error-fg \"#$BG0\"|" \
+        -e "s|^set notification-warning-bg .*|set notification-warning-bg \"#$YELLOW\"|" \
+        -e "s|^set notification-warning-fg .*|set notification-warning-fg \"#$BG0\"|" \
+        -e "s|^set highlight-color .*|set highlight-color \"$hl\"|" \
+        -e "s|^set highlight-active-color .*|set highlight-active-color \"$hl_active\"|" \
+        -e "s|^set highlight-fg .*|set highlight-fg \"#$BG0\"|" \
+        "$cfg" || { err "zathura: sed failed"; return; }
+
+    # The font is girara's, so it follows the font profile rather than the
+    # palette. font_ok() is the honest check -- fontconfig substitutes a missing
+    # family silently, so without it a bad name looks like it worked.
+    if font_ok "$MONO"; then
+        sed -i --follow-symlinks \
+            -e "s|^set font .*|set font \"$MONO $SIZE_GTK\"|" \
+            "$cfg" || warn "zathura: font sed failed, colours still applied"
+    else
+        warn "zathura: '$MONO' not installed, font left unchanged"
+    fi
+
+    ok "zathura: $NAME"
 }
 
 gen_kvantum() {
@@ -1681,6 +1904,85 @@ BRAVETHEME
 }
 
 # ======================================================================
+# Firefox Developer Edition -- an unpacked theme add-on, rewritten per palette.
+#
+# Same idea as gen_brave. Dev Edition honours xpinstall.signatures.required=
+# false, so an UNSIGNED theme loads, and a "proxy file" in the profile
+# (extensions/<id>, containing only the directory path) points Firefox at
+# this directory instead of an .xpi. Firefox re-reads it at startup when the
+# manifest's mtime changes, so like Brave a theme switch lands on restart.
+# user.js (dotfiles/firefox-dev) sets extensions.autoDisableScopes so the
+# profile-scope add-on is enabled without a prompt, and activeThemeID to it.
+# ======================================================================
+gen_firefox() {
+    local dir="$THEME_DIR/generated/firefox-theme"
+    local id="desk-theme@local"
+    mkdir -p "$dir" || { warn "firefox: cannot create $dir, skipped"; return; }
+
+    atomic_write "$dir/manifest.json" <<FFTHEME || { err "firefox: write failed"; return; }
+{
+  "manifest_version": 2,
+  "name": "Desk -- $NAME",
+  "version": "1.$(( $(date +%s) / 100000 )).$(( $(date +%s) % 100000 ))",
+  "description": "Generated by theme-set ($THEME). Do not edit manually.",
+  "browser_specific_settings": { "gecko": { "id": "$id" } },
+  "theme": {
+    "colors": {
+      "frame": "#$BG1",
+      "frame_inactive": "#$BG0",
+      "tab_background_text": "#$FG2",
+      "tab_selected": "#$BG2",
+      "tab_text": "#$FG0",
+      "tab_line": "#$ACCENT",
+      "tab_loading": "#$ACCENT",
+      "toolbar": "#$BG2",
+      "toolbar_text": "#$FG0",
+      "icons": "#$FG1",
+      "icons_attention": "#$ACCENT",
+      "bookmark_text": "#$FG1",
+      "toolbar_top_separator": "#$BG1",
+      "toolbar_bottom_separator": "#$BG1",
+      "toolbar_field": "#$BG1",
+      "toolbar_field_text": "#$FG0",
+      "toolbar_field_focus": "#$BG0",
+      "toolbar_field_text_focus": "#$FG0",
+      "toolbar_field_border_focus": "#$ACCENT",
+      "toolbar_field_highlight": "#$ACCENT",
+      "toolbar_field_highlight_text": "#$BG0",
+      "button_background_hover": "#$BG3",
+      "button_background_active": "#$BG3",
+      "popup": "#$BG1",
+      "popup_text": "#$FG0",
+      "popup_border": "#$BG3",
+      "popup_highlight": "#$BG3",
+      "popup_highlight_text": "#$FG0",
+      "sidebar": "#$BG1",
+      "sidebar_text": "#$FG0",
+      "sidebar_border": "#$BG2",
+      "sidebar_highlight": "#$BG3",
+      "sidebar_highlight_text": "#$FG0",
+      "ntp_background": "#$BG0",
+      "ntp_text": "#$FG0",
+      "ntp_card_background": "#$BG1"
+    }
+  }
+}
+FFTHEME
+
+    # Point every Dev Edition profile at the directory (proxy file = the path).
+    local root="$HOME/.config/mozilla/firefox" prof n=0
+    for prof in "$root"/*.dev-edition-*/; do
+        [ -d "$prof" ] || continue
+        mkdir -p "$prof/extensions" && printf '%s\n' "$dir" > "$prof/extensions/$id" && n=$((n+1))
+    done
+    if [ "$n" -gt 0 ]; then
+        ok "firefox: $THEME (restart to apply)"
+    else
+        warn "firefox: theme written, but no Dev Edition profile under $root"
+    fi
+}
+
+# ======================================================================
 # spotify-player -- the TUI client. A plain palette table, so unlike the
 # official client there is nothing to patch and nothing to restart.
 #
@@ -1734,17 +2036,39 @@ SPTHEME
 # block. Same sed-a-single-line approach as gen_ghostty.
 #
 # cliamp does not watch its config, and `cliamp theme <name>` is TUI-only
-# IPC ("theme not available in headless mode") that does not persist when
-# nothing is running -- so the file is the only reliable path, and the
-# change lands at next launch.
+# IPC ("theme not available in headless mode") that does nothing when the
+# player is closed -- so the file is the path that works then, and the change
+# lands at next launch. When the player IS running the file alone is worse
+# than useless: see the second half of this function.
 gen_cliamp() {
     local cfg="$HOME/.config/cliamp/config.toml"
     [[ -f $cfg ]] || { warn "cliamp: config missing, skipped"; return; }
     [[ -n $CLIAMP ]] || { warn "cliamp: no CLIAMP in palette, skipped"; return; }
 
-    grep -q '^theme = ' "$cfg" || { warn "cliamp: no theme line in config.toml, skipped"; return; }
-    sed -i --follow-symlinks "s|^theme = .*|theme = \"$CLIAMP\"|" "$cfg" \
+    # The key is matched with its padding, not as "theme = ": config.toml aligns
+    # its assignments in a column, so an exact-spacing match found nothing and
+    # every switch skipped this step silently -- cliamp sat on whatever theme it
+    # was last given by hand. The replacement keeps the existing alignment.
+    grep -qE '^theme[[:space:]]*=' "$cfg" || { warn "cliamp: no theme line in config.toml, skipped"; return; }
+    sed -i -E --follow-symlinks "s|^(theme[[:space:]]*=[[:space:]]*).*|\\1\"$CLIAMP\"|" "$cfg" \
         || { err "cliamp: sed failed"; return; }
+
+    # ...but the file is not the whole story: while cliamp is RUNNING it owns
+    # config.toml and rewrites it from its own in-memory state, so a write alone
+    # is not merely "late" -- it is reverted the next time that instance saves.
+    # (Seen live: theme-set wrote vantablack, the running player put matte-black
+    # back, and nothing reported a failure.) So if one is up, hand it the theme
+    # over its socket and let it persist the file itself. This is the same shape
+    # as gen_ghostty synthesising a reload keypress: the generated file is right
+    # either way, and the live process is told rather than fought.
+    if [[ -S $HOME/.config/cliamp/cliamp.sock ]] && pgrep -x cliamp >/dev/null 2>&1; then
+        if cliamp theme "$CLIAMP" >/dev/null 2>&1; then
+            ok "cliamp: $CLIAMP (live)"
+        else
+            warn "cliamp: running instance refused '$CLIAMP' -- it may overwrite config.toml"
+        fi
+        return
+    fi
 
     ok "cliamp: $CLIAMP (applies next launch)"
 }
@@ -1792,6 +2116,10 @@ reload_all() {
         # path for hand-edits; this is the guarantee.
         qs -c shell ipc call theme reload >/dev/null 2>&1 && reloaded+=("quickshell")
     fi
+    # Every open session repaints now; tmux.conf sources the generated file.
+    if command -v tmux >/dev/null && tmux ls >/dev/null 2>&1; then
+        tmux source-file "$HOME/.config/tmux/tmux.conf" >/dev/null 2>&1 && reloaded+=("tmux")
+    fi
     if command -v swaync-client >/dev/null && pgrep -x swaync >/dev/null; then
         # --reload-css alone repaints; the widget list and the panel width only
         # move on a config reload, so do both.
@@ -1818,6 +2146,7 @@ gen_xsettingsd
 gen_kvantum
 gen_tmtheme
 gen_shell
+gen_tmux
 gen_zathura
 gen_nvim
 gen_yazi
@@ -1825,6 +2154,7 @@ gen_eza
 gen_git
 gen_fastfetch
 gen_brave
+gen_firefox
 gen_spotify_player
 gen_cliamp
 set_wallpaper

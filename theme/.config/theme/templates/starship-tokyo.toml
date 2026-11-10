@@ -78,8 +78,9 @@ format = '[$user ]($style)'
 [directory]
 style = "fg:crust bg:blue"
 format = '[ $path ]($style)'
-truncation_length = 3
-truncation_symbol = "…/"
+truncation_length = 4
+truncation_symbol = "… "
+truncate_to_repo = false
 
 [directory.substitutions]
 "Documents" = "󰈙 "
@@ -89,13 +90,13 @@ truncation_symbol = "…/"
 "Developer" = "󰣛 "
 
 [git_branch]
-symbol = ""
+symbol = ""
 style = "bg:surface1"
-format = '[[ $symbol $branch](fg:blue bg:surface1)]($style)'
+format = '[[ $symbol  $branch](fg:blue bg:surface1)]($style)'
 
 [git_status]
 style = "bg:surface1"
-format = '[[($all_status$ahead_behind )](fg:blue bg:surface1)]($style)'
+format = '[([$conflicted](fg:git_conflict bg:surface1)[$stashed](fg:git_stash bg:surface1)[$deleted](fg:git_conflict bg:surface1)[$renamed](fg:git_rename bg:surface1)[$modified](fg:git_modify bg:surface1)[$typechanged](fg:git_typechange bg:surface1)[$staged](fg:git_stage bg:surface1)[$untracked](fg:git_untrack bg:surface1)[$ahead_behind](fg:git_sync bg:surface1)[ ](bg:surface1))]($style)'
 # @git-markers@
 
 [c]
@@ -151,13 +152,13 @@ format = '[[ $symbol( $context) ](fg:sapphire bg:surface0)]($style)'
 [cmd_duration]
 min_time = 2000
 style = "bg:base"
-format = '[[ 󱎫 $duration ](fg:peach bg:base)]($style)'
+format = '[[   $duration ](fg:peach bg:base)]($style)'
 
 [time]
 disabled = false
 time_format = "%R"
 style = "bg:base"
-format = '[[  $time ](fg:subtext0 bg:base)]($style)'
+format = '[[   $time ](fg:subtext0 bg:base)]($style)'
 
 [line_break]
 disabled = false

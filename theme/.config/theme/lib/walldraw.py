@@ -229,6 +229,37 @@ def catenary_bridge(ctx, p):
     label(ctx, r"y = a\cosh\frac{x}{a}", half, tower_top - 110, ac, ac, anchor="cb")
 
 
+@diagram("rose-curve")
+def rose_curve(ctx, p):
+    """The rhodonea r = cos 4θ: eight petals out of one cosine.
+
+    An even k traces 2k petals over a full turn, so the curve closes on itself
+    and needs no seam. The dashed circle is the r = 1 the petals touch, and the
+    two axes are there because without them it reads as a flower, not a plot.
+    """
+    fg, dim, ac = p["fg"], p["dim"], p["accent"]
+    radius = 300.0
+    k = 4
+
+    axis = radius + 90
+    polyline(ctx, [(-axis, 0), (axis, 0)], dim, LW_AUX)
+    polyline(ctx, [(0, -axis), (0, axis)], dim, LW_AUX)
+    _stroke(ctx, dim, LW_AUX, dash=[10, 14])
+    ctx.new_sub_path()
+    ctx.arc(0, 0, radius, 0, 2 * math.pi)
+    ctx.stroke()
+    ctx.set_dash([])
+
+    def petal(t):
+        theta = 2 * math.pi * t
+        r = radius * math.cos(k * theta)
+        return (r * math.cos(theta), -r * math.sin(theta))
+
+    curve(ctx, petal, 0.0, 1.0, ac, LW_SUBJECT, steps=1440)
+
+    label(ctx, r"r = \a{\cos\,4\theta}", 0, axis + 44, fg, ac, size=58.0, anchor="ct")
+
+
 @diagram("buckling-modes")
 def buckling_modes(ctx, p):
     """Euler's four end conditions, each with its effective-length factor.

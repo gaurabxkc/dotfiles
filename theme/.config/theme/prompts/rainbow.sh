@@ -6,3 +6,4 @@
 # ending on a bright block. Dark text throughout. Wants a Nerd Font.
 NAME="Rainbow"
 PROMPT_TEMPLATE="starship-rainbow.toml"
+TMUX_SHAPE="chevron"   # tmux status bar caps, see gen_tmux

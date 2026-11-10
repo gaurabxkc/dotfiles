@@ -6,3 +6,4 @@
 # labels. Caret on the line below. Wants a Nerd Font.
 NAME="Slant"
 PROMPT_TEMPLATE="starship-slant.toml"
+TMUX_SHAPE="slant"   # tmux status bar caps, see gen_tmux

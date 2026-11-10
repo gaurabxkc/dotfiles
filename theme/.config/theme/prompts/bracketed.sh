@@ -6,3 +6,4 @@
 # that have no patched font installed.
 NAME="Bracketed"
 PROMPT_TEMPLATE="starship-bracketed.toml"
+TMUX_SHAPE="ascii"   # tmux status bar caps, see gen_tmux

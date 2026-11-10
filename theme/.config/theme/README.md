@@ -1,6 +1,6 @@
 # Desktop theme switcher
 
-One command repaints the whole desktop. Nine themes, each with a folder of matching
+One command repaints the whole desktop. Ten themes, each with a folder of matching
 minimal wallpapers -- one is picked at random every time you switch.
 
 The desktop is described by **independent axes**. The palette is one; every other
@@ -10,7 +10,7 @@ only ever describes *its own* dimension and never hardcodes another's values.
 
 ```sh
 theme-set                  # print the current theme and every axis
-theme-set --list           # list all 8, current one starred
+theme-set --list           # list all ten, current one starred
 theme-set kanagawa         # switch
 
 # fonts -- families and sizes, the same idea one axis over
@@ -41,8 +41,8 @@ wall-gen                   # draw the typeset wallpapers from the palettes
 wall-gen rose-pine --force # one theme, redrawing what is already there
 ```
 
-Themes: `catppuccin` `dracula` `everforest` `gruvbox-material` `kanagawa` `nord`
-`osaka-jade` `rose-pine` `tokyo-night`
+Themes: `catppuccin` `dracula` `everforest` `gruvbox-material` `kanagawa`
+`monochrome` `nord` `osaka-jade` `rose-pine` `tokyo-night`
 
 Fonts: `iosevka` `jetbrains` `plain`. `desk-font` is the rofi picker for them
 (`SUPER + ALT + W`); see [`desk/`](../../../desk/.config/desk/README.md).
@@ -139,8 +139,8 @@ variant is dropping a file**; only a whole new *element* touches this table.
   bin/wall-audit        measure mean luminance / saturation / bright% so the
                         "dark enough" rule is checked rather than eyeballed
   bin/wall-gen          DRAW wallpapers instead of downloading them: four per
-                        theme, typeset from that theme's own palette. Holds the
-                        catalogue -- one line per image
+                        theme (eight for rose-pine), typeset from that theme's
+                        own palette. Holds the catalogue -- one line per image
   lib/mathtype.py       a LaTeX-subset math typesetter on Cairo. Parser, box
                         model, renderer; there is no TeX on this machine and
                         the art needs real fractions, radicals and limits
@@ -153,6 +153,10 @@ variant is dropping a file**; only a whole new *element* touches this table.
                         (gitignored, runtime only)
   generated/shell.sh    BAT_THEME + FZF_DEFAULT_OPTS, sourced by ~/.zshrc
                         (gitignored, regenerated every switch)
+  generated/tmux.conf   tmux status bar + chrome, sourced by the last line of
+                        ~/.config/tmux/tmux.conf (gitignored, same). Layout is
+                        the tmux axis: tmuxbars/{split,mode,island,prompt}.sh,
+                        switched with theme-set --tmux <slug>
 ```
 
 `bin/` is symlinked into `~/.local/bin`, so the scripts live in the repo and are
@@ -161,10 +165,11 @@ still on `$PATH`. `theme-pick` is bound to `SUPER + W` in
 
 Wallpapers live outside the repo, one folder per theme:
 `~/Pictures/Wallpapers/<slug>/*.{png,jpg,jpeg,webp}`. They arrive two ways:
-`theme-fetch-wallpapers` downloads 3-5 hand-picked minimal ones per theme, and
-`wall-gen` **draws** four more per theme from the palette itself -- two
-equations, a line diagram and one other piece, Computer Modern on a flat `BG0`
-field with the result in `ACCENT`. Generated art therefore matches its theme by
+`theme-fetch-wallpapers` downloads a hand-picked dark set per theme (25 for
+rose-pine, the largest), and `wall-gen` **draws** four more per theme from the
+palette itself -- two equations, a line diagram and one other piece, Computer
+Modern on a flat `BG0` field with the result in `ACCENT`. rose-pine carries two
+such sets. Generated art therefore matches its theme by
 construction, the same way `tokens/colors.css` does, and a new theme gets a
 starting collection with no URLs to find. `theme-set` picks
 one at random from the current theme's folder on *every* run, including
@@ -218,7 +223,7 @@ Kvantum theme exists, so use a generic one and warn.
 
 A bar profile is waybar's *arrangement and geometry* the way a palette is
 colours. It names no colour and no font: those arrive through the generated
-`tokens/colors.css` and `tokens/fonts.css`, which is what lets three bars, nine
+`tokens/colors.css` and `tokens/fonts.css`, which is what lets three bars, ten
 palettes and three fonts coexist without a file per combination.
 
 ```
@@ -260,12 +265,15 @@ checks it before it ever reaches a switch.
 ```
 NAME
 PROMPT_TEMPLATE        a filename in templates/, e.g. "starship-pure.toml"
+TMUX_SHAPE             optional; the tmux status bar's caps, so tmux matches
+                       the prompt: fade | round | chevron | slant | ascii | flat
+                       (default round). Colours still come from the palette.
 ```
 
 `gen_starship` writes `starship.toml` as *the template, then the generated
 `[palettes.theme]` block*. A template therefore names **colours only by palette
 name** -- `fg:green`, `bg:surface0` -- and never a hex value, which is what lets
-twelve prompts and nine palettes coexist without 108 files.
+twelve prompts and ten palettes coexist without 120 files.
 
 The block defines exactly these names, and they are the only legal ones:
 
@@ -399,7 +407,8 @@ that file is hand-owned.
 **Name-based** (needs the theme installed): GTK2/3/4, kvantum, xsettingsd,
 ghostty, wezterm, nvim, bat.
 
-**Live reload:** hyprland, waybar, swaync, GTK3, xsettingsd, ghostty, wallpaper.
+**Live reload:** hyprland, waybar, swaync, GTK3, xsettingsd, ghostty, tmux
+(every open session re-sources its config), wallpaper.
 (swaync gets `--reload-config` as well as `--reload-css`: the stylesheet reload
 alone repaints, but the widget list and the panel width only move on a config
 reload.)
@@ -430,8 +439,9 @@ reload.)
 - **Waybar's window is transparent**, so `surface_container` is the only backdrop
   behind module text. Contrast was measured with WCAG across all 8 themes; body
   text is 7.26:1–12.50:1. Don't map it to a lighter shade without re-checking.
-- **`~/.config/nvim` and `ghostty/shaders` are separate git repos** and are
-  gitignored here.
+- **`ghostty/shaders` is a separate git repo** and is gitignored here. (`nvim/`
+  no longer is -- it became an ordinary stow package, so a colorscheme plugin is
+  an edit in *this* repo.)
 - **Hyprland's own `PATH` has no `~/.local/bin`**, so anything a keybind runs must
   be an absolute path -- `exec_cmd("theme-pick")` fails silently, with no error
   anywhere. Same applies inside the scripts: `theme-pick` calls `theme-set` by
@@ -508,7 +518,7 @@ reload.)
 
 ## Known limitations
 
-- **Qt apps don't match on 7 themes.** Only catppuccin and gruvbox-material have
+- **Qt apps don't match on 8 themes.** Only catppuccin and gruvbox-material have
   real Kvantum themes; the rest fall back to generic dark ones. Nothing to install
   — no Kvantum theme exists for them. Closing this means hand-authoring Kvantum
   SVG themes.
@@ -516,7 +526,8 @@ reload.)
   (`#bf616a`) is muted by design and the palette has no brighter one.
 - **WezTerm is not installed**, so its scheme names are unverified live. Eight
   come from the same upstream source ghostty uses and match byte-for-byte; Osaka
-  Jade has no upstream entry at all and is defined by hand in `wezterm.lua`.
+  Jade and Monochrome have no upstream entry at all and are defined by hand in
+  `wezterm.lua`.
 - **Brave's theme rides an upstream policy decision.** `gen_brave` writes an
   unpacked extension and `brave-flags.conf` loads it with `--load-extension`.
   Chrome 137 removed that flag in Chrome-*branded* builds; Brave was explicitly
@@ -535,6 +546,14 @@ reload.)
   deliberate approximation rather than a match; its terminals are exact,
   because the collection ships those itself
   (`ghostty/.config/ghostty/themes/osaka-jade`).
+- **monochrome's GTK4 apps fall back to libadwaita.** `Adwaita-dark` is the only
+  installed theme that is genuinely neutral grey, and it ships no `gtk-4.0`
+  directory -- so `gen_gtk` warns and removes the symlinks, and GTK4 apps use
+  libadwaita's own dark. That is also neutral grey, so the result still matches;
+  it is a fallback, not a mismatch. Closing it means installing a grey GTK4
+  theme (Graphite, Colloid) and adding it to the package manifests. Its
+  terminals are exact, like osaka-jade's, because the collection ships them
+  (`ghostty/.config/ghostty/themes/monochrome`).
 
 ## Adding a theme
 
@@ -557,7 +576,10 @@ reload.)
    the one axis still listed explicitly, because steps 2 and 4-6 mean a palette
    file alone is not enough to make a working theme.)
 4. Add 3-5 minimal wallpaper URLs for the slug to `SOURCES` in
-   `bin/theme-fetch-wallpapers`.
+   `bin/theme-fetch-wallpapers`, **and/or** a `CATALOGUE` entry in `bin/wall-gen`
+   so the theme draws its own. `monochrome` is the one theme with no `SOURCES`
+   entry at all: every hand-picked wallpaper upstream carries hue, which is the
+   one thing that palette does not have, so its whole folder is drawn.
 5. **Make a cover image**, or `theme-pick` shows a flat accent swatch instead of
    a picture. `theme-fetch-wallpapers` does *not* create these — the existing
    ones are hand-made symlinks:

@@ -76,7 +76,8 @@ format = '[$user ]($style)'
 style = "bold fg:blue bg:surface0"
 format = '[ $path ]($style)'
 truncation_length = 4
-truncation_symbol = "…/"
+truncation_symbol = "… "
+truncate_to_repo = false
 
 [directory.substitutions]
 "Documents" = "󰈙 "
@@ -86,13 +87,13 @@ truncation_symbol = "…/"
 "Developer" = "󰲋 "
 
 [git_branch]
-symbol = ""
+symbol = ""
 style = "fg:green bg:surface0"
-format = '[ $symbol $branch]($style)'
+format = '[ $symbol  $branch]($style)'
 
 [git_status]
 style = "fg:yellow bg:surface0"
-format = '[$all_status$ahead_behind]($style)'
+format = '[([$conflicted](fg:git_conflict bg:surface0)[$stashed](fg:git_stash bg:surface0)[$deleted](fg:git_conflict bg:surface0)[$renamed](fg:git_rename bg:surface0)[$modified](fg:git_modify bg:surface0)[$typechanged](fg:git_typechange bg:surface0)[$staged](fg:git_stage bg:surface0)[$untracked](fg:git_untrack bg:surface0)[$ahead_behind](fg:git_sync bg:surface0))]($style)'
 # @git-markers@
 
 [nodejs]
@@ -148,13 +149,13 @@ format = '[ $symbol $context ]($style)'
 [cmd_duration]
 min_time = 2000
 style = "fg:peach bg:surface0"
-format = '[ 󱎫 $duration ]($style)'
+format = '[   $duration ]($style)'
 
 [time]
 disabled = false
 time_format = "%R"
 style = "fg:subtext0 bg:surface0"
-format = '[  $time ]($style)'
+format = '[   $time ]($style)'
 
 [line_break]
 disabled = false

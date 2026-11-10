@@ -6,3 +6,4 @@
 # a status bar, with the prompt underneath. Wants a Nerd Font.
 NAME="Ribbon"
 PROMPT_TEMPLATE="starship-ribbon.toml"
+TMUX_SHAPE="round"   # tmux status bar caps, see gen_tmux

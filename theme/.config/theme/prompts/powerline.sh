@@ -5,3 +5,4 @@
 # the line below. Dense, and it wants a Nerd Font.
 NAME="Powerline"
 PROMPT_TEMPLATE="starship-powerline.toml"
+TMUX_SHAPE="chevron"   # tmux status bar caps, see gen_tmux

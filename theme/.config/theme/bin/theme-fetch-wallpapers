@@ -103,16 +103,36 @@ SOURCES=(
 # re-encoded them to webp, and jpg is what this list and awww already handle.
 "osaka-jade|$RAW/basecamp/omarchy/master/themes/osaka-jade/backgrounds/1-glowing-city.jpg|jpg|glowing-city.jpg"
 "osaka-jade|$RAW/basecamp/omarchy/master/themes/osaka-jade/backgrounds/2-shaded-entrance.jpg|jpg|shaded-entrance.jpg"
+# The official repo is ~95 images and most of it is daylight: 42 of the 62 not
+# already here audit over the limit. What is left out among the passes is
+# deliberate too -- arcade.jpg and n-cubed-2025-moon.png are near-duplicates of
+# files above, K2 is teal-on-navy rather than this palette, shape.png passes on
+# the mean but is 20% bright pixels, and the .webp Minecraft shots are skipped
+# for the same reason as osaka-jade's.
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/contour-line.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/maze.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/noise-line.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/illustration/16scale.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/illustration/8scale.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/illustration/arcade%20-%20offset.jpg|jpg|arcade-offset.jpg"
 "rose-pine|$RAW/rose-pine/wallpapers/main/illustration/ascii.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/illustration/big%20shoulders%20-%20outline.jpg|jpg|big-shoulders-outline.jpg"
 "rose-pine|$RAW/rose-pine/wallpapers/main/illustration/big%20shoulders.jpg|jpg|big-shoulders.jpg"
+"rose-pine|$RAW/rose-pine/wallpapers/main/illustration/block-wave-moon.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/illustration/leafy.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/illustration/n-cubed-2025.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/illustration/something-beautiful-in-nature.jpg|jpg"
+"rose-pine|$RAW/rose-pine/wallpapers/main/manga/infinity-within.jpeg|jpeg"
+"rose-pine|$RAW/rose-pine/wallpapers/main/manga/the-strongest.jpeg|jpeg"
+"rose-pine|$RAW/rose-pine/wallpapers/main/manga/think-only-about-your-art.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/minecraft/cave-sunset-view.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/minecraft/grand-hall.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/minecraft/snow-night-moon.png|png"
+"rose-pine|$RAW/rose-pine/wallpapers/main/photography/ANVTM/ANVTM.jpg|jpg|crescent-moon.jpg"
+"rose-pine|$RAW/rose-pine/wallpapers/main/photography/kainoa-kanter/bay.jpg|jpg"
+"rose-pine|$RAW/rose-pine/wallpapers/main/photography/kainoa-kanter/clouds.jpg|jpg"
 "rose-pine|$RAW/rose-pine/wallpapers/main/photography/single-celled/river-tree.jpg|jpg"
+"rose-pine|$RAW/rose-pine/wallpapers/main/photography/single-celled/river.jpg|jpg"
 "rose-pine|$RAW/rose-pine/wallpapers/main/photography/single-celled/through-the-branches.jpg|jpg"
 "tokyo-night|$RAW/alchem1no/tokyonight-wallpapers/main/1920x1080/main/hannya.png|png|samurai-mask.png"
 "tokyo-night|$RAW/alchem1no/tokyonight-wallpapers/main/1920x1080/main/invader.png|png"

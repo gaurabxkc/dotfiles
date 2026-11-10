@@ -65,6 +65,19 @@ CATALOGUE = {
         ),
         ("catenary-bridge", {"diagram": "catenary-bridge"}),
         ("nirantar", {"prose": ["निरन्तर"], "family": mt.DEVANAGARI, "width": 0.42}),
+        # A second set, same shape as the first: the sum over every integer
+        # that turns out to be a product over the primes, the one theorem the
+        # whole of vector calculus is a special case of, and the curve the
+        # palette is half named for.
+        (
+            "euler-product",
+            {
+                "math": r"\sum_{n=1}^{\infty}\frac{1}{n^s} = \a{\prod_{p}\frac{1}{1-p^{-s}}}"
+            },
+        ),
+        ("stokes-theorem", {"math": r"\int_{\partial\Omega}\omega = \a{\int_{\Omega}d\omega}"}),
+        ("rose-curve", {"diagram": "rose-curve", "height": 0.70}),
+        ("ananta", {"prose": ["अनन्त"], "family": mt.DEVANAGARI, "width": 0.42}),
     ],
     # Pastel and playful: the two results that surprise people the most.
     "catppuccin": [
@@ -116,6 +129,17 @@ CATALOGUE = {
         ("wave-celerity", {"math": r"c = \a{\sqrt{gd}}"}),
         ("wave-train", {"diagram": "wave-train"}),
         ("contour-integral", {"math": r"\a{\oint}", **GLYPH}),
+    ],
+    # No hue at all, so the subject is what is left when colour is taken away:
+    # information, and how much of a difference the eye can actually see.
+    "monochrome": [
+        ("shannon-entropy", {"math": r"H = \a{-\sum_i p_i \log p_i}"}),
+        ("weber-fechner", {"math": r"S = \a{k \ln \frac{I}{I_0}}"}),
+        ("sigma", {"math": r"\a{\sum}", **GLYPH}),
+        (
+            "light-and-shadow",
+            {"prose": ["light and shadow,", r"\a{nothing} else"], "width": 0.46},
+        ),
     ],
     # Cold and crystalline: a count that never changes, and a circle that holds
     # every stress state at once.
@@ -169,11 +193,13 @@ CATALOGUE = {
 # *under* an editor's text, not to be an empty field, and one palette takes that
 # somewhere the others do not. Measured, the eight BG0s run:
 #
-#     catppuccin 17.7   osaka-jade 18.9   kanagawa 22.5   tokyo-night 22.6
-#     rose-pine  24.4   everforest 34.2   dracula  34.5   gruvbox     40.0
-#     nord       51.6
+#     monochrome 13.0   catppuccin 17.7   osaka-jade 18.9   kanagawa    22.5
+#     tokyo-night 22.6  rose-pine  24.4   everforest 34.2   dracula     34.5
+#     gruvbox    40.0   nord       51.6
 #
-# Eight of them span 17.7-40.0. Nord's #2e3440 sits 22 above the top of that,
+# Eight of them span 17.7-40.0. Monochrome sits below the band and is left
+# alone -- the trigger is one-sided, and a field darker than the band is still
+# a field, which is the entire point of that palette. Nord's #2e3440 sits 22 above the top of that,
 # and a nord wallpaper came out washed for it: the same ink, with far less
 # behind it to push against.
 #

@@ -7,3 +7,4 @@
 # shows a plain path-and-git prompt and nothing else.
 NAME="Context"
 PROMPT_TEMPLATE="starship-context.toml"
+TMUX_SHAPE="flat"   # tmux status bar caps, see gen_tmux

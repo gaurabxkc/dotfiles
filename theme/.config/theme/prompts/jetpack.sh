@@ -7,3 +7,4 @@
 # while typing.
 NAME="Jetpack"
 PROMPT_TEMPLATE="starship-jetpack.toml"
+TMUX_SHAPE="flat"   # tmux status bar caps, see gen_tmux

@@ -6,3 +6,4 @@
 # the window width obvious without drawing a frame around everything.
 NAME="Rule"
 PROMPT_TEMPLATE="starship-rule.toml"
+TMUX_SHAPE="flat"   # tmux status bar caps, see gen_tmux

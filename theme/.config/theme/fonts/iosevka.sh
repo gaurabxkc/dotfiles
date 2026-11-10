@@ -9,4 +9,4 @@ MONO_PROPO="Iosevka Nerd Font Propo"
 UI="Geist"
 UI_GTK="Segoe UI Variable Static Text"
 ROFI="Iosevka Nerd Font"; ROFI_STYLE="Medium"
-SIZE_TERM=14; SIZE_BAR=10; SIZE_GTK=10; SIZE_ROFI=12
+SIZE_TERM=14; SIZE_BAR=9; SIZE_GTK=10; SIZE_ROFI=12

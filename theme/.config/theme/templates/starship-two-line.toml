@@ -57,7 +57,8 @@ format = '[$user ]($style)'
 style = "bold fg:blue"
 format = "[$path]($style)"
 truncation_length = 4
-truncation_symbol = "…/"
+truncation_symbol = "… "
+truncate_to_repo = false
 
 [directory.substitutions]
 "Documents" = "󰈙 "
@@ -67,13 +68,13 @@ truncation_symbol = "…/"
 "Developer" = "󰲋 "
 
 [git_branch]
-symbol = ""
+symbol = ""
 style = "fg:purple"
-format = '[ $symbol $branch]($style)'
+format = '[ $symbol  $branch]($style)'
 
 [git_status]
 style = "fg:yellow"
-format = '[$all_status$ahead_behind]($style)'
+format = '[([$conflicted](fg:git_conflict)[$stashed](fg:git_stash)[$deleted](fg:git_conflict)[$renamed](fg:git_rename)[$modified](fg:git_modify)[$typechanged](fg:git_typechange)[$staged](fg:git_stage)[$untracked](fg:git_untrack)[$ahead_behind](fg:git_sync))]($style)'
 # @git-markers@
 
 [nodejs]
@@ -129,7 +130,7 @@ format = '[ $symbol $context]($style)'
 [cmd_duration]
 min_time = 2000
 style = "fg:overlay1"
-format = '[  $duration]($style)'
+format = '[   $duration]($style)'
 
 [line_break]
 disabled = false

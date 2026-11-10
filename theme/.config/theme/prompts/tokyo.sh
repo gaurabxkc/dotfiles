@@ -7,3 +7,4 @@
 # terminal. Wants a Nerd Font.
 NAME="Tokyo"
 PROMPT_TEMPLATE="starship-tokyo.toml"
+TMUX_SHAPE="fade"   # tmux status bar caps, see gen_tmux

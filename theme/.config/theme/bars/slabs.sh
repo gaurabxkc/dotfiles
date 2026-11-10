@@ -70,4 +70,9 @@ WS_BUTTON_RADIUS=12
 
 MODULES_LEFT=(group/distro-group hyprland/workspaces)
 MODULES_CENTER=(clock)
-MODULES_RIGHT=(group/tray-group group/audio group/connections battery)
+# The touch dock leads the right-hand side, ahead of custom/osk. All three are
+# invisible in laptop mode -- desk-touch-status and desk-osk-status print
+# nothing unless the fold switch says tablet -- so listing them here costs a
+# profile nothing until the screen is folded back. See modules/touch.jsonc.
+MODULES_RIGHT=(custom/touch-float custom/touch-close
+               custom/osk group/tray-group group/audio group/connections battery)

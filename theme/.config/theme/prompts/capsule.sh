@@ -6,3 +6,4 @@
 # Wants a Nerd Font.
 NAME="Capsule"
 PROMPT_TEMPLATE="starship-capsule.toml"
+TMUX_SHAPE="round"   # tmux status bar caps, see gen_tmux

@@ -15,14 +15,14 @@
 NAME="Cockpit"
 
 POSITION=top
-HEIGHT=38
+HEIGHT=32
 SPACING=2
 BAR_BACKGROUND=transparent
 
-CAPSULE_RADIUS=12
-CAPSULE_MARGIN="3px 4px"
-CAPSULE_PADDING="4px 10px"
-WS_BUTTON_RADIUS=9
+CAPSULE_RADIUS=10
+CAPSULE_MARGIN="2px 3px"
+CAPSULE_PADDING="3px 9px"
+WS_BUTTON_RADIUS=8
 
 # A gap between the bar and whatever tiles under it. Optional key: theme-set
 # defaults it to 0, so the three capsule profiles emit the same config they
@@ -39,6 +39,11 @@ MODULES_CENTER=("group/nowplaying" clock)
 
 # group/sysmon replaces group/storage + group/system: four icons in two chips
 # become one chip that opens.
-MODULES_RIGHT=(privacy idle_inhibitor systemd-failed-units custom/doctor
+# The touch dock leads the right-hand side, ahead of custom/osk. All three are
+# invisible in laptop mode -- desk-touch-status and desk-osk-status print
+# nothing unless the fold switch says tablet -- so listing them here costs a
+# profile nothing until the screen is folded back. See modules/touch.jsonc.
+MODULES_RIGHT=(custom/touch-float custom/touch-close
+               custom/osk privacy idle_inhibitor systemd-failed-units custom/doctor
                "group/sysmon" group/brightness group/audio group/connections
                battery "group/tray-group")

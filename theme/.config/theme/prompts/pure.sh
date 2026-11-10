@@ -5,3 +5,4 @@
 # line from the scrollback stays a line of text.
 NAME="Pure"
 PROMPT_TEMPLATE="starship-pure.toml"
+TMUX_SHAPE="flat"   # tmux status bar caps, see gen_tmux

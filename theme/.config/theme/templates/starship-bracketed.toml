@@ -56,6 +56,7 @@ style = "bold fg:blue"
 format = '\[[$path]($style)\] '
 truncation_length = 4
 truncation_symbol = ".../"
+truncate_to_repo = false
 
 # No substitutions: a glyph for Documents would defeat the point of the profile.
 
@@ -69,9 +70,17 @@ format = '\[[git:$branch]($style)\] '
 # to trim the last one, which leaves the closing bracket floating: [!33 ?37 ].
 # These are starship's own default markers with the Unicode arrows swapped for
 # ASCII, so they stay conventional without breaking the profile's promise.
+#
+# The `\[` `\]` bracket pair sits *inside* the outer `(...)` this time, not
+# outside it: `(...)` is starship's real optional-group syntax (collapses
+# entirely when every variable inside it is empty), but it only swallows
+# literal text that is inside its own parens. With the brackets outside, a
+# clean repo used to leave a bare `[]` on the line -- the one module here that
+# is legitimately empty most of the time, showing an empty pair every other
+# module's always-non-empty content never does.
 [git_status]
 style = "fg:yellow"
-format = '\[[$all_status$ahead_behind]($style)\] '
+format = '(\[[$conflicted](fg:git_conflict)[$stashed](fg:git_stash)[$deleted](fg:git_conflict)[$renamed](fg:git_rename)[$modified](fg:git_modify)[$typechanged](fg:git_typechange)[$staged](fg:git_stage)[$untracked](fg:git_untrack)[$ahead_behind](fg:git_sync)\]) '
 conflicted = "=${count}"
 ahead = ">${count}"
 behind = "<${count}"
