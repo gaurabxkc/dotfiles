@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# desk-rotate -- follow the accelerometer, turn the screen and the touch grid.
+#
+# Runs as desk-rotate.service, not from autostart.lua. Long-running processes
+# started with exec_cmd reparent to PID 1 and outlive the compositor -- the
+# failure hyprland-session.target was written to end, and the reason the polkit
+# agent used to be dead on every second login.
+#
+# The actual rotating lives in Lua, in hypr/modules/touch.lua, and is reached
+# through `hyprctl eval`. That is not indirection for its own sake: the panel
+# and both digitizers have to be transformed together or every tap lands in the
+# wrong place, and that rule should exist once. This script decides *when*;
+# DeskTouch.rotate() decides *what*.
+#
+# Note `hyprctl keyword` is useless here. With a Lua config Hyprland answers it
+# with "keyword can't work with non-legacy parsers. Use eval." -- every
+# keyword-based rotation script on the internet is written against the hyprlang
+# config and silently does nothing on this machine.
+
+set -uo pipefail
+
+command -v monitor-sensor >/dev/null || {
+    echo "desk-rotate: monitor-sensor not found (pacman -S iio-sensor-proxy)" >&2
+    exit 1
+}
+command -v hyprctl >/dev/null || { echo "desk-rotate: hyprctl not found" >&2; exit 1; }
+
+# iio-sensor-proxy orientation -> Hyprland transform.
+#
+# normal      0   upright
+# left-up     1   rotated 90 CCW
+# bottom-up   2   upside down
+# right-up    3   rotated 90 CW
+transform_for() {
+    case "$1" in
+        normal)    echo 0 ;;
+        left-up)   echo 1 ;;
+        bottom-up) echo 2 ;;
+        right-up)  echo 3 ;;
+        *)         echo "" ;;
+    esac
+}
+
+ORIENT="${XDG_RUNTIME_DIR:-/tmp}/desk-touch.orientation"
+
+# Record every reading, apply only the ones we are allowed to.
+#
+# The recording is not optional bookkeeping. monitor-sensor reports *changes*,
+# so if you pick the laptop up in portrait while rotation is disabled and then
+# fold the screen back, there is no further change to react to -- the orientation
+# it needs already happened and was dropped. touch.lua reads this file on fold
+# and catches up.
+#
+# DeskTouch.auto_rotate, not DeskTouch.rotate: the permission check lives in Lua
+# beside the state it reads, so there is one definition of "is this allowed" and
+# this script does not have to parse the state file itself.
+apply() {  # apply <transform>
+    printf '%s\n' "$1" > "$ORIENT"
+    hyprctl eval "DeskTouch.auto_rotate($1)" >/dev/null 2>&1
+}
+
+last=""
+
+# monitor-sensor streams lines; the ones we want look like
+#   Accelerometer orientation changed: left-up
+# It also prints an initial "=== Has accelerometer" block and a first
+# orientation, which is why this reacts to any line carrying an orientation
+# rather than only to "changed".
+monitor-sensor 2>/dev/null | while read -r line; do
+    case "$line" in
+        *"orientation changed"*|*"Accelerometer orientation"*) ;;
+        *) continue ;;
+    esac
+
+    orientation="${line##*: }"
+    t="$(transform_for "$orientation")"
+    [ -z "$t" ] && continue
+    [ "$t" = "$last" ] && continue
+
+    last="$t"
+    apply "$t"
+done

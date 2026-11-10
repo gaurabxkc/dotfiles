@@ -1,0 +1,37 @@
+# Auto-rotation, bound to the compositor's lifetime.
+#
+# Not an exec_cmd in autostart.lua, for the reason written at length in
+# hyprland-session.target: a long-running process started from there reparents
+# to PID 1 and survives the compositor. monitor-sensor would keep a D-Bus
+# subscription open across logout, and the next session would start a second
+# one -- two writers racing to set the transform on every orientation change.
+#
+# ConditionEnvironment=WAYLAND_DISPLAY is evaluated against the *user manager's*
+# environment, which is why autostart.lua runs `systemctl --user
+# import-environment` before starting the session target. Without that import
+# this unit no-ops as a failed condition and rotation silently never starts.
+#
+# Restart=on-failure covers iio-sensor-proxy being slow to take its D-Bus name
+# at login; monitor-sensor exits non-zero in that case and is simply retried.
+
+[Unit]
+Description=Auto-rotate display and digitizers from the accelerometer
+Documentation=https://gitlab.freedesktop.org/hadess/iio-sensor-proxy
+PartOf=graphical-session.target
+After=graphical-session.target iio-sensor-proxy.service
+Requisite=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+# Without this the unit start-fails until iio-sensor-proxy is installed, and
+# Restart=on-failure walks it straight into start-limit-hit -- where a plain
+# `systemctl --user start` is refused outright, so it stays dead even after the
+# package arrives. A failed condition is a clean no-op instead.
+ConditionPathExists=/usr/bin/monitor-sensor
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/desk-rotate
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

@@ -37,7 +37,7 @@ SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
 ICON_MAP='{
   "ghostty": "󰆍", "nvim": "󰨞", "mousepad": "󱓧", "cmake-gui": "",
   "discord": "", "vesktop": "", "spotify": "",
-  "brave-browser": "󰒘", "com.anthropic.Claude": "󰫢",
+  "brave-browser": "󰒘", "firefox-developer-edition": "󰈹", "com.anthropic.Claude": "󰫢",
   "org.localsend.localsend_app": "󰒗",
   "org.kde.kdeconnect.app": "󰦉", "org.qbittorrent.qBittorrent": "󰘿", "jd-Main": "󰇚",
   "xdg-desktop-portal-gtk": "", "nemo": "󰉖", "imv": "󰄄", "swappy": "󰄄",
@@ -86,7 +86,7 @@ render_numbered() {
         else
             {text: ([$wins[] | .class as $c |
                         (($entries | map(select(.key as $k | $c | test($k)))) [0].value // $def)]
-                     | join("")),
+                     | join("\u2009")),
              class: (if $is_active then "ws-pill-active" else "ws-pill-occupied" end)}
         end
     '
@@ -163,6 +163,13 @@ trap 'kill "$SOCAT" 2>/dev/null || true' EXIT
 
 render
 
+# Hyprland re-sends activewindow/activewindowv2 on every TITLE change of the
+# focused window, not just on focus changes. A terminal with a spinner in its
+# title (Claude Code) does that about once a second, and every pill re-ran two
+# hyprctl and two jq each time for output that never changes. So the v1 event
+# is ignored and v2 only renders when the focused window's address differs.
+last_addr=
+
 # `kill -0 1` fails as EPERM, so guard the PPID-1 case: run by hand rather than
 # by waybar there is no parent worth watching, and the loop would exit at once.
 while [[ $WAYBAR -eq 1 ]] || kill -0 "$WAYBAR" 2>/dev/null; do
@@ -170,7 +177,15 @@ while [[ $WAYBAR -eq 1 ]] || kill -0 "$WAYBAR" 2>/dev/null; do
     rc=$?
     if (( rc == 0 )); then
         case "$line" in
-            workspace*|activewindow*|openwindow*|closewindow*|movewindow*| \
+            'activewindowv2>>'*)
+                addr=${line#activewindowv2>>}
+                [[ $addr == "$last_addr" ]] && continue
+                last_addr=$addr
+                render
+                ;;
+            'activewindow>>'*)
+                ;;
+            workspace*|openwindow*|closewindow*|movewindow*| \
             createworkspace*|destroyworkspace*|activespecial*)
                 render
                 ;;

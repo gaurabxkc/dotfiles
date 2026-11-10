@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# desk-osk -- on-screen keyboard, over wvkbd.
+#
+# wvkbd rather than squeekboard, which is the one in [extra]. squeekboard's
+# selling point is auto-raise: it watches text-input-v3 focus and appears when
+# you tap a text field. Under Hyprland that focus tracking is unreliable enough
+# that the keyboard is sometimes simply absent when you need it, and a keyboard
+# you cannot summon on a device with no physical keys is worse than a manual
+# one. wvkbd is a layer-shell surface with a toggle that does the same thing
+# every time.
+#
+# The cost is real and worth stating plainly: THIS DOES NOT AUTO-RAISE. Tapping
+# a text box will not bring the keyboard up. You summon it -- SUPER+ALT+K, the
+# waybar key icon, or a four-finger swipe up -- and dismiss it the same way.
+# See docs/20-touch.md if that trade ever stops being worth it.
+#
+# It also carries its own way out. All three of those summons are also the
+# dismissals, and in one posture all three are gone at once: folded back, in a
+# fullscreen window. The bar is on the `top` layer and Hyprland draws a
+# fullscreen window over it, so the key icon is behind the video; the hinge has
+# disabled the keyboard, so SUPER+ALT+K cannot be typed; and the gesture wants
+# four fingers on the shrinking strip of window the keyboard is not covering.
+# The keyboard is on `overlay` and appears regardless -- so it appeared with no
+# way to put it away. show() therefore raises a dismiss handle beside it, on the
+# same overlay layer, and hide() takes both down.
+
+set -uo pipefail
+
+BIN=wvkbd-mobintl
+PANEL=eDP-1
+
+# The dismiss handle: a second waybar, one button wide, configured in
+# ~/.config/waybar/osk-handle.jsonc -- which is where the layer and geometry
+# reasoning lives. It is spawned and killed with the keyboard, so it is on
+# screen exactly when it can be needed and absent every other second.
+HANDLE_CONF="$HOME/.config/waybar/osk-handle.jsonc"
+HANDLE_CSS="$HOME/.config/waybar/osk-handle.css"
+
+# Matches this instance and never the bar: pkill -f sees the whole command line
+# and only ours carries the config path. The bracketed dot is a literal dot
+# rather than "any character", which matters because this pattern is also what
+# decides whether a second handle gets spawned on top of the first.
+#
+# Anchored at argv[0], and that is not pedantry: pkill -f matches any process
+# whose command line contains the pattern, so the unanchored version also killed
+# every shell that happened to mention waybar and this config in one line --
+# which is most shells that go anywhere near this feature. Anchoring means only
+# a process actually launched as `waybar -c .../osk-handle.jsonc` can match.
+HANDLE_MATCH="^[^ ]*waybar -c [^ ]*osk-handle[.]jsonc"
+
+# Layer-shell keyboards are exclusive-zone surfaces: windows are resized to sit
+# above them rather than being covered. The height is therefore a real claim on
+# the screen and has to be proportional to it.
+#
+# This used to be a flat HEIGHT=300, which is ~30% of the 1000px-tall logical
+# panel and about where a phone keyboard sits -- correct, but only in landscape.
+# Rotated, the panel is 1000x1600 logical, and 300px is 19% of it: the keyboard
+# keeps its landscape height while the screen gets 600px taller, so the keys end
+# up squat and wide with a wasted band of window above them. Portrait wants a
+# proportionally taller keyboard, which is what every phone does.
+#
+# Geometry is read off the live monitor rather than hardcoded, for the same
+# reason DeskTouch.rotate() reads hl.get_monitor().scale instead of re-parsing
+# monitors.conf: the panel runs at scale 1.2 today and this must not silently
+# drift if that changes. Falls back to the old 300 if hyprctl or jq is missing,
+# so a keyboard still appears on a broken desktop.
+osk_height() {
+    local geom w h scale transform logical
+
+    command -v jq >/dev/null || { echo 300; return; }
+    geom=$(hyprctl monitors -j 2>/dev/null \
+        | jq -r --arg m "$PANEL" '.[] | select(.name==$m)
+                 | "\(.width) \(.height) \(.scale) \(.transform)"') || { echo 300; return; }
+    [ -n "$geom" ] || { echo 300; return; }
+    read -r w h scale transform <<<"$geom"
+
+    # Transforms 1 and 3 are the 90-degree ones, where the panel's physical
+    # width becomes the logical height. 0 and 2 are upright and upside-down.
+    case "$transform" in
+        1|3) logical=$(awk "BEGIN{print $w/$scale}") ;;
+        *)   logical=$(awk "BEGIN{print $h/$scale}") ;;
+    esac
+
+    # 30% landscape (the 300px this has always been), 38% portrait -- roughly
+    # where a phone puts it, and short enough to leave a usable window above.
+    case "$transform" in
+        1|3) awk "BEGIN{printf \"%d\", $logical*0.38}" ;;
+        *)   awk "BEGIN{printf \"%d\", $logical*0.30}" ;;
+    esac
+}
+
+command -v "$BIN" >/dev/null || {
+    command -v notify-send >/dev/null && \
+        notify-send -a desk "On-screen keyboard" "wvkbd is not installed (yay -S wvkbd)"
+    exit 1
+}
+
+running() { pkill -0 -x "$BIN" 2>/dev/null; }
+
+# Repaint the waybar button (custom/osk, signal 10) so its icon matches reality
+# after a toggle from any source -- keybind, gesture, or the button itself.
+# custom/touch-float and custom/touch-close listen on the same signal, so this
+# refreshes the whole touch dock; DeskTouch.tablet() calls it through the
+# `repaint` subcommand for exactly that reason.
+#
+# It goes to the BAR only, never to an auxiliary instance. This used to be a
+# blanket `pkill -RTMIN+10 waybar`, which killed the dismiss handle every time:
+# a waybar that is still starting has not installed its handlers for the
+# realtime signals yet, and their default disposition is TERMINATE. handle_show
+# is followed by this call within milliseconds, so the signal landed in that
+# window and the button was gone before it was ever drawn. An established
+# instance shrugs the same signal off, which is what made it look like the
+# spawn itself was failing.
+#
+# "The bar" is the waybar nobody passed a config to: pkill -f matches the whole
+# command line, and only the auxiliary instances carry -c. Any future one is
+# spared by construction rather than by being listed here.
+repaint() { pkill -RTMIN+10 -f '^[^ ]*waybar$' 2>/dev/null; return 0; }
+
+handle_running() { pgrep -f "$HANDLE_MATCH" >/dev/null 2>&1; }
+
+# A missing bar is not a reason to withhold a keyboard. On a machine where
+# waybar is not installed or the config has gone missing, the keyboard is still
+# summonable by keybind and by gesture -- refusing to show it because its
+# dismiss button is unavailable would take away more than it protects. So every
+# failure here is a silent return, and the keyboard comes up either way.
+handle_show() {
+    command -v waybar >/dev/null || return 0
+    [ -r "$HANDLE_CONF" ] || return 0
+    handle_running && return 0
+    setsid waybar -c "$HANDLE_CONF" -s "$HANDLE_CSS" >/dev/null 2>&1 &
+    return 0
+}
+
+handle_hide() { handle_running && pkill -f "$HANDLE_MATCH"; return 0; }
+
+show() {
+    # Guard on the process, not on a pidfile. wvkbd is killed by pkill here and
+    # by tablet-mode transitions; a pidfile would go stale on any path that did
+    # not run this script, and the second instance would fight the first for the
+    # layer-shell exclusive zone -- two keyboards stacked, neither dismissable.
+    #
+    # The guard is around the keyboard alone rather than around the whole
+    # function, so a handle that died on its own -- crash, a stray pkill against
+    # every waybar -- is put back by the next show() instead of leaving a live
+    # keyboard with the escape hatch missing, which is the exact state this
+    # whole thing exists to prevent.
+    if ! running; then
+        setsid "$BIN" -L "$(osk_height)" >/dev/null 2>&1 &
+    fi
+    handle_show
+    repaint
+}
+
+# Kills both, and does not care which of them was actually alive: the handle
+# outliving a crashed keyboard is the one stale state worth clearing, and
+# tapping the handle is what clears it.
+hide() {
+    running && pkill -x "$BIN"
+    handle_hide
+    repaint
+    return 0
+}
+
+case "${1-toggle}" in
+    show)   show ;;
+    hide)   hide ;;
+    toggle) if running; then hide; else show; fi ;;
+    status) running && echo running || echo stopped ;;
+    repaint) repaint ;;
+    *)      echo "usage: desk-osk [toggle|show|hide|status|repaint]" >&2; exit 2 ;;
+esac

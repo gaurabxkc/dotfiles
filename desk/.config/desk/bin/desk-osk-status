@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# desk-osk-status -- waybar source for the on-screen keyboard button.
+#
+# Prints nothing in laptop mode, so the button is absent rather than dead --
+# the same trick custom/doctor and systemd-failed-units use to stay out of the
+# way until they have something to say. A keyboard button is noise when there
+# is a keyboard attached; it is the only way in when there is not.
+#
+# Refresh is signal-driven (RTMIN+10, sent by DeskTouch.tablet), not polled:
+# the button has to appear the instant the screen folds back, and an interval
+# short enough to feel immediate would be a wasted wakeup every second of the
+# hours the laptop spends open.
+
+set -uo pipefail
+
+state_file="${XDG_RUNTIME_DIR:-/tmp}/desk-touch.state"
+[ -r "$state_file" ] || exit 0
+[ "$(sed -n 2p "$state_file")" = tablet ] || exit 0
+
+if ~/.config/desk/bin/desk-osk status 2>/dev/null | grep -q running; then
+    printf '{"text":"󰌌","tooltip":"Hide on-screen keyboard","class":"active"}\n'
+else
+    printf '{"text":"󰌌","tooltip":"Show on-screen keyboard","class":"inactive"}\n'
+fi

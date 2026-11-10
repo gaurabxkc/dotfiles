@@ -50,8 +50,13 @@ sudo systemctl enable --now power-profiles-daemon"
 $list") || return
     [[ $choice == "$BACK" ]] && return
     choice=${choice#*[ *]}; choice=$(tr -d ' *' <<<"$choice")
-    powerprofilesctl set "$choice" >/dev/null 2>&1 &&
-        note "Power" "Profile: $choice" || note "Power" "Could not set $choice"
+    # No note on success. power-osd.service watches ppd's ActiveProfile and
+    # toasts every profile change from one place -- the Fn+Q key, this menu,
+    # and ppd's own battery-aware switching -- so a note here would be the
+    # second notification for one action. The failure path still needs one:
+    # nothing changed there, so nothing fires.
+    powerprofilesctl set "$choice" >/dev/null 2>&1 ||
+        note "Power" "Could not set $choice"
 }
 
 # hypridle is a systemd user unit (WantedBy=graphical-session.target), not a

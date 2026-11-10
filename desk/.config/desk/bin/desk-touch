@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# desk-touch -- master switch for the touch behaviour.
+#
+# What this governs is narrower than the name suggests, and deliberately so:
+# auto-rotation and the four-finger keyboard gesture. It does NOT disable the
+# touchscreen itself, and it does not touch hide_on_touch or the digitizer
+# output pinning -- those cost nothing with the lid open, and switching them off
+# would only make touch worse on the occasions you do reach up and tap
+# something.
+#
+#   auto  (default)  follow the fold switch: off as a laptop, on as a tablet
+#   on               force on, even with the lid open
+#   off              force off, even folded back
+#
+# "auto" is the setting you want and the one it ships in. `on` and `off` exist
+# for the cases the switch cannot see: an external touch monitor, a fold sensor
+# misreporting, or propping the laptop up to read without folding it flat.
+
+set -uo pipefail
+
+STATE="${XDG_RUNTIME_DIR:-/tmp}/desk-touch.state"
+
+command -v hyprctl >/dev/null || { echo "desk-touch: hyprctl not found" >&2; exit 1; }
+
+override() { [ -r "$STATE" ] && sed -n 3p "$STATE" || echo auto; }
+posture()  { [ -r "$STATE" ] && sed -n 2p "$STATE" || echo laptop; }
+
+# Mirrors DeskTouch.enabled() in hypr/modules/touch.lua. Kept in shell only for
+# `status` -- every actual decision is made by the Lua, which is the one that
+# owns the state.
+active() {
+    case "$(override)" in
+        on)  return 0 ;;
+        off) return 1 ;;
+        *)   [ "$(posture)" = tablet ] ;;
+    esac
+}
+
+set_mode() { hyprctl eval "DeskTouch.set_override('$1')" >/dev/null 2>&1; }
+
+case "${1-status}" in
+    on)   set_mode on ;;
+    off)  set_mode off ;;
+    auto) set_mode auto ;;
+    toggle)
+        # Toggles between forced-off and back to automatic, which is the pair
+        # that is actually useful. Flipping to a forced-*on* is what `on` is for.
+        if [ "$(override)" = off ]; then set_mode auto; else set_mode off; fi ;;
+    status)
+        printf 'setting  : %s\n' "$(override)"
+        printf 'posture  : %s\n' "$(posture)"
+        printf 'rotation : %s\n' "$(active && echo active || echo off)"
+        printf 'gesture  : %s\n' "$(active && echo active || echo off)"
+        ;;
+    *) echo "usage: desk-touch [status|auto|on|off|toggle]" >&2; exit 2 ;;
+esac

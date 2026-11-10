@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# desk-touch-window -- window actions that do not need a keyboard.
+#
+# Everything here has a keybind already; the point is that a keybind is useless
+# with the screen folded back. These are the same dispatchers reached from a
+# finger instead, and they live in their own script rather than in binds.lua so
+# the keyboard config stays exactly as it is.
+#
+#   float    toggle tiling/floating on the focused window
+#   close    close the focused window
+#
+# float is the important one. Hyprland tiles, and a tiled window cannot be
+# dragged or resized by finger in any way that works -- there is no titlebar to
+# grab and the layout snaps it back. A *floating* window can be dragged and
+# resized, and tablet mode already grows border_size to 6 (touch.lua's
+# TABLET_PROFILE) so the resize handles are thick enough to hit. "Make this
+# window movable" is therefore one tap, and is the honest answer to the
+# "tiling is still tiling" line in docs/20-touch.md.
+
+set -uo pipefail
+
+command -v hyprctl >/dev/null || { echo "desk-touch-window: hyprctl not found" >&2; exit 1; }
+
+# Dispatchers go through hyprctl as LUA EXPRESSIONS, not as dispatcher names.
+#
+# This config is Lua, and hyprctl wraps whatever it is given as
+# `return hl.dispatch(<arg>)` before evaluating it -- so the usual
+# `hyprctl dispatch togglefloating` becomes `hl.dispatch(togglefloating)`,
+# reads togglefloating as an undefined global and fails with "attempt to call a
+# nil value". Every rotation script on the internet trips over the same thing
+# one layer up; docs/20-touch.md records the `hyprctl keyword` half of it, and
+# this is the `hyprctl dispatch` half.
+#
+#   WRONG:  hyprctl dispatch togglefloating
+#   RIGHT:  hyprctl dispatch 'hl.dsp.window.float({ action = "toggle" })'
+#
+# The dispatcher names are the ones binds.lua already uses, so the button and
+# the keybind go through exactly one implementation each.
+case "${1-}" in
+    float)  hyprctl dispatch 'hl.dsp.window.float({ action = "toggle" })' >/dev/null ;;
+    close)  hyprctl dispatch 'hl.dsp.window.close()' >/dev/null ;;
+    *)      echo "usage: desk-touch-window [float|close]" >&2; exit 2 ;;
+esac

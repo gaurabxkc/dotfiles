@@ -2,63 +2,96 @@
 # lock.sh -- lock the session, exactly once.
 #
 # hypridle's lock_cmd, so every lock path funnels through here: the 5-minute
-# idle timeout, SUPER+SHIFT+L, and the lid close (before_sleep_cmd fires
+# idle timeout, SUPER+ALT+L, and the lid close (before_sleep_cmd fires
 # `loginctl lock-session`, which comes straight back round to lock_cmd).
 #
-# This used to re-roll the wallpaper (`wall-set --random`) on the way in, so
-# the lock screen was a different image every time. Dropped on purpose: the
-# lock screen now just shows whatever wallpaper is already set. Rolling it by
-# hand still works -- `wall-set --random` -- but takes effect on the *next*
-# lock, since hyprlock reads its config only at startup.
+# Usage: lock.sh            lock, or do nothing if already locked
+#        lock.sh --force    kill any existing hyprlock and start a fresh one
+#
+# --force is for one situation only: hyprlock is alive but wedged, so the
+# screen is stuck and normal invocations (correctly) refuse to touch it. Run it
+# from a TTY -- Ctrl+Alt+F2, log in, `~/.config/hypr/scripts/lock.sh --force`,
+# Ctrl+Alt+F1. Nothing invokes this automatically, and nothing should.
+
+# ---------------------------------------------------------------------------
+# DO NOT reintroduce a "is a lock screen actually up?" probe here.
+#
+# Two earlier versions of this script tried to answer that with
+#
+#     hyprctl layers -j | jq '... select(.namespace == "hyprlock") ...'
+#
+# and the answer is *always* no. hyprlock is an ext_session_lock_v1 client and
+# creates no layer-shell surface at all:
+#
+#     $ strings /usr/bin/hyprlock | grep -c layer_shell
+#     0
+#     $ strings /usr/bin/hyprlock | grep -i session_lock
+#     ext_session_lock_manager_v1
+#     ext_session_lock_surface_v1
+#     ext_session_lock_v1
+#
+# `hyprctl layers` lists zwlr_layer_shell_v1 surfaces. The two sets never
+# intersect, and hyprctl exposes no session-lock state anywhere else (no lock
+# query in --help; no lock key in `layers` or `monitors` output).
+#
+# So the probe reported "no lock screen" while the lock screen was right there,
+# and the code behind it concluded the incumbent was wedged and kill -9'd it.
+# That is not a race -- it fired every single time a second invocation showed
+# up, which is every suspend, because before_sleep_cmd re-requests the lock.
+#
+# It destroyed the lock screen three times (2026-08-29 21:25, 2026-08-30 00:08,
+# and the lid-open at 11:56 that followed). The 00:08 sequence, for the record:
+# hyprlock 118789 locked fine at 23:30; the 23:35 suspend spawned a redundant
+# lock.sh (121987) that froze mid-probe; on resume at 00:08:10 hyprctl started
+# answering, answered "no hyprlock layer" 20 times in 5s, and 121987 killed
+# 118789 and launched itself -- only to be "yeeten" by the ext_session_lock the
+# corpse still held. No locker left, so Hyprland fell back to its own blank
+# lock screen and the machine needed a hard power-off.
+#
+# If you ever need this check for real, it has to come from the session-lock
+# protocol or logind, never from hyprctl layers.
+# ---------------------------------------------------------------------------
 
 # Serialise concurrent invocations.
 #
-# One lid close used to produce two of these, milliseconds apart (logind's
-# suspend path via hypridle's before_sleep_cmd, plus a switch:on:Lid Switch
-# bind). The old guard was check-then-act with a multi-second wallpaper roll in
-# the middle, so both passed it before either had exec'd, and two hyprlocks
-# then fought over the single ext_session_lock_v1. The loser aborts -- that is
-# the "crash screen". The duplicate trigger is gone now, but the race is a
-# property of this script, so close it here too.
+# One lid close can produce two of these, milliseconds apart (logind's suspend
+# path via hypridle's before_sleep_cmd, plus anything else that requests a
+# lock). Two hyprlocks fighting over the single ext_session_lock_v1 is the
+# "crash screen": Hyprland grants the lock to one and sends `finished` to the
+# other, which aborts.
 #
-# fd 9 is deliberately *inherited* across the exec at the bottom: the lock then
-# stays held for as long as hyprlock itself lives, so a later invocation can
-# tell "a lock is already up" atomically rather than guessing from pidof.
+# fd 9 is deliberately *inherited* across the exec at the bottom, so the lock
+# stays held for exactly as long as hyprlock itself lives. That makes "is a
+# hyprlock already running?" an atomic question with a trustworthy answer --
+# unlike anything we can ask the compositor.
 exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hyprlock.lock"
 
-# A real, live hyprlock always owns a layer in the "hyprlock" namespace.
-# A bare pidof match isn't enough: hyprlock can survive as a process (GPU reset
-# on resume, crash, orphaned when hypridle exits -- reparented to PID 1)
-# without holding a layer-shell surface, which leaves the screen genuinely
-# unlocked while a pidof check still thinks it's covered.
-hyprlock_has_surface() {
-    hyprctl layers -j 2>/dev/null |
-        jq -e '[.[].levels[][] | select(.namespace == "hyprlock")] | length > 0' >/dev/null
-}
-
-if ! flock -n 9; then
-    # Lost the race -- someone else owns the lock session.
-    #
-    # Do NOT conclude "no surface yet, must be stale" here. The winner is
-    # typically still in the few hundred ms before hyprlock maps its surface,
-    # and killing it then would destroy the very lock we just lost to and drop
-    # the session onto Hyprland's blank fallback -- the crash screen again.
-    # Give it a real grace period, and only act if it never appears.
-    for _ in $(seq 1 20); do
-        hyprlock_has_surface && exit 0
-        sleep 0.25
-    done
-
-    # 5s and still no surface: genuinely wedged. Reclaim it.
-    kill -9 $(pidof hyprlock) 2>/dev/null
-    flock -w 5 9 || exit 0
+if [ "$1" = "--force" ]; then
+    kill -9 "$(pidof hyprlock)" 2>/dev/null
+    # Wait for the dying process to drop fd 9.
+    flock -w 5 9 || {
+        echo "lock.sh: --force: something still holds the lock after 5s" >&2
+        exit 1
+    }
+    exec hyprlock
 fi
 
-# Got the flock. One last check for a hyprlock started outside this script (by
-# hand, so it holds no flock and the branch above never saw it).
-if pid=$(pidof hyprlock); then
-    hyprlock_has_surface && exit 0
-    kill -9 $pid 2>/dev/null
+# Someone already holds it, so a hyprlock started by this script is alive.
+# Nothing to do -- and in particular nothing to kill.
+#
+# If that hyprlock is wedged rather than healthy, this script is the wrong
+# place to decide that: it cannot tell the two apart (see above), and guessing
+# wrong takes down a working lock screen. Use --force by hand instead.
+flock -n 9 || exit 0
+
+# Got the lock. One last look for a hyprlock started outside this script (by
+# hand, so it holds no flock and the branch above never saw it). Defer to it
+# rather than starting a second one that would just get yeeten.
+if pidof hyprlock >/dev/null 2>&1; then
+    exit 0
 fi
 
+# No locker running. If the compositor is still sitting in its fallback lock
+# screen from a previous locker's death, this is what recovers it: a fresh
+# hyprlock takes the session lock over and gives back a real password prompt.
 exec hyprlock

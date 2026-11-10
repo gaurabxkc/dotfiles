@@ -126,7 +126,7 @@ _icon=""
 icon_for() {
     case "${1,,}" in
         spotify*|ncspot)             _icon='' ;;
-        cliamp)                      _icon='' ;;
+        cliamp|grbfy)                _icon='' ;;
         brave*|chrom*)               _icon='' ;;
         firefox*)                    _icon='' ;;
         mpv|vlc)                     _icon='󰕼' ;;

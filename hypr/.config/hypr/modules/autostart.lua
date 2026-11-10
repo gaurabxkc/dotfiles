@@ -24,7 +24,23 @@
 hl.on("hyprland.start", function()
 	hl.exec_cmd("nm-applet")
 	hl.exec_cmd("blueman-applet")
-	hl.exec_cmd("waybar")
+
+	-- No waybar here. It is waybar.service now, brought up by the session target
+	-- started below, the same way swaync, hypridle and the cliphist pair already
+	-- are -- and for the same single-owner reason those moved.
+	--
+	-- The reason it had to move at all is that waybar *crashes*. Its built-in
+	-- mpris module links libplayerctl in-process, and a player's D-Bus signal
+	-- arriving after that player is gone lands on a dangling Glib::Dispatcher:
+	-- SIGSEGV in DispatchNotifier::send_notification, four cores on 29 Aug and
+	-- 3 Sep with one identical stack. Exec'd from here there was nothing
+	-- supervising it, so every one of those crashes simply ended with no bar
+	-- until the next login. That is what "waybar keeps turning itself off" was.
+	--
+	-- waybar.service carries Restart=on-failure, so the bar now comes back in
+	-- about two seconds instead. See waybar.service.d/restart.conf for why the
+	-- start limit is disabled there, and waybar/modules/media.jsonc for the
+	-- ignored-players narrowing on the crash itself.
 
 	-- No swaync here. It ships two D-Bus activation files
 	-- (org.freedesktop.Notifications and org.erikreider.swaync.cc), both

@@ -59,18 +59,21 @@ hl.window_rule({
 	opacity = "1.0 0.8",
 })
 
--- cliamp joins spotify on special:music (SUPER+M toggles it).
+-- grbfy joins spotify on special:music (SUPER+M toggles it).
 --
--- Matched on a dedicated app_id, not a title: cliamp is a TUI, so it would
+-- grbfy is the personal fork of cliamp in ~/Projects/grbfy, launched from
+-- ~/.local/share/applications/grbfy.desktop.
+--
+-- Matched on a dedicated app_id, not a title: grbfy is a TUI, so it would
 -- otherwise inherit com.mitchellh.ghostty like every other Ghostty window --
 -- the same problem the dropdown terminal below has. That one locks
--- `--title=dropterm`, but cliamp animates the terminal title (the Winamp
+-- `--title=dropterm`, but grbfy animates the terminal title (the Winamp
 -- marquee), and Ghostty's `title` option *forces* the title and swallows the
 -- escape sequences that drive it. So the .desktop entry launches
--- `ghostty --class=com.mitchellh.ghostty-cliamp -e cliamp-launch` instead,
+-- `ghostty --class=com.mitchellh.ghostty-grbfy -e grbfy` instead,
 -- which leaves the marquee intact.
 --
--- Floated at a fixed size rather than left to tile or go fullscreen. cliamp
+-- Floated at a fixed size rather than left to tile or go fullscreen. grbfy
 -- draws fixed-proportion Winamp chrome: at full width the progress rule and
 -- volume bar stretch the whole monitor while the track list stays a narrow
 -- column, which is what makes fullscreen look wrong. ~115 columns keeps them
@@ -88,26 +91,26 @@ hl.window_rule({
 -- exclusive zone) rather than a hardcoded bar height, so it stays correct if the
 -- bar is resized or swapped for Quickshell; `center` was accounting for that on
 -- its own before.
-local cliampW, cliampH = 992, 740
-local cliampX, cliampY = 560, 66
-local cliampMon = hl.get_monitor("eDP-1") or hl.get_active_monitor()
-if cliampMon then
-	local logicalW = cliampMon.width / cliampMon.scale
-	local logicalH = cliampMon.height / cliampMon.scale
-	local barH = (cliampMon.reserved and cliampMon.reserved.top) or 0
-	cliampW = math.floor(logicalW * 0.62)
-	cliampH = math.floor(logicalH * 0.74)
-	cliampX = math.floor(logicalW - cliampW - 48)
-	cliampY = barH + 24
+local grbfyW, grbfyH = 992, 740
+local grbfyX, grbfyY = 560, 66
+local grbfyMon = hl.get_monitor("eDP-1") or hl.get_active_monitor()
+if grbfyMon then
+	local logicalW = grbfyMon.width / grbfyMon.scale
+	local logicalH = grbfyMon.height / grbfyMon.scale
+	local barH = (grbfyMon.reserved and grbfyMon.reserved.top) or 0
+	grbfyW = math.floor(logicalW * 0.62)
+	grbfyH = math.floor(logicalH * 0.74)
+	grbfyX = math.floor(logicalW - grbfyW - 48)
+	grbfyY = barH + 24
 end
 
 hl.window_rule({
-	name = "cliamp-rules",
-	match = { class = "^(com\\.mitchellh\\.ghostty-cliamp)$" },
+	name = "grbfy-rules",
+	match = { class = "^(com\\.mitchellh\\.ghostty-grbfy)$" },
 	workspace = "special:music",
 	float = true,
-	size = { cliampW, cliampH },
-	move = { tostring(cliampX), tostring(cliampY) },
+	size = { grbfyW, grbfyH },
+	move = { tostring(grbfyX), tostring(grbfyY) },
 	opacity = "1.0 0.8",
 })
 
@@ -144,4 +147,38 @@ hl.window_rule({
 	float = true,
 	size = { dropW, dropH },
 	move = { tostring(dropX), tostring(dropY) },
+})
+
+-- Reading a textbook is indistinguishable from being idle.
+--
+-- hypridle dims at 4:00 and locks at 5:00 (hypridle.conf). Reading a page of
+-- Hibbeler takes longer than that, and reading generates no input at all --
+-- so the screen would dim mid-paragraph and lock a minute later, every time.
+-- Touch scrolling resets the timer, but only when you actually reach the
+-- bottom of a page.
+--
+-- "fullscreen", NOT "focus". With focus the rule fires whenever zathura merely
+-- has the keyboard, so a PDF left open on the desktop would hold the screen
+-- awake indefinitely and quietly cancel the 5-minute lock -- which matters on a
+-- laptop that unlocks by fingerprint in a library. Fullscreen is the state that
+-- actually means "I am reading this right now", and leaving fullscreen hands
+-- the normal idle timers straight back.
+hl.window_rule({
+	name = "zathura-no-idle-while-reading",
+	match = { class = "^(org.pwmt.zathura)$" },
+	idle_inhibit = "fullscreen",
+})
+
+-- Claude Code's sudo password dialog (~/.local/bin/zenity-askpass). It used to
+-- open tiled on whatever workspace Claude's shell happened to start from, so
+-- it was easy to miss. Pinned + floating means it shows on every workspace,
+-- above everything, centered, and takes keyboard focus straight away.
+hl.window_rule({
+	name = "claude-sudo-askpass",
+	match = { class = "^(zenity)$", title = "^(sudo password \\(Claude Code\\))$" },
+
+	float = true,
+	pin = true,
+	center = true,
+	stay_focused = true,
 })

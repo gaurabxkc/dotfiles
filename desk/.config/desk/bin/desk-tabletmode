@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# desk-tabletmode -- switch the touch profile by hand.
+#
+# The Yoga's fold-back switch drives this automatically: the two
+# `switch:on:/switch:off:Lenovo Yoga Tablet Mode Control switch` binds in
+# hypr/modules/touch.lua call DeskTouch.tablet() directly. This script is for
+# the cases the switch does not cover -- an external touch monitor, testing the
+# profile without folding the laptop, or getting back to a sane state if the
+# switch has fired the wrong way.
+#
+# Everything it does is a one-line call into the same Lua entry point the switch
+# uses, so there is no second definition of what "tablet mode" means.
+
+set -uo pipefail
+
+command -v hyprctl >/dev/null || { echo "desk-tabletmode: hyprctl not found" >&2; exit 1; }
+
+state() {
+    local f="${XDG_RUNTIME_DIR:-/tmp}/desk-touch.state"
+    [ -r "$f" ] && sed -n 2p "$f" || echo laptop
+}
+
+case "${1-toggle}" in
+    on)     hyprctl eval 'DeskTouch.tablet(true)'  >/dev/null ;;
+    off)    hyprctl eval 'DeskTouch.tablet(false)' >/dev/null ;;
+    toggle) if [ "$(state)" = tablet ]; then
+                hyprctl eval 'DeskTouch.tablet(false)' >/dev/null
+            else
+                hyprctl eval 'DeskTouch.tablet(true)' >/dev/null
+            fi ;;
+    status) state ;;
+    *)      echo "usage: desk-tabletmode [toggle|on|off|status]" >&2; exit 2 ;;
+esac

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# desk-touch-status -- waybar source for the touch dock buttons.
+#
+#   desk-touch-status float|close
+#
+# One script for both because they share the only logic there is: the posture
+# guard. Each prints nothing in laptop mode, so the button is ABSENT
+# rather than dead -- the same trick custom/osk, custom/doctor and
+# systemd-failed-units already use to stay out of the way until they have
+# something to say. A row of window-management buttons is pure noise when there
+# is a keyboard attached, and the only way to manage a window when there is not.
+#
+# Refresh is signal-driven, not polled. Every button is "interval": "once" with
+# "signal": 10, and DeskTouch.tablet() in hypr/modules/touch.lua already fires
+# `pkill -RTMIN+10 waybar` on every posture transition -- so the whole dock
+# appears the instant the screen folds back, and touch.lua needed no change to
+# make that happen. An interval short enough to feel immediate would be a
+# wasted wakeup every second of the hours the laptop spends open.
+
+set -uo pipefail
+
+state_file="${XDG_RUNTIME_DIR:-/tmp}/desk-touch.state"
+
+# Line 2 is the posture -- laptop|tablet. Same read as desk-osk-status; the
+# state file's three-line shape is documented in touch.lua's read_state().
+[ -r "$state_file" ] || exit 0
+[ "$(sed -n 2p "$state_file")" = tablet ] || exit 0
+
+emit() { printf '{"text":"%s","tooltip":"%s","class":"touchdock"}\n' "$1" "$2"; }
+
+case "${1-}" in
+    float) emit '󰡦' 'Float / tile this window (float to drag it)' ;;
+    close) emit '󰅖' 'Close window' ;;
+    *) echo "usage: desk-touch-status [float|close]" >&2; exit 2 ;;
+esac

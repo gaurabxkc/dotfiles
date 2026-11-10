@@ -1,0 +1,38 @@
+# The OSD toast for the power profile.
+#
+# This unit exists because Fn+Q cannot be a keybind. The EC cycles the platform
+# profile in firmware and emits no keycode, so there is nothing for binds.lua
+# to catch and the toast has to come from watching the sysfs attribute instead
+# -- see hypr/scripts/power-osd.py, and docs/03 for the key itself.
+#
+# A unit rather than an exec_cmd in autostart.lua, for the reason
+# hyprland-session.target was written: started from there it reparents to PID
+# 1, keeps its poll on the sysfs attribute open across logout, and the next
+# login adds a second watcher -- two toasts for every press, from a process the
+# compositor no longer owns.
+
+[Unit]
+Description=Power profile OSD (toasts platform profile changes)
+Documentation=https://docs.kernel.org/userspace-api/sysfs-platform_profile.html
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+# Same import dependency as desk-rotate: this is evaluated against the *user
+# manager's* environment, which autostart.lua populates with `systemctl --user
+# import-environment` before starting the session target.
+ConditionEnvironment=WAYLAND_DISPLAY
+# Nothing to toast on a machine with no platform profile at all, and a failed
+# condition is a clean no-op where a start failure would be walked straight
+# into start-limit-hit by Restart=.
+ConditionPathExists=/sys/firmware/acpi/platform_profile
+
+[Service]
+Type=simple
+ExecStart=%h/.config/hypr/scripts/power-osd.py
+# The watcher blocks forever and has nothing to exit for, so any exit is a
+# fault worth retrying.
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

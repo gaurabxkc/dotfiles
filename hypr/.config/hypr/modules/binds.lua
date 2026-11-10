@@ -24,7 +24,7 @@ local youtube = browser .. " --app=https://youtube.com"
 -- --skip-update: never block launch on the (very slow) 171MB CDN download.
 -- Update deliberately instead: spotify-launcher --no-exec --download-attempts 0
 local spotify = "spotify-launcher --skip-update"
-local gemini = browser .. " --app=https://gemini.google.com/u/1/app?pageId=none"
+local gemini = browser .. " --app=https://gemini.google.com/app"
 local discord = "vesktop"
 local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
@@ -43,7 +43,9 @@ local powerMenu = "~/.config/hypr/scripts/powermenu.sh"
 local shot_full_clip = "grim - | wl-copy"
 local shot_area_clip = 'grim -g "$(slurp)" - | wl-copy'
 local shot_area_file = 'grim -g "$(slurp)" ~/Pictures/screenshot_$(date +%Y%m%d_%H%M%S).png'
-local clip_hist = "cliphist list | rofi -dmenu -display-columns 2 | cliphist decode | wl-copy "
+-- Image entries get a real thumbnail instead of the "[[ binary data ]]"
+-- placeholder; see the script for why it can't just be another one-liner.
+local clip_hist = "~/.config/hypr/scripts/clip-picker.sh"
 ---------------------
 ---- KEYBINDINGS ----
 ---------------------
@@ -106,16 +108,11 @@ hl.bind(mainMod .. " + ALT + Space", hl.dsp.exec_cmd(deskMenu))
 -- Fonts are the odd one out: a rofi list rather than a carousel, so it goes
 -- through the menu -- and it keeps its long-standing SUPER+ALT+W rather than
 -- joining the SUPER+CTRL family above.
-hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(
-	deskMenu .. " style font"))
-hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(
-	deskMenu .. " system wifi"))
-hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(
-	deskMenu .. " system bluetooth"))
-hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(
-	deskMenu .. " system audio"))
-hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(
-	deskMenu .. " system displays"))
+hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(deskMenu .. " style font"))
+hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(deskMenu .. " system wifi"))
+hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(deskMenu .. " system bluetooth"))
+hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(deskMenu .. " system audio"))
+hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(deskMenu .. " system displays"))
 hl.bind(mainMod .. " + ALT + Q", hl.dsp.exec_cmd(powerMenu))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
 hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))
@@ -133,7 +130,7 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(clip_hist))
 -- logind's Lock signal. Calling hyprlock here bypassed that -- and also meant
 -- on_lock_cmd never fired, so the mic stayed live and media kept playing.
 hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd("loginctl lock-session"))
-hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
+hl.bind(mainMod .. " + ALT + J", hl.dsp.layout("togglesplit")) -- dwindle only; moved off SUPER+J, which collides with focus-down below
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + h", hl.dsp.focus({ direction = "left" }))
@@ -153,6 +150,16 @@ hl.bind(secondMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 -- "move window to special:music" bind below, and Hyprland fires *both*.
 hl.bind(mainMod .. " + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
 
+-- "Fake" fullscreen: internal = 0 leaves the window tiled exactly where it is,
+-- client = 2 lies to the app and tells it it *is* fullscreen. A YouTube tab or
+-- mpv then expands the video to fill the window rather than the monitor, so the
+-- bar and the rest of the tiling stay visible. This is the one to hit when you
+-- want a video "fullscreen in the tab", not fullscreen on the screen.
+hl.bind(
+	mainMod .. " + ALT + SHIFT + F",
+	hl.dsp.window.fullscreen_state({ internal = 0, client = 2, action = "toggle" })
+)
+
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
 for i = 1, 10 do
@@ -171,6 +178,13 @@ hl.bind(mainMod .. " + O", hl.dsp.workspace.toggle_special("scratchpad"))
 -- is the first press since login), so the workspace is never revealed empty.
 -- Ghostty's own quick terminal cannot be reached from here -- see the script.
 hl.bind(mainMod .. " + grave", hl.dsp.exec_cmd("~/.config/hypr/scripts/term-drop.sh"))
+
+-- grbfy (the music player on special:music). Also not a plain toggle_special:
+-- the script launches the player if it is not running, and focuses it rather
+-- than toggling the workspace back off when Spotify happens to hold focus.
+-- Launching twice is what the script mainly exists to prevent -- two players
+-- would fight over the audio device, the MPRIS name and the IPC socket.
+hl.bind(secondMod .. " + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/grbfy-toggle.sh"))
 
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:music" }))
