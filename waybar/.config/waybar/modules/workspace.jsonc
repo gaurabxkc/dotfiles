@@ -17,6 +17,7 @@
       "vesktop": "",
       "spotify": "",
       "brave-browser": "󰒘",
+      "firefox-developer-edition": "󰈹",
       "com.anthropic.Claude": "󰫢",
       "org.localsend.localsend_app": "󰒗",
       "org.kde.kdeconnect.app": "󰦉",
@@ -171,6 +172,7 @@
     "rewrite": {
       "": "Desktop",
       "(.*) - Brave": "$1",
+      "(.*) — Firefox Developer Edition": "$1",
       "(.*) - Google Chrome": "$1",
       "(.*) - Ghostty": "$1"
     }

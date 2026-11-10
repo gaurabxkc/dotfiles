@@ -23,8 +23,8 @@
   // so waybar logged "Could not find an icon named ..." and fell back anyway.
   // The installed Papirus theme resolves blueman/discord/spotify/steam by name.
   "tray": {
-    "icon-size": 18,
-    "spacing": 12,
+    "icon-size": 16,
+    "spacing": 10,
     "show-passive-items": true
   }
 }

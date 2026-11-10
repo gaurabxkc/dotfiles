@@ -27,3 +27,30 @@
 window#waybar {
   background: transparent;
 }
+
+/* The touch dock -- custom/touch-* plus custom/osk, from modules/touch.jsonc.
+   These modules render only in tablet mode (their exec prints nothing with the
+   lid open), so they can be sized for a fingertip unconditionally: with a
+   keyboard attached there is nothing here to take up room.
+
+   Width is the only dimension worth spending on. The bar is 32px tall, which at
+   scale 1.2 is about 6mm of glass against a ~9mm fingertip -- marginal but
+   usable, and not something a module can override without resizing the whole
+   bar. Horizontal padding is unconstrained, so each button gets enough of it to
+   be a comfortable target and to keep its neighbours far enough away that a
+   near-miss does nothing rather than closing the wrong window.
+
+   Placed after the @imports, and therefore after shape.css, which is the only
+   way to win against generated geometry -- see the note on the import above. */
+#custom-touch-float,
+#custom-touch-close,
+#custom-osk {
+  padding: 0 12px;
+  font-size: 12pt;
+}
+
+/* Close is the one irreversible button on the bar, so it is the one that reads
+   as dangerous before it is pressed rather than after. */
+#custom-touch-close:hover {
+  color: @error;
+}

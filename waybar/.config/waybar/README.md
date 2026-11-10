@@ -17,7 +17,7 @@ waybar/
 ├── modules/                         # Each module in its own file
 │   ├── audio.jsonc
 │   ├── battery.jsonc
-│   ├── brightness.jsonc             # Backlight icon + slider drawer
+│   ├── brightness.jsonc             # Backlight icon + slider drawer (cffi)
 │   ├── clock.jsonc
 │   ├── connections.jsonc            # Network & Bluetooth
 │   ├── distro.jsonc                 # ← Applications embedded
@@ -29,6 +29,10 @@ waybar/
 │   ├── utils.jsonc                  # Power
 │   ├── workspace.jsonc
 │   └── workspace-sway.jsonc         # sway/workspaces, for the sway session
+├── cffi/                            # brightness slider, a compiled GTK widget
+│   ├── brightness_slider.c
+│   ├── waybar_cffi_module.h         # vendored from the Waybar 0.15.0 source
+│   └── Makefile
 ├── config-sway.jsonc                # bar entry point for the sway session
 └── tokens/                          # CSS variables
     ├── colors.css                   # ← GENERATED; edit theme/palettes/ instead
@@ -82,7 +86,8 @@ files keep their values as the defaults they already were.
 | | Right click | Next track |
 | | Middle click | Previous track |
 | Brightness | Click | Open the slider drawer |
-| | Scroll | Adjust by 5% |
+| | Drag / click slider | Set level directly |
+| | Scroll | Adjust by 5%, on the same curve as the keys |
 | Power | Click | rofi menu: lock / log out / suspend / reboot / shut down |
 
 Power profiles are deliberately absent: `power-profiles-daemon` is not installed
@@ -91,6 +96,65 @@ on this system, and the module only ever produced a dbus error.
 The idle inhibitor and nightlight toggles were removed from the bar. Nightlight
 still works via `SUPER + N`, which calls `~/.config/hypr/scripts/nightlight.sh`
 directly.
+
+Brightness does not use waybar's built-in `backlight` or `backlight/slider`.
+Those work in a linear percentage of `max_brightness`, while the
+`XF86MonBrightness` keys have always gone through `brightnessctl -e4`, its
+perceptual exponential curve. Those are not the same number: at raw 922 of 15360
+the curve reads 49% and the linear scale reads 6%, so the OSD toast and the bar
+disagreed, and one waybar scroll moved the backlight further than four key
+presses did.
+
+`backlight/slider` was unusable for a second and worse reason: its `min` is a
+*write* clamp, not a display clamp. With `min: 5` it rewrote the backlight up to
+linear 5% (raw 768) within ~400ms of anything putting it below that -- a key
+press, `brightnessctl`, hypridle -- so the bottom half of the curve was simply
+unreachable and every other control got silently overruled.
+
+So the drawer holds a real GtkScale from our own cffi library
+(`cffi/brightness_slider.c`) instead, which maps handle position to hardware
+with the same arithmetic brightnessctl uses:
+
+```
+percent = 100 * (raw / max) ^ (1/4)
+raw     = max * (percent / 100) ^ 4
+```
+
+Reads are free -- `/sys/class/backlight/<dev>/brightness` is world-readable, so
+polling costs a file read and no fork. Writes are not: the file is root-owned
+and the user is not in the `video` group, so `brightnessctl` (which goes through
+logind) is spawned, throttled to at most one process per 30ms so a drag cannot
+fork hundreds of them.
+
+Rebuild it with `make -C ~/.config/waybar/cffi` after editing the C. Two things
+to know if you touch that config: waybar expands neither `~` nor `$HOME` in
+`module_path`, and resolves a relative path against its working directory rather
+than `$HOME`, so it is the one absolute path in the repo. And waybar's cffi
+value flattening glues any jsonc comment attached to a key onto the front of
+that key's value, so the module parses the last non-comment line rather than
+trusting the whole string.
+
+The slider and the keys deliberately have **different floors**. The slider stops
+at 20% on the curve (raw 25 of 15360); the keys and the icon scroll go down to
+10% (raw 2), the dimmest this panel gets while still lit. A key press works
+blind, so it is safe to let it go dimmer than you could still see to aim at,
+whereas a slider you cannot see is not something you can drag your way out of.
+Below 10% there is nothing left to reach anyway -- on this curve 5% and 0% both
+land on raw 0, backlight off.
+
+When the keys take the panel below the slider's floor, the handle simply sits at
+its minimum and does **not** write the hardware back up. That last part is not
+free: it is why the module listens on GtkRange's `change-value` rather than
+`value-changed`. `value-changed` fires for any adjustment change including our
+own sync, and GTK does not reliably emit it synchronously inside
+`gtk_range_set_value()`, so a boolean guard around that call does not cover it.
+`change-value` is emitted only for real user input -- drag, click, scroll,
+keyboard -- and never for a programmatic set.
+
+The icon beside it is a custom module over `hypr/scripts/brightness.sh`, which
+is the only thing that writes the backlight from a script and raises `RTMIN+7`
+afterwards so the icon refreshes instantly; its `interval` is only a backstop
+for hypridle, which dims the panel behind the script's back.
 
 Media uses a custom module over `playerctl`, not waybar's built-in `mpris`. A
 browser stays registered as an MPRIS player long after playback ends, reporting
@@ -174,7 +238,7 @@ the row harder to scan.
 | [blueman](https://wiki.archlinux.org/title/Blueman) | Bluetooth manager |
 | [pipewire](https://wiki.archlinux.org/title/PipeWire) / [pulseaudio](https://wiki.archlinux.org/title/PulseAudio) | Audio |
 | [playerctl](https://github.com/altdesktop/playerctl) | Media module transport controls |
-| [brightnessctl](https://github.com/Hummer12007/brightnessctl) | Backlight scroll steps |
+| [brightnessctl](https://github.com/Hummer12007/brightnessctl) | Backlight, via `hypr/scripts/brightness.sh` |
 | [gammastep](https://gitlab.freedesktop.org/chinstrap/gammastep) | Nightlight tint (`SUPER + N` keybind) |
 | [rofi](https://github.com/davatorium/rofi) | Power menu |
 | [hyprlock](https://github.com/hyprwm/hyprlock) | Lock action in the power menu |

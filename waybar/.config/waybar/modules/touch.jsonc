@@ -1,0 +1,36 @@
+{
+  // The touch dock -- two buttons that exist ONLY in tablet mode.
+  //
+  // Deliberately small. A launcher and a window switcher lived here briefly and
+  // were removed: rofi does not bind wl_touch, so under Wayland a tap delivers
+  // nothing to it at all -- no selection, no launch, and click-to-exit never
+  // fires. Tap-to-launch needs a GTK launcher (wofi, nwg-drawer); until there is
+  // a reason to install one, folding the screen back is for reading and
+  // browsing, and those need neither.
+  //
+  // Both are backed by desk-touch-status, which prints nothing while the lid is
+  // open, so they are absent rather than dead -- the same trick custom/osk and
+  // custom/doctor use. They share "signal": 10 with custom/osk, which
+  // DeskTouch.tablet() already fires on every posture change.
+
+  // Float / tile. The one that earns its place: Hyprland tiles, and a tiled
+  // window cannot be dragged or resized by finger -- no titlebar to grab, and
+  // the layout puts it straight back. Floating it makes it draggable, and
+  // tablet mode has already grown border_size to 6 so the edges are hittable.
+  "custom/touch-float": {
+    "exec": "~/.config/desk/bin/desk-touch-status float",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 10,
+    "on-click": "~/.config/desk/bin/desk-touch-window float"
+  },
+
+  // Close. SUPER+Q, reachable with the lid folded back.
+  "custom/touch-close": {
+    "exec": "~/.config/desk/bin/desk-touch-status close",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 10,
+    "on-click": "~/.config/desk/bin/desk-touch-window close"
+  }
+}

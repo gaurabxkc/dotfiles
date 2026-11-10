@@ -1,22 +1,56 @@
 {
-  "backlight": {
-    "device": "intel_backlight",
-    "format": "{icon}",
-    "format-icons": [
-      "󰃞",
-      "󰃟",
-      "󰃠"
-    ],
-    "tooltip-format": "Brightness {percent}%",
-    "on-scroll-up": "brightnessctl set +5%",
-    "on-scroll-down": "brightnessctl set 5%-"
+  // Both modules are custom, and both read through brightness.sh, because
+  // waybar's built-in backlight modules are hardcoded to a LINEAR percentage
+  // while the XF86MonBrightness keys have always used brightnessctl's -e4
+  // exponential curve. At raw 922 of 15360 those two scales read 6% and 49% for
+  // the same physical brightness, so the bar, the icon tooltip and the OSD
+  // toast disagreed with each other and with the keys.
+  //
+  // The built-in "backlight" module cannot be kept for just the icon: it picks
+  // from format-icons by linear percent too, so it showed the dimmest icon at
+  // what the keys call half brightness.
+  "custom/brightness-icon": {
+    "exec": "~/.config/hypr/scripts/brightness.sh icon",
+    "return-type": "json",
+    "format": "{}",
+    // signal is what makes this feel instant -- brightness.sh raises RTMIN+7
+    // after every write, from the keys and from these scrolls alike. The
+    // interval is only a backstop for writes that bypass the script, i.e.
+    // hypridle dimming the panel before it locks (hypridle.conf).
+    "signal": 7,
+    "interval": 5,
+    "on-scroll-up": "~/.config/hypr/scripts/brightness.sh up",
+    "on-scroll-down": "~/.config/hypr/scripts/brightness.sh down",
+    "smooth-scrolling-threshold": 1
   },
-  // min is 5, not 0: dragging an internal-panel backlight to zero blanks the
-  // screen with no on-screen way to recover it.
-  "backlight/slider": {
+
+  // A real, draggable GtkScale -- but ours, not waybar's. The built-in
+  // backlight/slider was dropped for two reasons: it is hardcoded to a linear
+  // percentage, which disagrees with the -e4 curve the keys use, and its "min"
+  // is a WRITE clamp rather than a display one. With min:5 it rewrote the
+  // backlight up to linear 5% (raw 768) within ~400ms of anything putting it
+  // below that, so the bottom half of the range was unreachable and every other
+  // control got overruled.
+  //
+  // cffi/ hands the widget to our own shared library instead, which puts a
+  // GtkScale on the same curve everything else uses. Source and Makefile live
+  // in cffi/; run `make -C ~/.config/waybar/cffi` after editing it.
+  "cffi/brightness": {
+    // Absolute, and deliberately so. waybar does not expand ~ or $HOME here,
+    // and a relative path is resolved against waybar's working directory, not
+    // $HOME -- which is whatever hyprland happened to launch it from. This is
+    // the one line in the repo that has to change on another machine or user.
+    "module_path": "/home/gaurab/.config/waybar/cffi/brightness_slider.so",
     "device": "intel_backlight",
-    "min": 5,
-    "max": 100,
-    "orientation": "horizontal"
+    // Floor on the curve, not a linear one, and deliberately higher than the
+    // 10% floor the keys use (hypr/scripts/brightness.sh): you have to see this
+    // widget to drag it, so it must never be draggable into a black screen.
+    // 20% is raw 25 of 15360 -- dim enough to read by in the dark.
+    //
+    // The keys can still take the panel below this. When they do, the handle
+    // simply sits at its minimum; it does NOT write the hardware back up, which
+    // is precisely what waybar's own backlight/slider got wrong.
+    "min": 20,
+    "max": 100
   }
 }

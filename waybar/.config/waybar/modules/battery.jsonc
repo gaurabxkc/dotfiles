@@ -5,11 +5,11 @@
       "warning": 30,
       "critical": 15
     },
-    "format": "{icon}\u2002<span size='11pt'>{capacity}%</span>",
-    "format-full": "{icon}\u2002<span size='11pt'>{capacity}%</span>",
-    "format-charging": "<span size='12pt'>󱐌</span>\u2002<span size='11pt'>{capacity}%</span>",
-    "format-plugged": "\u2002<span size='11pt'></span>",
-    "format-alt": "{icon}\u2002<span size='11pt'>{time}</span>",
+    "format": "{icon}\u2002<span size='10pt'>{capacity}%</span>",
+    "format-full": "{icon}\u2002<span size='10pt'>{capacity}%</span>",
+    "format-charging": "<span size='11pt'>󱐌</span>\u2002<span size='10pt'>{capacity}%</span>",
+    "format-plugged": "\u2002<span size='10pt'></span>",
+    "format-alt": "{icon}\u2002<span size='10pt'>{time}</span>",
     "tooltip-format": "{timeTo}\n\n󰠠  Usage: {power:0.1f}W\n󱤅  Condition: {health}%\n󱍸  Total: {cycles} cycles",
     "format-icons": {
       "default": [

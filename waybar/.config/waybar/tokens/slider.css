@@ -1,10 +1,12 @@
-/* Shared by the volume and brightness drawers -- the two sliders are the same
-   control in different groups, so they are styled together rather than
-   duplicated. */
+/* The sliders inside the volume and brightness drawers. Both are GtkScales and
+   are styled identically, but they come from different places: volume is
+   waybar's built-in pulseaudio/slider, while brightness is our own cffi library
+   (cffi/brightness_slider.c), because waybar's backlight/slider rewrote the
+   hardware brightness and had to go -- see modules/brightness.jsonc. */
 @import "colors.css";
 
 #pulseaudio-slider,
-#backlight-slider {
+#brightness-slider {
   margin: 4px 5px;
   padding: 0 2px;
   background-color: transparent;
@@ -12,7 +14,7 @@
 }
 
 #pulseaudio-slider trough,
-#backlight-slider trough {
+#brightness-slider trough {
   min-height: 10px;
   min-width: 80px;
   border-radius: 10px;
@@ -20,14 +22,14 @@
 }
 
 #pulseaudio-slider highlight,
-#backlight-slider highlight {
+#brightness-slider highlight {
   min-height: 10px;
   border-radius: 10px;
   background-color: @secondary_fixed_dim;
 }
 
 #pulseaudio-slider slider,
-#backlight-slider slider {
+#brightness-slider slider {
   min-height: 12px;
   min-width: 12px;
   margin: -2px 0;

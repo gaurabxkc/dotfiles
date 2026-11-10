@@ -1,0 +1,45 @@
+/* Style for the OSK dismiss handle (osk-handle.jsonc).
+   Kept out of style.css because that file is the bar's, and waybar loads
+   exactly one stylesheet per instance -- pointing this instance at style.css
+   would drag in the whole bar's geometry for a single button.
+
+   The tokens are imported rather than copied, so theme-set's regenerated
+   colours and fonts reach this button too: it is themed by the same
+   @define-colors as everything else, and a theme switch repaints it. Relative
+   @import resolves against this file's directory, which is the same directory
+   style.css imports from. */
+@import "tokens/colors.css";
+@import "tokens/fonts.css";
+
+* {
+  margin: 0;
+  padding: 0;
+  min-height: 0px;
+  border: none;
+  border-radius: 0;
+}
+
+/* The window is transparent so only the capsule is visible -- but the surface
+   is still 84x48 of input, and a transparent surface that eats taps would be
+   worse than a visible one. It is sized to the button for that reason: what
+   looks pressable and what is pressable are the same rectangle. */
+window#waybar {
+  background: transparent;
+}
+
+#custom-osk-hide {
+  background-color: @surface_container;
+  color: @on_surface;
+  border-radius: 16px;
+  padding: 0 20px;
+  margin: 2px 4px;
+  font-size: 15pt;
+}
+
+/* Touch has no hover, so :active is the only feedback there is -- and on a
+   button whose whole point is being pressed when nothing else works, a press
+   that looks like it did nothing invites a second press at the app underneath. */
+#custom-osk-hide:active {
+  background-color: @primary;
+  color: @on_primary;
+}

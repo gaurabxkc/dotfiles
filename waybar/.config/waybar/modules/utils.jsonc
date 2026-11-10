@@ -29,7 +29,7 @@
   // there is no script deciding when to appear.
   "privacy": {
     "icon-spacing": 8,
-    "icon-size": 13,
+    "icon-size": 12,
     "transition-duration": 250,
     "modules": [
       { "type": "screenshare", "tooltip": true, "tooltip-icon-size": 20 },
@@ -53,7 +53,7 @@
   // unnoticed until something visibly breaks.
   "systemd-failed-units": {
     "hide-on-ok": true,
-    "format": "󰀦\u2002<span size='11pt'>{nr_failed}</span>",
+    "format": "󰀦\u2002<span size='10pt'>{nr_failed}</span>",
     "system": true,
     "user": true
   },
@@ -75,5 +75,21 @@
     "interval": 300,
     "signal": 9,
     "on-click": "~/.config/desk/bin/desk-menu system doctor"
+  },
+
+  // Appears ONLY in tablet mode -- desk-osk-status prints nothing otherwise, so
+  // the button is absent rather than dead, exactly like custom/doctor when the
+  // desktop is clean. This is the one route to a keyboard that does not itself
+  // need a keyboard, which is why it exists at all: SUPER+ALT+K is useless with
+  // the lid folded back, and the four-finger swipe is not discoverable.
+  //
+  // signal 10 (7 is brightness, 9 is the doctor). DeskTouch.tablet() raises it
+  // on every transition so the button appears the moment the screen folds.
+  "custom/osk": {
+    "exec": "~/.config/desk/bin/desk-osk-status",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 10,
+    "on-click": "~/.config/desk/bin/desk-osk toggle"
   }
 }

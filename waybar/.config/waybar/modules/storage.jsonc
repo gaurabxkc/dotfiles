@@ -4,7 +4,7 @@
     "interval": 3600,
     "path": "/",
     "format": "󱙋",
-    "format-alt": "󱙋\u2002<span size='11pt'>{used}</span>",
+    "format-alt": "󱙋\u2002<span size='10pt'>{used}</span>",
     "states": {
       "warning": 80,
       "critical": 90
@@ -14,7 +14,7 @@
     "tooltip": false,
     "interval": 15,
     "format": "󰍛",
-    "format-alt": "󰍛\u2002<span size='11pt'>{used}</span>",
+    "format-alt": "󰍛\u2002<span size='10pt'>{used}</span>",
     "states": {
       "warning": 75,
       "critical": 85
@@ -26,14 +26,14 @@
     "tooltip": false,
     "interval": 3600,
     "path": "/",
-    "format": "󱙋\u2002<span size='11pt'>{used}</span>",
+    "format": "󱙋\u2002<span size='10pt'>{used}</span>",
     "states": { "warning": 80, "critical": 90 }
   },
 
   "memory#mon": {
     "tooltip": false,
     "interval": 15,
-    "format": "󰍛\u2002<span size='11pt'>{used}</span>",
+    "format": "󰍛\u2002<span size='10pt'>{used}</span>",
     "states": { "warning": 75, "critical": 85 }
   }
 }

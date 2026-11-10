@@ -53,7 +53,9 @@
       "bluetooth"
     ]
   },
-  // Mirrors group/audio: an icon that opens onto a slider.
+  // Mirrors group/audio: an icon that opens onto a slider. Both are real GTK
+  // sliders, but this one comes from our own cffi library rather than waybar's
+  // backlight/slider -- see modules/brightness.jsonc for why.
   "group/brightness": {
     "orientation": "horizontal",
     "drawer": {
@@ -61,8 +63,8 @@
       "transition-left-to-right": false
     },
     "modules": [
-      "backlight",
-      "backlight/slider"
+      "custom/brightness-icon",
+      "cffi/brightness"
     ]
   },
   "group/tray-group": {

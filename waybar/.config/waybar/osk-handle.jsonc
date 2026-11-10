@@ -1,0 +1,52 @@
+{
+  // desk-osk's dismiss handle -- a second waybar, one button wide.
+  //
+  // Hand-written, unlike config.jsonc beside it: theme-set generates that file
+  // from ~/.config/theme/bars/, and only that file, tokens/colors.css,
+  // tokens/fonts.css and tokens/shape.css. It writes each by name and never
+  // cleans the directory, so this one survives a theme switch untouched.
+  //
+  // Why a whole second bar rather than another module on the first: the bar is
+  // "layer": "top", and Hyprland draws a fullscreen window over top-layer
+  // surfaces. custom/osk is therefore behind the video in the one posture that
+  // needs it most -- folded back, in fullscreen, with the hinge having disabled
+  // the keyboard SUPER+ALT+K would need. wvkbd sits on "overlay" and stays
+  // visible; this sits there with it.
+  "name": "osk-handle",
+  "layer": "overlay",
+  "position": "bottom",
+
+  // Zero exclusive zone, which is what puts this exactly where it belongs
+  // without arithmetic. A layer surface that claims nothing is still placed
+  // clear of what others have claimed, so the compositor stacks it on top of
+  // wvkbd's zone by itself -- measured at y=656 against a keyboard whose top
+  // edge is 700, i.e. the handle's own height above it. That also means it
+  // follows rotation for free: the keyboard's zone changes, this moves with it,
+  // where a computed margin off osk_height() would have gone stale the moment
+  // the panel turned.
+  "exclusive": false,
+
+  // 84x48 logical px is about 15x9mm of glass at scale 1.2 -- a fingertip is
+  // ~9mm, and this is the button you reach for when nothing else on screen can
+  // be reached. The bar itself is 38px for comparison.
+  "height": 48,
+  "width": 84,
+  "margin-bottom": 6,
+
+  // Centred, and not by choice: waybar drops its left and right anchors as soon
+  // as "width" is set, so gtk-layer-shell centres the surface and margin-left /
+  // margin-right are silently ignored (margin-bottom still applies). It lands
+  // in a good place anyway -- straight above the keyboard, in reach of either
+  // thumb in both orientations.
+  "modules-center": ["custom/osk-hide"],
+
+  // One job, and the icon says which: 󰌐 is keyboard-off, not the 󰌌 the bar
+  // button uses, because that one toggles and this one only ever dismisses.
+  // Tapping it is also how a handle left behind by a crashed wvkbd clears
+  // itself -- desk-osk hide kills both, whichever of them is still alive.
+  "custom/osk-hide": {
+    "format": "󰌐",
+    "tooltip": false,
+    "on-click": "~/.config/desk/bin/desk-osk hide"
+  }
+}

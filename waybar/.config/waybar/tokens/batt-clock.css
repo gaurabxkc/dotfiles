@@ -2,7 +2,7 @@
 
 #battery {
   margin: 4px 5px;
-  padding: 6px 16px;
+  padding: 4px 14px;
   background-color: @surface_container;
   border-radius: 20px;
   color: @secondary_fixed_dim;
@@ -10,7 +10,7 @@
 
 #clock {
   margin: 4px 5px;
-  padding: 6px 10px 6px 16px;
+  padding: 4px 9px 4px 14px;
   background-color: @surface_container;
   border-radius: 20px;
   color: @secondary_fixed_dim;

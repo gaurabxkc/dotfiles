@@ -1,8 +1,8 @@
 {
   "clock": {
     "timezone": "Asia/Kathmandu",
-    "format": "󰃱\u2002<span size='11pt'>{:%H.%M }</span>",
-    "format-alt": "󰃱\u2002<span size='11pt'>{:%d %B %Y}</span>",
+    "format": "󰃱\u2002<span size='10pt'>{:%H.%M }</span>",
+    "format-alt": "󰃱\u2002<span size='10pt'>{:%d %B %Y}</span>",
     "tooltip-format": "<tt><small>{calendar}</small></tt>"
   }
 }

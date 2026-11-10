@@ -3,7 +3,7 @@
     "tooltip": false,
     "interval": 10,
     "format": "󰻠",
-    "format-alt": "󰻠\u2002<span size='11pt'>{usage}%</span>",
+    "format-alt": "󰻠\u2002<span size='10pt'>{usage}%</span>",
     "states": {
       "warning": 75,
       "critical": 90
@@ -19,8 +19,8 @@
     "input-filename": "temp1_input",
     "critical-threshold": 80,
     "format": "{icon}",
-    "format-alt": "{icon}\u2002<span size='11pt'>{temperatureC}°C</span>",
-    "format-critical": "<span size='12pt'>󱗗\u2002</span><span size='11pt'>{temperatureC}°C</span>",
+    "format-alt": "{icon}\u2002<span size='10pt'>{temperatureC}°C</span>",
+    "format-critical": "<span size='11pt'>󱗗\u2002</span><span size='10pt'>{temperatureC}°C</span>",
     "format-icons": [
       "",
       "",
@@ -35,7 +35,7 @@
   "cpu#mon": {
     "tooltip": false,
     "interval": 10,
-    "format": "󰻠\u2002<span size='11pt'>{usage}%</span>",
+    "format": "󰻠\u2002<span size='10pt'>{usage}%</span>",
     "states": { "warning": 75, "critical": 90 }
   },
 
@@ -45,8 +45,8 @@
     "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
     "input-filename": "temp1_input",
     "critical-threshold": 80,
-    "format": "{icon}\u2002<span size='11pt'>{temperatureC}°C</span>",
-    "format-critical": "<span size='12pt'>󱗗\u2002</span><span size='11pt'>{temperatureC}°C</span>",
+    "format": "{icon}\u2002<span size='10pt'>{temperatureC}°C</span>",
+    "format-critical": "<span size='11pt'>󱗗\u2002</span><span size='10pt'>{temperatureC}°C</span>",
     "format-icons": [
       "",
       "",

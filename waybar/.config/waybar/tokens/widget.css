@@ -148,7 +148,7 @@
 }
 
 #pulseaudio,
-#backlight {
+#custom-brightness-icon {
   margin-right: 12px;
   margin-left: 8px;
 }
@@ -166,7 +166,7 @@
 }
 
 #custom-tray-arrow {
-  padding: 6px 14px 6px 10px;
+  padding: 4px 12px 4px 9px;
   color: @primary;
   transition: color 150ms ease;
 }
@@ -176,7 +176,7 @@
 }
 
 #tray {
-  padding: 6px 10px;
+  padding: 4px 9px;
 }
 
 #tray > .passive,
@@ -219,7 +219,7 @@
 /* Asymmetric and therefore outside the uniform padding rule, the same exception
    #custom-power and #tray-group already carry. */
 #custom-logo {
-  padding: 4px 14px 4px 12px;
+  padding: 3px 12px 3px 10px;
   color: @primary;
   transition: color 150ms ease, background-color 150ms ease;
 }
@@ -232,7 +232,7 @@
 
 /* Tighter on the left, because the album art already carries its own gap. */
 #nowplaying {
-  padding: 4px 12px 4px 6px;
+  padding: 3px 10px 3px 5px;
 }
 
 /* No border-radius here. GTK styles the widget's background and border with
@@ -295,7 +295,7 @@
 .ws-pill-active,
 .ws-pill-special,
 .ws-pill-special-stashed {
-  min-width: 22px;
+  min-width: 20px;
   margin: 0 1px;
   padding: 0 6px;
   transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);

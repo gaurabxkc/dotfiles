@@ -39,11 +39,27 @@
   //   no status class -- waybar-mpris(5) documents #mpris.${status} and
   //     #mpris.${player}, so .playing / .paused colouring is native.
   //
+  //   playerctld -- waybar links libplayerctl in-process for this module, and
+  //     a player's D-Bus signal arriving after that player is gone lands on a
+  //     dangling Glib::Dispatcher: SIGSEGV in DispatchNotifier::send_notification,
+  //     four cores on 29 Aug and 3 Sep, the pointer garbage every time. Each core
+  //     named exactly one player -- org.mpris.MediaPlayer2.playerctld -- the proxy
+  //     that re-points itself on every active-player change and so churns hardest.
+  //     It is also pure duplication: it mirrors a real player already on the bus,
+  //     which is the same disagreement waybar-art.sh describes. Ignoring it costs
+  //     nothing and takes the churn out of the signal path.
+  //
+  //     This narrows exposure rather than proving a fix -- 18 synthetic
+  //     appear/vanish cycles never reproduced the race. waybar.service's
+  //     Restart=on-failure covers what still gets through; before it, a crash
+  //     here just left no bar, because autostart.lua exec'd waybar unsupervised.
+  //
   // dynamic-importance-order decides what gets truncated first: the artist goes
   // before the title does. The lengths are half what they were, because this
   // chip now sits in the CENTRE -- a title that grows freely there pushes the
   // clock beside it off its own centre every time the track changes.
   "mpris": {
+    "ignored-players": ["playerctld"],
     "format": "{dynamic}",
     "format-paused": "{dynamic}",
     "format-stopped": "",
@@ -67,7 +83,7 @@
   // Spotify serves it from https://i.scdn.co rather than a local file.
   "image#art": {
     "exec": "~/.config/hypr/scripts/waybar-art.sh",
-    "size": 20,
+    "size": 17,
     "interval": 2,
     "on-click": "playerctl play-pause"
   }
