@@ -5,6 +5,7 @@
 # yay is listed here for completeness but is skipped at install time --
 # by the point the list is read it has already been bootstrapped.
 
+antigravity-cli
 brave-bin
 catppuccin-gtk-theme-mocha
 claude-desktop
@@ -35,4 +36,5 @@ ttf-ms-aptos-core
 ttf-segoe-ui-variable
 ttf-vista-fonts
 vesktop-bin
+wvkbd
 yay

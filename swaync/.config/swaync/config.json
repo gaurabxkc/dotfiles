@@ -11,7 +11,7 @@
   "positionX": "right",
   "positionY": "top",
   "fit-to-screen": true,
-  "control-center-width": 340,
+  "control-center-width": 360,
   "control-center-margin-top": 8,
   "control-center-margin-bottom": 8,
   "control-center-margin-right": 8,
@@ -25,7 +25,10 @@
     "title",
     "dnd",
     "buttons-grid#toggles",
+    "mpris",
     "volume",
+    "backlight",
+    "buttons-grid#utils",
     "notifications"
   ],
   "widget-config": {

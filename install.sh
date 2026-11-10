@@ -155,6 +155,14 @@ else
   done
 fi
 
+# The brightness slider is a waybar cffi module compiled from source; the .so
+# is gitignored, so a fresh clone has no slider until this builds it. make is a
+# no-op when the .so is already newer than the .c.
+if [[ -f $HOME/.config/waybar/cffi/Makefile ]]; then
+  run make -s -C "$HOME/.config/waybar/cffi" \
+    && ok "brightness slider built" || warn "brightness slider build failed -- run make -C ~/.config/waybar/cffi"
+fi
+
 # --------------------------------------------------------- 4. services ----
 step "System services and timers"
 # Only what this desktop actually needs. Everything else is left to the user;
@@ -173,7 +181,8 @@ done
 # duplicated the moment anything enabled the unit that already existed for them.
 # Enabled here so graphical-session.target owns their lifetime, and so the
 # intended state is recorded rather than living only as a symlink on one laptop.
-USER_ENABLE=(hypridle.service cliphist-text.service cliphist-image.service desk-doctor.service)
+USER_ENABLE=(hypridle.service cliphist-text.service cliphist-image.service desk-doctor.service
+             power-osd.service easyeffects.service ee-preset-follow.service)
 for u in "${USER_ENABLE[@]}"; do
   if systemctl --user is-enabled "$u" &>/dev/null; then
     ok "$u already enabled (user)"
