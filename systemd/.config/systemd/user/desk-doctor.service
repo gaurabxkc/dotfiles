@@ -30,6 +30,7 @@ ExecStart=-/usr/bin/bash -c '%h/.config/desk/bin/desk-doctor --json > "${XDG_RUN
 # Nudge waybar so the pill updates the moment the result lands, rather than at
 # the next poll.
 ExecStartPost=-/usr/bin/pkill -RTMIN+9 -x waybar
+ExecStartPost=-/usr/bin/qs -c shell ipc call bar signal 9
 
 [Install]
 WantedBy=hyprland-session.target

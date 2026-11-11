@@ -52,6 +52,9 @@ apply() {
     ((target > MAX)) && target=$MAX
     brightnessctl -q -e4 set "${target}%"
     pkill -"RTMIN+${SIGNAL}" waybar 2>/dev/null || true
+    # The Quickshell bar takes the same number over IPC. Backgrounded: the call
+    # costs a process start, and a brightness key must not wait on it.
+    qs -c shell ipc call bar signal "$SIGNAL" >/dev/null 2>&1 &
 }
 
 # Pick from an icon ramp by percentage, over [MIN, MAX] rather than [0, 100]:

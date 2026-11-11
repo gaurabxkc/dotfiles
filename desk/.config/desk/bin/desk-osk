@@ -115,7 +115,12 @@ running() { pkill -0 -x "$BIN" 2>/dev/null; }
 # "The bar" is the waybar nobody passed a config to: pkill -f matches the whole
 # command line, and only the auxiliary instances carry -c. Any future one is
 # spared by construction rather than by being listed here.
-repaint() { pkill -RTMIN+10 -f '^[^ ]*waybar$' 2>/dev/null; return 0; }
+repaint() {
+    pkill -RTMIN+10 -f '^[^ ]*waybar$' 2>/dev/null
+    # Same signal number, for the Quickshell bar (Services/BarSignals.qml).
+    qs -c shell ipc call bar signal 10 >/dev/null 2>&1
+    return 0
+}
 
 handle_running() { pgrep -f "$HANDLE_MATCH" >/dev/null 2>&1; }
 

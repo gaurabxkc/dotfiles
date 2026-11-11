@@ -143,13 +143,10 @@ hl.animation({ leaf = "zoomFactor", enabled = true, speed = 6.0, bezier = "quick
 -- themselves in QML, and letting the compositor fade them as well
 -- double-animates every one.
 -- ======================================================================
-hl.layer_rule({
-	name = "quickshell-bar",
-	match = { namespace = "quickshell:bar" },
-	blur = true,
-	ignore_alpha = true,
-	animation = "slide top",
-})
+-- No rule for "quickshell:bar". It had blur, ignore_alpha and a slide here, and
+-- waybar had none of the three: every capsule is opaque, so the blur was paid
+-- for and never seen, and the bar now takes the same default layer handling
+-- the bar it replaces did.
 
 hl.layer_rule({
 	name = "quickshell-panel",

@@ -1,0 +1,25 @@
+# The Quickshell shell: the bar, as of stage 3 of the migration off waybar
+# (docs/19-quickshell.md, docs/21-quickshell-parity.md).
+#
+# A unit rather than an exec in autostart.lua for the reason waybar became
+# one: something supervised comes back after a crash, something exec'd leaves
+# no bar until the next login. Restart=always and no start limit match
+# waybar.service.d/restart.conf, so a bad hot reload cannot strand the session.
+#
+# Enabled INSTEAD of waybar.service, never beside it -- two bars on one edge
+# both claim the exclusive zone.
+[Unit]
+Description=Quickshell desktop shell
+Documentation=https://quickshell.org/docs/
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+StartLimitBurst=0
+
+[Service]
+ExecStart=/usr/bin/qs -c shell
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
