@@ -31,6 +31,14 @@ Singleton {
     readonly property int capsuleRadius: num("CAPSULE_RADIUS")
     readonly property int workspaceRadius: num("WS_BUTTON_RADIUS")
 
+    // waybar's "margin-bottom": the gap between the bar and whatever tiles
+    // under it. Optional in a profile, so it defaults to 0 rather than to the
+    // fallback table.
+    readonly property int marginBottom: {
+        const v = parseInt(profile.BAR_MARGIN_BOTTOM, 10);
+        return isNaN(v) ? 0 : v;
+    }
+
     // CSS shorthand, "4px 5px" -- vertical then horizontal.
     readonly property int marginV: pair("CAPSULE_MARGIN", 0)
     readonly property int marginH: pair("CAPSULE_MARGIN", 1)

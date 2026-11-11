@@ -1,15 +1,28 @@
+//@ pragma Env QSG_DISTANCEFIELD_ANTIALIASING=gray
+//@ pragma IconTheme Adwaita
+import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import "root:/Config"
-import "root:/Ipc"
 import "root:/Bar"
-import "root:/Osd"
-import "root:/Panel"
-import "root:/Notifications"
-import "root:/Launcher"
-import "root:/Menus"
 
+// Two settings the bar depends on, both found by comparing captures:
+//
+//   greyscale text   Qt's default is subpixel antialiasing, which puts colour
+//                    fringes on every glyph; GTK drew waybar in greyscale.
+//   IconTheme        tray icons must come from the theme GTK uses (Adwaita,
+//                    gtk-3.0/settings.ini). Left alone, Qt takes qt6ct's
+//                    Papirus-Dark and every tray icon changes.
+//
+// The shell, as far as the migration has got.
+//
+// Stage 3: the bar and its tooltips. Notifications and the control centre are
+// still swaync's, the launcher and menus are still rofi's, and the code for
+// their replacements (Panel/, Notifications/, Osd/, Launcher/, Menus/, Ipc/)
+// stays on disk unloaded until its own stage -- loading it early would have
+// this process fight swaync for the notification bus.
 ShellRoot {
-    Ipc {}
+    BarIpc {}
 
     // One bar per monitor. Bar.qml declares modelData as required and binds it
     // to `screen` itself, so Variants has nothing left to wire up here.
@@ -25,34 +38,25 @@ ShellRoot {
         TooltipWindow {}
     }
 
-    // One OSD per monitor, so feedback appears on the screen being used.
+    // Preview only: a flat strip under the live waybar, matching the one the
+    // preview bar paints under itself, so both capture over the same colour.
     Variants {
-        model: Quickshell.screens
+        model: Shell.preview ? Quickshell.screens : []
 
-        Osd {}
-    }
+        PanelWindow {
+            required property var modelData
+            screen: modelData
 
-    Variants {
-        model: Quickshell.screens
-
-        PopupStack {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-
-        ControlCenter {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-
-        LauncherWindow {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-
-        CarouselPicker {}
+            WlrLayershell.namespace: "quickshell:compare-backdrop"
+            WlrLayershell.layer: WlrLayer.Bottom
+            anchors {
+                top: true
+                left: true
+                right: true
+            }
+            implicitHeight: Sizing.height
+            exclusionMode: ExclusionMode.Ignore
+            color: "#000000"
+        }
     }
 }

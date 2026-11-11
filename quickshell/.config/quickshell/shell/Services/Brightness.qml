@@ -24,6 +24,29 @@ Singleton {
 
     readonly property real value: maximum > 0 ? raw / maximum : 0
 
+    // The scale everything user-facing uses: brightnessctl's -e4 curve, the one
+    // the XF86MonBrightness keys and brightness.sh are on. percent = 100 *
+    // (raw / max) ^ (1/4). The linear fraction above reads 6% where this reads
+    // 49%, which is why nothing shows it.
+    readonly property int percent: Math.round(Math.pow(value, 0.25) * 100)
+
+    function refresh() {
+        currentFile.reload();
+    }
+
+    function setPercent(p) {
+        setter.running = false;
+        setter.command = ["brightnessctl", "-q", "-d", root.device, "-e4", "set", Math.round(p) + "%"];
+        setter.running = true;
+        kick.restart();
+    }
+
+    Timer {
+        id: kick
+        interval: 60
+        onTriggered: currentFile.reload()
+    }
+
     FileView {
         id: currentFile
         path: "/sys/class/backlight/" + root.device + "/brightness"
@@ -60,7 +83,7 @@ Singleton {
     // watch above is backed by a slow poll. Without it the slider can sit stale
     // after a brightness key press.
     Timer {
-        interval: 2000
+        interval: 5000
         running: true
         repeat: true
         onTriggered: currentFile.reload()

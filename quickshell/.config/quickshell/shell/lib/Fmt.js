@@ -64,3 +64,22 @@ function duration(seconds) {
     const m = Math.round((seconds % 3600) / 60);
     return h > 0 ? h + "h " + m + "m" : m + "m";
 }
+
+// waybar's pow_format(value, "B", binary=true) at its default spec:
+// one decimal, then the binary prefix -- 112.4GiB.
+function powBinary(bytes) {
+    var units = ["", "k", "M", "G", "T", "P"];
+    var f = bytes, p = 0;
+    while (p + 1 < units.length && f / 1024 >= 1) {
+        f /= 1024;
+        p++;
+    }
+    return f.toFixed(1) + units[p] + (p ? "i" : "") + "B";
+}
+
+// ALabel::getIcon: index = value / (max / size), integer division both times.
+function step(list, value, max) {
+    var n = list.length;
+    var idx = Math.floor(value / Math.floor((max || 100) / n));
+    return list[Math.max(0, Math.min(n - 1, idx))];
+}

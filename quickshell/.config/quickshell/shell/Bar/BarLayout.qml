@@ -2,68 +2,86 @@ import QtQuick
 import "root:/Config"
 import "root:/Widgets"
 import "modules" as Modules
+import "cockpit" as Cockpit
 
-// Maps the module names in the bar profile onto components.
+// One of the bar's three boxes: the module names from the bar profile, mapped
+// onto components and laid out the way a GtkBox laid them out.
 //
-// The names are exactly the ones theme-set's bar profiles already use, so
-// switching BAR still rearranges the bar -- it just does it by rebinding a list
-// here instead of regenerating config.jsonc and signalling a reload.
+// The names are exactly the ones theme-set's bar profiles use, so switching
+// BAR still rearranges the bar. Spacing is waybar's "spacing" and nothing
+// more: each module is a Pill that carries its own CSS margin, and a module
+// that reports `shown: false` drops out of the row, gap and all.
 //
 // An unmapped name renders as a visible placeholder rather than vanishing.
 // waybar dropped unknown modules silently, which is how a typo in a profile
 // costs an afternoon.
-//
-// The paddings below are not arbitrary. Each is the value that module carried
-// in the stylesheet, several of them asymmetric -- the clock is 16 left and 10
-// right because the glyph needs air on the outside and the digits do not. A
-// flat value looks tidy in the source and wrong on screen.
 Row {
     id: root
 
     property var names: []
 
-    // margin 4px 5px on every capsule, plus waybar's spacing:6, puts 16px
-    // between neighbours. Reproduced as spacing here because a QML Row has no
-    // margin of its own.
-    spacing: Sizing.spacing + Sizing.marginH * 2
+    spacing: Sizing.spacing
+    height: Sizing.height
 
     Repeater {
         model: root.names
 
         Loader {
             required property var modelData
-            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            sourceComponent: root.componentFor(modelData)
 
-            // The placeholder is the only component that wants to know which
-            // name it stood in for.
-            onLoaded: if (item && item.label !== undefined)
-                item.label = modelData
+            sourceComponent: root.componentFor(modelData)
+            visible: item ? item.shown !== false : false
+            onLoaded: if (item && item.pendingName !== undefined)
+                item.pendingName = modelData
         }
     }
 
     function componentFor(name) {
         switch (name) {
+        // --- cockpit -------------------------------------------------------
+        case "custom/logo":
+            return cLogo;
+        case "group/workspaces":
+            return cWsStrip;
+        case "group/nowplaying":
+            return cNowPlaying;
+        case "clock":
+            return cClock;
+        case "custom/touch-float":
+            return cTouchFloat;
+        case "custom/touch-close":
+            return cTouchClose;
+        case "custom/osk":
+            return cOsk;
+        case "privacy":
+            return cPrivacy;
+        case "idle_inhibitor":
+            return cIdle;
+        case "systemd-failed-units":
+            return cFailed;
+        case "custom/doctor":
+            return cDoctor;
+        case "group/sysmon":
+            return cSysMon;
+        case "group/brightness":
+            return cBrightness;
+        case "group/audio":
+            return cAudio;
+        case "group/connections":
+            return cConnections;
+        case "battery":
+            return cBattery;
+        case "group/tray-group":
+            return cTray;
+        // --- the other profiles, not yet re-measured (stage 6) -------------
         case "group/storage":
             return cStorage;
         case "group/system":
             return cSystem;
-        case "clock":
-            return cClock;
-        case "battery":
-            return cBattery;
         case "hyprland/workspaces":
             return cWorkspaces;
         case "group/distro-group":
             return cLauncher;
-        case "group/audio":
-            return cAudio;
-        case "group/brightness":
-            return cBrightness;
-        case "group/connections":
-            return cConnections;
-        case "group/tray-group":
-            return cTray;
         case "custom/media":
             return cMedia;
         case "custom/power":
@@ -73,107 +91,123 @@ Row {
         }
     }
 
-    // --- Groups: capsule 6px, children 8px each side -----------------------
+    Component { id: cLogo; Cockpit.Logo {} }
+    Component { id: cWsStrip; Cockpit.WsStrip {} }
+    Component { id: cNowPlaying; Cockpit.NowPlaying {} }
+    Component { id: cClock; Cockpit.ClockChip {} }
+    Component { id: cPrivacy; Cockpit.Privacy {} }
+    Component { id: cIdle; Cockpit.IdleChip {} }
+    Component { id: cFailed; Cockpit.FailedUnits {} }
+    Component { id: cDoctor; Cockpit.Doctor {} }
+    Component { id: cSysMon; Cockpit.SysMon {} }
+    Component { id: cBrightness; Cockpit.BrightnessChip {} }
+    Component { id: cAudio; Cockpit.AudioChip {} }
+    Component { id: cConnections; Cockpit.ConnChip {} }
+    Component { id: cBattery; Cockpit.BatteryChip {} }
+    Component { id: cTray; Cockpit.TrayChip {} }
+
+    Component {
+        id: cTouchFloat
+        Cockpit.TouchButton {
+            statusCommand: "~/.config/desk/bin/desk-touch-status float"
+            action: "~/.config/desk/bin/desk-touch-window float"
+        }
+    }
+
+    Component {
+        id: cTouchClose
+        Cockpit.TouchButton {
+            statusCommand: "~/.config/desk/bin/desk-touch-status close"
+            action: "~/.config/desk/bin/desk-touch-window close"
+            danger: true
+        }
+    }
+
+    Component {
+        id: cOsk
+        Cockpit.TouchButton {
+            statusCommand: "~/.config/desk/bin/desk-osk-status"
+            action: "~/.config/desk/bin/desk-osk toggle"
+        }
+    }
+
+    // --- Legacy -------------------------------------------------------------
+    //
+    // The August modules, written against the capsules profile by eye. They
+    // are kept running for the four profiles that still use them and get the
+    // same treatment cockpit got -- measured against waybar -- in stage 6.
+    component Legacy: Item {
+        default property alias content: holder.data
+        property bool shown: true
+
+        implicitWidth: holder.width + Sizing.marginH * 2
+        implicitHeight: Sizing.height
+
+        Item {
+            id: holder
+            anchors.centerIn: parent
+            width: childrenRect.width
+            height: childrenRect.height
+        }
+    }
 
     Component {
         id: cStorage
-        Capsule {
-            Modules.Disk {}
-            Modules.Mem {}
+        Legacy {
+            Capsule {
+                Modules.Disk {}
+                Modules.Mem {}
+            }
         }
     }
 
     Component {
         id: cSystem
-        Capsule {
-            Modules.Temp {}
-            Modules.Cpu {}
+        Legacy {
+            Capsule {
+                Modules.Temp {}
+                Modules.Cpu {}
+            }
         }
     }
 
     Component {
         id: cWorkspaces
-        Capsule {
-            Modules.Workspaces {}
+        Legacy {
+            Capsule {
+                Modules.Workspaces {}
+            }
         }
     }
-
-    // --- Drawers -----------------------------------------------------------
-    //
-    // The group capsule keeps 6px; the handle icon carries margin-left 8 and
-    // margin-right 12 from the stylesheet, which is what stops the icon sitting
-    // flush against the slider when the drawer opens.
 
     Component {
         id: cLauncher
-        Capsule {
-            leftPadding: 0
-            rightPadding: 0
-            Modules.LauncherDrawer {}
+        Legacy {
+            Capsule {
+                leftPadding: 0
+                rightPadding: 0
+                Modules.LauncherDrawer {}
+            }
         }
     }
-
-    Component {
-        id: cAudio
-        Capsule {
-            Modules.AudioDrawer {}
-        }
-    }
-
-    Component {
-        id: cBrightness
-        Capsule {
-            Modules.BrightDrawer {}
-        }
-    }
-
-    Component {
-        id: cConnections
-        Capsule {
-            Modules.ConnDrawer {}
-        }
-    }
-
-    Component {
-        id: cTray
-        Capsule {
-            leftPadding: 0
-            rightPadding: 0
-            Modules.TrayDrawer {}
-        }
-    }
-
-    // --- Standalone capsules ------------------------------------------------
 
     Component {
         id: cMedia
-        Modules.MediaEq {
-            leftPadding: 14
-            rightPadding: 14
-        }
-    }
-
-    Component {
-        id: cBattery
-        Modules.Battery {
-            leftPadding: 16
-            rightPadding: 16
-        }
-    }
-
-    Component {
-        id: cClock
-        Modules.Clock {
-            leftPadding: 16
-            rightPadding: 10
+        Legacy {
+            Modules.MediaEq {
+                leftPadding: 14
+                rightPadding: 14
+            }
         }
     }
 
     Component {
         id: cPower
-        Modules.Power {
-            leftPadding: 10
-            rightPadding: 15
+        Legacy {
+            Modules.Power {
+                leftPadding: 10
+                rightPadding: 15
+            }
         }
     }
 
@@ -181,18 +215,16 @@ Row {
     // being a hole you have to count capsules to notice.
     Component {
         id: cPending
-        Capsule {
+        Pill {
             id: pending
-            property string label: ""
-            leftPadding: 12
-            rightPadding: 12
+            property string pendingName: ""
+            padL: 12
+            padR: 12
 
-            Text {
+            Txt {
                 anchors.verticalCenter: parent.verticalCenter
-                text: pending.label
+                text: pending.pendingName
                 color: Theme.outlineVariant
-                font.family: Fonts.ui
-                font.pointSize: Fonts.sizeSmall
             }
         }
     }

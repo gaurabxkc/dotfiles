@@ -2,22 +2,15 @@ pragma Singleton
 
 import Quickshell
 
-// Is this shell the one the session actually boots?
+// Preview mode exists for one job: checking the bar against the thing it
+// replaces. `QS_PREVIEW=1 qs -c shell` puts the bar on the BOTTOM edge with no
+// exclusive zone and a flat black backdrop, so it can sit under a live waybar
+// and be captured and measured against it.
 //
-// Yes, by definition, now. This used to read a one-word
-// ~/.config/hypr/shell.conf shared with autostart.lua and binds.lua, so that
-// quickshell could run PASSIVELY -- bottom edge, no exclusive zone, notification
-// bus left alone -- side by side with waybar while the port was checked against
-// the real thing. That comparison is over: waybar is the shell, quickshell is
-// dormant code (docs/19), and nothing starts this automatically any more.
-//
-// So if this IS running, someone started it deliberately, and it should behave
-// as the shell rather than as a passenger. The one thing to know before doing
-// that: it wants org.freedesktop.Notifications, and swaync answers to that name
-// on D-Bus activation, so whichever asks first wins and the loser cannot
-// recover without being killed. Stop swaync before starting this.
+// It is an environment variable on a hand-started process and nothing else
+// reads it. That is deliberate: the shell.conf switch this replaced was parsed
+// by five files and left swaync masked for five days (docs/19).
 Singleton {
-    id: root
-
-    property bool primary: true
+    readonly property bool preview: Quickshell.env("QS_PREVIEW") === "1"
+    readonly property bool primary: !preview
 }

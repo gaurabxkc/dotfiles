@@ -12,11 +12,16 @@ QtObject {
     property Item item
     property string text: ""
     property bool active: false
-    property int delay: 350
+    // GTK's hover timeout.
+    property int delay: 500
+    // Pointer x in window coordinates, when the owner knows it.
+    property real x: -1
+    property real y: -1
+    property bool mono: false
 
     readonly property Timer timer: Timer {
         interval: root.delay
-        onTriggered: Tooltip.show(root.item, root.text)
+        onTriggered: Tooltip.show(root.item, root.text, root.x, root.mono, root.y)
     }
 
     onActiveChanged: {
@@ -31,5 +36,5 @@ QtObject {
     // Keep a shown tooltip current -- battery percentage and wifi signal both
     // move while the pointer sits still.
     onTextChanged: if (active && Tooltip.owner === item)
-        Tooltip.show(item, text)
+        Tooltip.show(item, text, x, mono, y)
 }

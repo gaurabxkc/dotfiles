@@ -3,12 +3,18 @@ import Quickshell
 import Quickshell.Wayland
 import "root:/Config"
 import "root:/Services"
+import "root:/Widgets"
 
-// Draws the tooltip under the bar.
+// The tooltip, drawn the way GTK drew waybar's.
 //
-// Its own layer surface because the bar is 42px tall and a tooltip is not.
-// Mapped only while something is shown and never reserving space, so it cannot
-// disturb the desktop when idle.
+// Measured off the real thing: a square-cornered box in the capsule colour
+// with no border, 6px of padding, the bar's own 9pt text, centred on the
+// POINTER (not on the module) and starting 20px below it. Calendar text is
+// the fontconfig monospace face at 7.5pt, which is what <tt><small> came to.
+//
+// The window is a click-through sheet over the whole screen rather than a
+// strip under the bar, because the tooltip follows the pointer's height and,
+// in preview mode, opens upward from a bar on the bottom edge.
 PanelWindow {
     id: root
 
@@ -20,48 +26,56 @@ PanelWindow {
 
     anchors {
         top: true
+        bottom: true
         left: true
         right: true
     }
 
-    implicitHeight: Sizing.height + box.implicitHeight + 10
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     visible: Tooltip.shown
 
-    // An empty input region. Without it this surface accepts pointer input
-    // across the whole top of the screen while shown -- which swallows clicks
-    // on the bar underneath, and worse, covers the very module being hovered,
-    // so the hover drops, the tooltip hides, the hover returns, and it flickers
-    // forever. It is a pure overlay and must be transparent to the pointer.
+    // Never takes input: a tooltip that swallowed the click meant for the
+    // module under it would be worse than no tooltip.
     mask: Region {}
+
+    // Where the pointer is on screen. The bar's own coordinates are measured
+    // from its top edge, and the bar may be at the top or, in preview, the
+    // bottom of the screen.
+    readonly property real barTop: Shell.preview || !Sizing.atTop ? height - Sizing.height : 0
+    readonly property real pointerY: barTop + (Tooltip.anchorY >= 0 ? Tooltip.anchorY : Sizing.height / 2)
+    readonly property bool above: barTop > 0
+
+    // Icon glyphs sit in the private use areas, which the UI face lacks. Left
+    // to fontconfig they come from whichever Nerd-patched face it finds first,
+    // so they are pinned to the symbol face, as the bar's own icons are.
+    function markup(s) {
+        const esc = String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return esc.replace(/[-]|[\uDB80-\uDBFF][\uDC00-\uDFFF]/g, m => "<span style=\"font-family:'" + Fonts.symbols + "'\">" + m + "</span>").replace(/ {2}/g, " &nbsp;").replace(/\n/g, "<br>");
+    }
 
     Rectangle {
         id: box
 
-        // Clamped so a tooltip on the first or last capsule does not hang off
-        // the edge of the screen.
-        x: Math.max(6, Math.min(root.width - width - 6, Tooltip.anchorX - width / 2))
-        y: Sizing.height + 4
-        implicitWidth: label.implicitWidth + 24
-        implicitHeight: label.implicitHeight + 16
-        radius: 14
+        x: Math.round(Math.max(0, Math.min(root.width - width, Tooltip.anchorX - width / 2)))
+        y: Math.round(root.above ? root.pointerY - 20 - height : root.pointerY + 20)
+        width: label.implicitWidth + 12
+        height: label.implicitHeight + 12
         color: Theme.surfaceContainer
-        border.width: 1
-        border.color: Theme.surfaceContainerHighest
 
-        Text {
+        Txt {
             id: label
 
-            anchors.centerIn: parent
-            text: Tooltip.text
-            color: Theme.secondaryFixedDim
-            font.family: Fonts.ui
-            font.pointSize: Fonts.sizeSmall
-            font.weight: Fonts.weight
-            textFormat: Text.RichText
-            horizontalAlignment: Text.AlignLeft
-            lineHeight: 1.25
+            x: 6
+            y: 6
+            rich: !Tooltip.mono
+            text: Tooltip.mono ? Tooltip.text : root.markup(Tooltip.text)
+            family: Tooltip.mono ? "monospace" : Fonts.ui
+            weight: Tooltip.mono ? 400 : Fonts.weight
+            pt: Tooltip.mono ? Fonts.size * 5 / 6 : Fonts.size
+            // Pango's line pitch for these two faces at these sizes, measured
+            // off waybar's tooltips; Qt packs the same lines 1.5px tighter.
+            linePitch: Tooltip.mono ? 14 : 17
         }
     }
 }

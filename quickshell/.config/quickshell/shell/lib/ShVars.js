@@ -14,11 +14,32 @@
 
 function parse(text) {
     const out = {};
+
+    // An array may run over several lines -- cockpit's MODULES_RIGHT does --
+    // so comments come off first and an open "=(" swallows lines until its
+    // ")". Missing this dropped the whole right-hand side of the bar without
+    // a word: the line simply failed to match and was skipped.
+    const lines = [];
+    let open = null;
     for (const rawLine of String(text).split("\n")) {
         // Strip comments. Anchored to start-or-whitespace so a '#' inside a
         // quoted value survives -- KVANTUM="__fallback__:KvSimplicityDark"
         // has none today, but a hex default would.
         const line = rawLine.replace(/(^|\s)#.*$/, "").trim();
+        if (open !== null) {
+            open += " " + line;
+            if (line.indexOf(")") !== -1) {
+                lines.push(open);
+                open = null;
+            }
+        } else if (/^[A-Za-z_]\w*=\([^)]*$/.test(line)) {
+            open = line;
+        } else {
+            lines.push(line);
+        }
+    }
+
+    for (const line of lines) {
         if (!line)
             continue;
         // Bash arrays -- MODULES_LEFT=(group/storage custom/media) -- hold

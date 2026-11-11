@@ -4,15 +4,12 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import "root:/Config"
 
-// Where the bar sits depends on whether it is the shell the session booted.
+// The bar: one per monitor.
 //
-// Primary: the profile's edge (top), with a real exclusive zone, because waybar
-// is not running and windows must not tile underneath it.
-//
-// Not primary: the bottom edge with no exclusive zone, so it can run beside a
-// live waybar without either fighting for the top edge or stealing space from
-// the desktop. Both bars on screen at once is how the port was checked against
-// the thing it replaces.
+// Normally it takes the profile's edge with a real exclusive zone. In preview
+// mode (Config/Shell.qml) it sits on the BOTTOM edge instead, reserves nothing
+// and paints a flat black backdrop, so it can run under a live waybar and be
+// captured against it.
 PanelWindow {
     id: root
 
@@ -20,7 +17,7 @@ PanelWindow {
     screen: modelData
 
     // The namespace the layer rules in hypr/modules/decorations.lua target.
-    WlrLayershell.namespace: "quickshell:bar"
+    WlrLayershell.namespace: Shell.preview ? "quickshell:bar-preview" : "quickshell:bar"
 
     anchors {
         left: true
@@ -97,7 +94,7 @@ PanelWindow {
     // Without the mask this is a full-width invisible pane across the top of
     // every screen, and the desktop under it stops responding.
     implicitHeight: Sizing.windowHeight
-    color: "transparent"
+    color: Shell.preview ? "#000000" : Sizing.transparentBar ? "transparent" : Theme.surface
 
     // The zone is always stated outright rather than left to ExclusionMode.Auto,
     // which derives it from the window's size: right for a bar-height window,
@@ -110,7 +107,7 @@ PanelWindow {
     // bottom edge is supposed to avoid. Naming Normal here means the two agree
     // and a zone of 0 does the same job Ignore did.
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: !Shell.primary ? 0 : Sizing.slabbed ? Sizing.height + Sizing.edgeMargin : Sizing.height
+    exclusiveZone: !Shell.primary ? 0 : Sizing.slabbed ? Sizing.height + Sizing.edgeMargin : Sizing.height + Sizing.marginBottom
 
     mask: Sizing.slabbed && slabs.item ? slabs.item.region : null
 
@@ -151,21 +148,16 @@ PanelWindow {
             // Left / centre / right, arranged exactly as the bar profile says.
             BarLayout {
                 anchors.left: parent.left
-                anchors.leftMargin: Sizing.marginH
-                anchors.verticalCenter: parent.verticalCenter
                 names: Sizing.modulesLeft
             }
 
             BarLayout {
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
                 names: Sizing.modulesCenter
             }
 
             BarLayout {
                 anchors.right: parent.right
-                anchors.rightMargin: Sizing.marginH
-                anchors.verticalCenter: parent.verticalCenter
                 names: Sizing.modulesRight
             }
         }

@@ -27,6 +27,39 @@ Singleton {
     property int batteryCycles: 0
     property real batteryHealth: 0
 
+    readonly property int cpuPercent: Math.floor(cpu * 100)
+    property real batteryWatts: 0
+    property int batteryCapacity: -1
+    property string batteryStatus: ""
+
+    // Read on demand: the battery module calls this on every UPower change and
+    // once a minute, which is the cadence waybar's battery module had.
+    function readBattery() {
+        batteryNow.running = true;
+    }
+
+    // waybar does not read `capacity`, which the kernel truncates: it ROUNDS
+    // energy_now / energy_full (charge_* on batteries that report charge).
+    // The two disagree by one point about half the time, so the same sum is
+    // done here.
+    Process {
+        id: batteryNow
+        running: true
+        command: ["sh", "-c", "b=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1); [ -n \"$b\" ] || exit 0; r() { cat \"$b/$1\" 2>/dev/null || echo 0; }; if [ -e \"$b/energy_now\" ]; then n=$(r energy_now); f=$(r energy_full); else n=$(r charge_now); f=$(r charge_full); fi; echo \"$n $f $(r power_now) $(r status | tr ' ' '_')\""]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = text.trim().split(/\s+/);
+                if (f.length === 4) {
+                    const now = parseFloat(f[0]), full = parseFloat(f[1]);
+                    if (full > 0)
+                        root.batteryCapacity = Math.round(100 * now / full);
+                    root.batteryWatts = parseFloat(f[2]) / 1e6;
+                    root.batteryStatus = f[3].replace(/_/g, " ");
+                }
+            }
+        }
+    }
+
     readonly property bool cpuWarning: cpu >= 0.75
     readonly property bool cpuCritical: cpu >= 0.90
     readonly property bool memoryWarning: memory >= 0.75
@@ -104,7 +137,7 @@ Singleton {
                 const used = parseFloat(line[0]), pct = parseFloat(line[1]);
                 if (!isNaN(used) && !isNaN(pct)) {
                     root.disk = pct / 100;
-                    root.diskText = Fmt.bytes(used);
+                    root.diskText = Fmt.powBinary(used);
                 }
             }
         }
@@ -133,7 +166,9 @@ Singleton {
         const avail = parseFloat((t.match(/MemAvailable:\s+(\d+)/) || [])[1]);
         if (total > 0) {
             root.memory = (total - avail) / total;
-            root.memoryText = Fmt.bytes((total - avail) * 1024);
+            // waybar: 0.01 * round(kB / 10485.76), printed by fmt's "{}", which
+            // drops trailing zeros -- 5.2, not 5.20.
+            root.memoryText = String(Math.round((total - avail) / 10485.76) / 100);
         }
     }
 
@@ -155,6 +190,15 @@ Singleton {
             root.readCpu();
             root.readTemperature();
         }
+    }
+
+    // CPU use is a difference between two readings, so the first one alone
+    // says 0%. A second, a moment later, gives a real figure straight away
+    // instead of a wrong one for the first ten seconds.
+    Timer {
+        interval: 1000
+        running: true
+        onTriggered: root.readCpu()
     }
 
     Timer {

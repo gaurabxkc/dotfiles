@@ -23,16 +23,29 @@ Singleton {
 
     readonly property bool shown: owner !== null && text !== ""
 
-    function show(item, body) {
+    property bool mono: false
+    // Pointer y in window coordinates; -1 when the caller did not say.
+    property real anchorY: -1
+
+    // `x` is the pointer's x in window coordinates, when the caller knows it:
+    // GTK hung a tooltip off the pointer, not off the widget. Without one it
+    // falls back to the middle of the module. For a full-width bar anchored
+    // left, window x is also screen x.
+    function show(item, body, x, mono, y) {
         if (!item || !body)
             return;
+
+        // The anchor is set once per tooltip. GTK does not chase the pointer
+        // while a tooltip is up, and a battery reading that updates under a
+        // still pointer must not jump sideways either.
+        if (root.owner !== item) {
+            const p = item.mapToItem(null, 0, 0);
+            root.anchorX = x !== undefined && x >= 0 ? x : p.x + item.width / 2;
+            root.anchorY = y !== undefined && y >= 0 ? y : -1;
+        }
         root.owner = item;
         root.text = body;
-
-        // Centre of the module, in the coordinates of its window's root item --
-        // which for a full-width bar anchored left is also the screen x.
-        const p = item.mapToItem(null, 0, 0);
-        root.anchorX = p.x + item.width / 2;
+        root.mono = mono === true;
     }
 
     // Renders a tooltip with no pointer involved. `hyprctl dispatch movecursor`
