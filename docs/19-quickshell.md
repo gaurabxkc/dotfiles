@@ -1,7 +1,30 @@
 # 19 — Quickshell
 
-The QML shell that was written to replace waybar, swaync and rofi. **Dormant**:
-the code is complete and kept, and nothing starts it.
+The QML shell that is replacing waybar, swaync and rofi, one piece at a time.
+
+**Status, 2026-11-11: the bar is live.** `quickshell.service` runs
+`qs -c shell`, which loads the bar and its tooltips and nothing else. swaync
+still owns notifications and rofi still owns the menus; their replacements
+(`Panel/`, `Notifications/`, `Osd/`, `Launcher/`, `Menus/`, `Ipc/`) are on disk
+and not loaded. The plan, the per-stage checks and the way back are in
+[21](21-quickshell-parity.md).
+
+What changed from the August attempt, which looked different and was retired:
+
+- The cockpit bar is new code in `Bar/cockpit/`, built on `Widgets/Pill.qml`,
+  `Txt.qml`, `IconText.qml`, `Reveal.qml` and `BarSlider.qml`. Every metric in
+  them was measured off a capture of waybar, not transcribed by eye.
+- `lib/Cockpit.js` is generated from the waybar module configs by codepoint.
+- Text is drawn at three times its size and scaled down (`Widgets/Txt.qml`),
+  because Qt rounds fonts to whole pixels and picked Geist Regular for weight
+  500. Both made text 3 to 8 percent narrower than waybar's.
+- Scripts reach the bar with `qs -c shell ipc call bar signal <n>`, the same
+  numbers waybar took as `RTMIN+n`.
+- There is no switch between shells. `QS_PREVIEW=1` on a hand-started process
+  puts the bar on the bottom edge for comparison and nothing else reads it.
+
+The rest of this page describes the August code and why it was parked. It is
+still accurate for the pieces not yet migrated.
 
 ---
 
