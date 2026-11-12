@@ -119,7 +119,7 @@ Item {
                         x: 2
                         width: 48
                         height: 48
-                        radius: 8
+                        radius: Style.rSmall
                         color: "transparent"
 
                         IconImage {

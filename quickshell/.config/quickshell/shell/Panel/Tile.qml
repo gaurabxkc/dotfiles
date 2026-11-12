@@ -2,8 +2,8 @@ import QtQuick
 import "root:/Config"
 import "root:/Notifications"
 
-// A buttons-grid button: 74 x 53 (min-height 44 + padding 5), bg-tile,
-// radius 12, an 18px glyph; the accent fill when a toggle is on.
+// A buttons-grid button: 74 x 53, a tile on the shared surface ladder, an
+// 18px glyph; when a toggle is on, Style's accent wash and accent glyph.
 Rectangle {
     id: root
 
@@ -14,7 +14,7 @@ Rectangle {
     width: 74
     height: 53.3
     radius: Look.radiusTile
-    color: active ? (hover.hovered ? Look.accentHover : Look.accent) : (hover.hovered ? Look.bgTileHover : Look.bgTile)
+    color: active ? (hover.hovered ? Look.accentHover : Look.accentDim) : (hover.hovered ? Look.bgTileHover : Look.bgTile)
 
     Behavior on color {
         ColorAnimation {
@@ -28,7 +28,7 @@ Rectangle {
         text: root.glyph
         font.family: Fonts.symbols
         font.pixelSize: 18
-        color: root.active ? Look.textOnAccent : hover.hovered ? Look.textPrimary : Look.textSecondary
+        color: root.active ? Look.accent : hover.hovered ? Look.textPrimary : Look.textSecondary
     }
 
     HoverHandler {

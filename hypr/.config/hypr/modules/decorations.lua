@@ -152,7 +152,7 @@ hl.layer_rule({
 	name = "quickshell-panel",
 	match = { namespace = "quickshell:panel" },
 	blur = true,
-	ignore_alpha = true,
+	ignore_alpha = 0.6,
 	animation = "slide right",
 })
 
@@ -175,5 +175,9 @@ hl.layer_rule({
 	name = "quickshell-notifications",
 	match = { namespace = "quickshell:notifications" },
 	blur = true,
+	-- Blur only under the cards themselves. Without a threshold the empty,
+	-- transparent part of the toast window was blurred too and showed as a
+	-- flat dark rectangle; 0.6 also keeps the soft QML shadows out of it.
+	ignore_alpha = 0.6,
 	no_anim = true,
 })

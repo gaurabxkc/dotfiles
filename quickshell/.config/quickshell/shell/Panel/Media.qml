@@ -43,7 +43,7 @@ Rectangle {
 
         ClippingRectangle {
             anchors.fill: parent
-            radius: 12
+            radius: Style.rMedium
             color: Theme.surfaceContainerLowest
 
             Image {
@@ -72,7 +72,7 @@ Rectangle {
             y: 18
             width: 64
             height: 64
-            radius: 10
+            radius: Style.rSmall
             color: "transparent"
 
             Image {
