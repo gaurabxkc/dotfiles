@@ -70,7 +70,9 @@ PanelWindow {
     Rectangle {
         id: card
 
-        x: Math.round((parent.width - width - (root.previewing ? root.previewW + 10 : 0)) / 2)
+        // Always centred, the clipboard included; its preview hangs off the
+        // right-hand side rather than pushing the list left.
+        x: Math.round((parent.width - width) / 2)
         y: 120
         width: 660
         height: column.implicitHeight + 16
@@ -129,11 +131,9 @@ PanelWindow {
 
                     Connections {
                         target: Picker
-                        function onOpenChanged() {
-                            if (Picker.open) {
-                                input.text = "";
-                                input.forceActiveFocus();
-                            }
+                        function onOpened() {
+                            input.text = "";
+                            input.forceActiveFocus();
                         }
                     }
 

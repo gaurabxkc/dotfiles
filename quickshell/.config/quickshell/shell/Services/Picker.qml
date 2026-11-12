@@ -16,6 +16,9 @@ Singleton {
     id: root
 
     property bool open: false
+    // Emitted on every open, so the window clears its field even when the
+    // query was already empty and no change signal would fire.
+    signal opened
     // dmenu | drun | run | clip
     property string mode: "dmenu"
     property string query: ""
@@ -146,6 +149,7 @@ Singleton {
                 root.query = "";
                 root.current = 0;
                 root.open = true;
+                root.opened();
             }
         }
     }
@@ -334,5 +338,6 @@ Singleton {
         if (m === "run")
             pathScan.running = true;
         root.open = true;
+        root.opened();
     }
 }
