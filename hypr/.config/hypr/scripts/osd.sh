@@ -18,6 +18,11 @@ set -euo pipefail
 
 toast() {
     # $1 tag  $2 icon  $3 value(0-100)  $4 body text
+    #
+    # Drawn by the Quickshell shell as its own pop-up (Osd/OsdWindow.qml).
+    # If the shell does not answer, it goes out as a notification instead, the
+    # way it always did, so a key never changes something silently.
+    qs -c shell ipc call osd pop "$1" "$2" "$3" "$4" >/dev/null 2>&1 && return 0
     notify-send -a OSD -t 1600 \
         -h string:x-canonical-private-synchronous:"$1" \
         -h int:value:"$3" \
@@ -88,12 +93,12 @@ show_power() {
     # same thing power-saver. Both are accepted so the toast does not depend on
     # which one the caller read.
     case "$prof" in
-    low-power | power-saver) icon="󰾇" label="Power saver" value=33 ;;
-    balanced) icon="󰾆" label="Balanced" value=66 ;;
-    performance) icon="󰓅" label="Performance" value=100 ;;
+    low-power | power-saver) icon=$(printf '\U000F032A') label="Power saver" value=33 ;;
+    balanced) icon=$(printf '\U000F05D1') label="Balanced" value=66 ;;
+    performance) icon=$(printf '\U000F04C5') label="Performance" value=100 ;;
     # An unreadable profile, or a name this ramp predates. Still toasted: a
     # silent no-op here would look exactly like the key not working.
-    *) icon="󰓅" label="Profile ${prof:-unknown}" value=0 ;;
+    *) icon=$(printf '\U000F04C5') label="Profile ${prof:-unknown}" value=0 ;;
     esac
     toast power "$icon" "$value" "$label"
 }

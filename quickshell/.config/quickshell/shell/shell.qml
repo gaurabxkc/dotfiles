@@ -8,6 +8,7 @@ import "root:/Bar"
 import "root:/Notifications"
 import "root:/Panel"
 import "root:/Picker"
+import "root:/Osd"
 
 // Two settings the bar depends on, both found by comparing captures:
 //
@@ -45,6 +46,11 @@ ShellRoot {
     }
 
     Centre {
+        modelData: Quickshell.screens[0]
+    }
+
+    // The volume / brightness / mic / power-profile pop-up.
+    OsdWindow {
         modelData: Quickshell.screens[0]
     }
 

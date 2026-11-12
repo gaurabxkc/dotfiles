@@ -53,6 +53,17 @@ Scope {
         }
     }
 
+    // osd.sh, after it changes something.
+    IpcHandler {
+        target: "osd"
+
+        // Not "show": `qs ipc call <target> show ...` is read as qs's own
+        // "show" command and the call never arrives.
+        function pop(kind: string, glyph: string, value: int, label: string): void {
+            Osd.show(kind, glyph, value, label);
+        }
+    }
+
     // qs-dmenu and the launcher keybinds.
     IpcHandler {
         target: "picker"
