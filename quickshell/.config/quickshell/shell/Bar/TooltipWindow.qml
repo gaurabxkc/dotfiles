@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import "root:/Config"
@@ -54,28 +55,37 @@ PanelWindow {
         return esc.replace(/[-]|[\uDB80-\uDBFF][\uDC00-\uDFFF]/g, m => "<span style=\"font-family:'" + Fonts.symbols + "'\">" + m + "</span>").replace(/ {2}/g, " &nbsp;").replace(/\n/g, "<br>");
     }
 
+    RectangularShadow {
+        anchors.fill: box
+        radius: box.radius
+        offset.y: 3
+        blur: 10
+        color: Style.shadow
+    }
+
     Rectangle {
         id: box
 
         x: Math.round(Math.max(0, Math.min(root.width - width, Tooltip.anchorX - width / 2)))
         y: Math.round(root.above ? root.pointerY - 20 - height : root.pointerY + 20)
-        width: label.implicitWidth + 12
-        height: label.implicitHeight + 12
-        color: Theme.surfaceContainer
+        width: label.implicitWidth + 20
+        height: label.implicitHeight + 14
+        radius: Style.rSmall
+        color: Style.s0
+        border.width: Style.outlineWidth
+        border.color: Style.outline
 
         Txt {
             id: label
 
-            x: 6
-            y: 6
+            x: 10
+            y: 7
             rich: !Tooltip.mono
             text: Tooltip.mono ? Tooltip.text : root.markup(Tooltip.text)
-            family: Tooltip.mono ? "monospace" : Fonts.ui
-            weight: Tooltip.mono ? 400 : Fonts.weight
-            pt: Tooltip.mono ? Fonts.size * 5 / 6 : Fonts.size
-            // Pango's line pitch for these two faces at these sizes, measured
-            // off waybar's tooltips; Qt packs the same lines 1.5px tighter.
-            linePitch: Tooltip.mono ? 14 : 17
+            family: Tooltip.mono ? Style.mono : Style.font
+            weight: Style.regular
+            px: Tooltip.mono ? 11 : Style.small
+            linePitch: Tooltip.mono ? 15 : 18
         }
     }
 }

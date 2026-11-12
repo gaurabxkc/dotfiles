@@ -22,7 +22,7 @@ Item {
     // Measured, not derived: with the runs laid out on the shared baseline as
     // above, the whole line still sat 1.5px higher than Pango put it, on the
     // clock, the battery and the CPU reading alike.
-    readonly property real drop: 1.5
+    readonly property real drop: 0
 
     readonly property real ascent: Math.max(ic.ascent, gap.ascent, val.ascent)
     readonly property real descent: Math.max(ic.descent, gap.descent, val.descent)

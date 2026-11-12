@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "root:/Config"
 
 // One capsule on the bar, as GTK laid it out.
@@ -20,15 +21,15 @@ Item {
     property bool shown: true
     property int marginH: Sizing.marginH
     property int marginV: Sizing.marginV
-    property int radius: Sizing.capsuleRadius
+    property real radius: Style.rMedium
     property int padL: Sizing.paddingH
     property int padR: Sizing.paddingH
     // Only matters to a child that fills the pill, like a workspace button.
     property int padV: 0
     property bool painted: true
     property bool hoverable: true
-    property color fill: Theme.surfaceContainer
-    property color hoverFill: Theme.surfaceContainerHigh
+    property color fill: Style.s1
+    property color hoverFill: Style.s2
 
     readonly property bool hovered: hover.hovered
     // Where the pointer is, in window coordinates. GTK hangs a tooltip off the
@@ -46,6 +47,16 @@ Item {
     implicitWidth: row.implicitWidth + padL + padR + marginH * 2
     implicitHeight: Sizing.height
 
+    // Style's one shadow, under every chip.
+    RectangularShadow {
+        anchors.fill: bg
+        visible: root.painted
+        radius: bg.radius
+        offset.y: 1.5
+        blur: 6
+        color: Qt.rgba(0, 0, 0, 0.35)
+    }
+
     Rectangle {
         id: bg
 
@@ -56,6 +67,8 @@ Item {
         radius: Math.min(root.radius, height / 2)
         visible: root.painted
         color: root.hoverable && root.hovered ? root.hoverFill : root.fill
+        border.width: Style.outlineWidth
+        border.color: Style.outline
 
         // `transition: background-color 150ms ease`.
         Behavior on color {

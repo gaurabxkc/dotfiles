@@ -22,8 +22,8 @@ Item {
     property string text: ""
     property color color: Theme.secondaryFixedDim
     property real pt: Fonts.size
-    property string family: Fonts.ui
-    property int weight: Fonts.weight
+    property string family: Style.font
+    property int weight: Style.regular
     // Rich text is for tooltips, which mix the UI face with icon glyphs.
     property bool rich: false
     // Line pitch in px for multi-line text; 0 leaves it to the font.
@@ -41,6 +41,8 @@ Item {
     property int maxLines: 0
 
     readonly property int k: 3
+    // Segoe names its weights differently from Geist and has no Medium.
+    readonly property bool segoe: family.indexOf("Segoe") !== -1
     readonly property real ascent: fm.ascent / k
     readonly property real descent: fm.descent / k
 
@@ -58,7 +60,7 @@ Item {
         font.family: root.family
         font.pixelSize: Math.round((root.px > 0 ? root.px : root.pt * 4 / 3) * root.k)
         font.weight: root.weight
-        font.styleName: root.styleName !== "" ? root.styleName : root.weight === 500 ? "Medium" : root.weight === 600 ? "SemiBold" : root.weight >= 700 ? "Bold" : "Regular"
+        font.styleName: root.styleName !== "" ? root.styleName : root.weight === 500 ? (segoe ? "Regular" : "Medium") : root.weight === 600 ? (segoe ? "Semibold" : "SemiBold") : root.weight >= 700 ? "Bold" : "Regular"
         lineHeightMode: root.linePitch > 0 ? Text.FixedHeight : Text.ProportionalHeight
         lineHeight: root.linePitch > 0 ? root.linePitch * root.k : root.lineFactor
         width: root.wrapWidth > 0 ? root.wrapWidth * root.k : undefined

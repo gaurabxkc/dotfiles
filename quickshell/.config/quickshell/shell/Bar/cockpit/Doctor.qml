@@ -6,18 +6,13 @@ import "root:/Widgets"
 
 // custom/doctor: shows only when desk-doctor found drift.
 //
-// The one capsule the bar profile does not reach. #custom-doctor is not in
-// theme-set's shape list, so it keeps widget.css's own 4px 5px margin and
-// 20px radius whatever the profile says, and it has no padding at all.
+// Same chip as every other module (Config/Style.qml).
 Pill {
     id: root
 
     shown: script.text !== ""
-    marginH: 5
-    marginV: 4
-    radius: 20
-    padL: 0
-    padR: 0
+    padL: 9
+    padR: 9
 
     onClicked: Quickshell.execDetached(["sh", "-c", "~/.config/desk/bin/desk-menu system doctor"])
 

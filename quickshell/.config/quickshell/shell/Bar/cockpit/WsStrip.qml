@@ -85,7 +85,7 @@ Pill {
         property string kind: "empty"
 
         readonly property bool active: kind === "active"
-        readonly property color ink: active ? Theme.onPrimary : hover.hovered ? Theme.primary : kind === "occupied" ? Theme.tertiary : kind === "special" ? Theme.tertiaryFixed : Theme.outlineVariant
+        readonly property color ink: active ? Style.accent : hover.hovered ? Theme.primary : kind === "occupied" ? Theme.tertiary : kind === "special" ? Theme.tertiaryFixed : Theme.outlineVariant
 
         signal tapped
 
@@ -107,8 +107,8 @@ Pill {
             x: 1
             width: parent.width - 2
             height: parent.height
-            radius: Sizing.workspaceRadius
-            color: pill.active ? Theme.primary : hover.hovered ? Theme.surfaceContainerHighest : "transparent"
+            radius: Style.rSmall
+            color: pill.active ? Style.selectFill : hover.hovered ? Style.s2 : "transparent"
 
             Behavior on color {
                 ColorAnimation {

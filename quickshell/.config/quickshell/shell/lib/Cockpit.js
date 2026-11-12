@@ -48,6 +48,6 @@ var battery = ["\u{F008E}", "\u{F007A}", "\u{F007B}", "\u{F007C}", "\u{F007D}", 
 var batteryCharging = "\u{F140C}";
 var batteryPlugged = "\u{F1E6}";
 var batteryTip = "{timeTo}\n\n\u{F0820}  Usage: {power:0.1f}W\n\u{F1905}  Condition: {health}%\n\u{F1378}  Total: {cycles} cycles";
-var bell = {"notification": "\u{F116B}", "none": "\u{F03D6}", "dnd-notification": "\u{F00A0}", "dnd-none": "\u{F0A93}", "inhibited-notification": "\u{F009B}", "inhibited-none": "\u{F0A91}", "dnd-inhibited-notification": "\u{F009B}", "dnd-inhibited-none": "\u{F0A91}"};
+var bell = {"notification": "\u{F116B}", "none": "\u{F009C}", "dnd-notification": "\u{F00A0}", "dnd-none": "\u{F009B}", "inhibited-notification": "\u{F009B}", "inhibited-none": "\u{F0A91}", "dnd-inhibited-notification": "\u{F009B}", "dnd-inhibited-none": "\u{F0A91}"};
 var mprisTip = "{player} ({status})\n\n{title}\n{artist}\n{album}";
 var mprisSep = "  \u{B7}  ";

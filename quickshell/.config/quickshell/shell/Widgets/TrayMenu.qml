@@ -1,9 +1,12 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import "root:/Config"
 
-// A tray item's menu, drawn the way GTK drew it for waybar.
+// A tray item's menu, in the shell's Style: a window surface with the
+// outline, 30px rows, and the accent-bar selection. (Before Style it copied
+// GTK's look for waybar; the measurements are in git history.)
 //
 // Measured off waybar's nm-applet and blueman menus: the GTK theme's window
 // colour (@background), square corners, no padding top or bottom, rows on a
@@ -21,17 +24,17 @@ PopupWindow {
     property var parentMenu: null      // the TrayMenu this one hangs off, if any
     signal done                        // an entry fired: close the whole chain
 
-    readonly property color ink: Theme.onSurface
-    readonly property color inkOff: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
-    readonly property real pitch: 17
-    readonly property real fontPt: 10
+    readonly property color ink: Style.ink
+    readonly property color inkOff: Style.inkDim
+    readonly property real pitch: 30
+    readonly property real fontPx: Style.body
 
     // Never zero. A popup mapped at 0x0 is a Wayland protocol error, and a
     // protocol error takes the whole shell down with it -- the menu's entries
     // arrive over D-Bus a moment after it is asked for, so the first layout
     // pass really is empty.
-    implicitWidth: Math.max(80, Math.ceil(col.widest + 17.5 + 15))
-    implicitHeight: Math.max(root.pitch, Math.ceil(col.implicitHeight))
+    implicitWidth: Math.max(140, Math.ceil(col.widest + 20 + 24 + 12))
+    implicitHeight: Math.max(root.pitch, Math.ceil(col.implicitHeight + 12))
 
     // Shown once the entries are in, not before.
     property bool pending: false
@@ -83,14 +86,19 @@ PopupWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.background
+        radius: Style.rMedium
+        color: Style.s0
+        border.width: Style.outlineWidth
+        border.color: Style.outline
     }
 
     Column {
         id: col
+        x: 6
+        y: 6
 
         property real widest: 0
-        width: root.width
+        width: root.width - 12
 
         Repeater {
             model: opener.children
@@ -105,9 +113,7 @@ PopupWindow {
                 readonly property bool on: entry.enabled && !sep
 
                 width: col.width
-                // Not 0: a Column drops a zero-height child entirely, line and
-                // all. A thousandth of a pixel keeps it while adding nothing.
-                height: sep ? 0.001 : root.pitch
+                height: sep ? 9 : root.pitch
 
                 Component.onCompleted: col.widest = Math.max(col.widest, label.implicitWidth + (icon.visible ? 20 : 0))
 
@@ -115,23 +121,35 @@ PopupWindow {
                 // height of its own, as the GTK theme drew it.
                 Rectangle {
                     visible: row.sep && row.index < opener.children.values.length - 1
-                    x: 0.8
-                    y: 0.6
-                    width: parent.width - 1.6
-                    height: 1 / 1.2
-                    color: Theme.surfaceContainerHighest
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 20
+                    height: 1
+                    color: Style.outline
                 }
 
+                // Selection: Style's raised row with the accent bar.
                 Rectangle {
                     anchors.fill: parent
                     visible: !row.sep && row.on && hover.hovered
-                    color: Theme.surfaceContainerHigh
+                    radius: Style.rSmall
+                    color: Style.selectFill
+
+                    Rectangle {
+                        x: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Style.selectBarWidth
+                        height: parent.height - 14
+                        radius: width / 2
+                        color: Style.selectBar
+                    }
                 }
 
                 // Check and radio state, in the padding left of the text.
                 Text {
                     visible: !row.sep && row.entry.buttonType !== QsMenuButtonType.None && row.entry.checkState === Qt.Checked
-                    x: 4
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.entry.buttonType === QsMenuButtonType.RadioButton ? "●" : "✓"
                     color: root.ink
@@ -141,22 +159,31 @@ PopupWindow {
                 IconImage {
                     id: icon
                     visible: !row.sep && row.entry.icon !== ""
-                    x: 16.7
+                    x: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitSize: 14
+                    implicitSize: 16
                     source: row.entry.icon
+                    // Symbolic icons ship dark grey for GTK to tint; tint
+                    // them in the text colour, as GTK did. Colour icons
+                    // (a headset, an app logo) are left alone.
+                    layer.enabled: String(row.entry.icon).indexOf("-symbolic") !== -1
+                    layer.effect: MultiEffect {
+                        colorization: 1
+                        colorizationColor: row.on ? root.ink : root.inkOff
+                        brightness: 1
+                    }
                 }
 
                 Text {
                     id: label
                     visible: !row.sep
-                    x: icon.visible ? 16.7 + 18 : 17.5
+                    x: icon.visible ? 14 + 24 : 14
                     anchors.verticalCenter: parent.verticalCenter
                     // GTK menu mnemonics: "_Edit" draws as "Edit".
                     text: row.entry.text.replace(/_(.)/g, "$1")
                     color: row.on ? root.ink : root.inkOff
-                    font.family: "Segoe UI Variable Static Text"
-                    font.pointSize: root.fontPt
+                    font.family: Style.font
+                    font.pixelSize: Math.round(root.fontPx)
                     renderType: Text.QtRendering
                 }
 
