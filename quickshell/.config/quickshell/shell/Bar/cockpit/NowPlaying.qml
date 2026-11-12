@@ -163,11 +163,11 @@ Pill {
     Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.label !== ""
-        implicitWidth: text.implicitWidth + 2
-        implicitHeight: text.implicitHeight
+        implicitWidth: trackText.implicitWidth + 2
+        implicitHeight: trackText.implicitHeight
 
         Txt {
-            id: text
+            id: trackText
             text: root.label
             color: root.playing ? Theme.primary : Theme.onSecondaryFixedVariant
         }

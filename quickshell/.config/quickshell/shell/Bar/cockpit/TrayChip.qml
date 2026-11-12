@@ -14,8 +14,16 @@ Pill {
     padL: 0
     padR: 0
 
+    property bool menuOpen: false
+
+    TrayMenu {
+        id: menu
+        onVisibleChanged: if (!visible)
+            root.menuOpen = false
+    }
+
     Reveal {
-        open: root.hovered
+        open: root.hovered || root.menuOpen
         duration: 500
 
         // #tray: padding 4px 9px, icons 16px, 10px apart.
@@ -55,6 +63,9 @@ Pill {
                             text: entry.modelData.tooltipTitle || entry.modelData.title || ""
                         }
 
+                        // waybar: left activates, middle is the secondary
+                        // action, right opens the menu. An item that is
+                        // nothing but a menu opens it on any click.
                         TapHandler {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                             onTapped: (point, button) => {
@@ -63,8 +74,10 @@ Pill {
                                     item.secondaryActivate();
                                 } else if (button === Qt.RightButton || item.onlyMenu) {
                                     if (item.hasMenu) {
-                                        const p = entry.mapToItem(null, 0, entry.height);
-                                        item.display(entry.QsWindow.window, p.x, p.y + 6);
+                                        const p = entry.mapToItem(null, point.position.x, point.position.y);
+                                        root.menuOpen = true;
+                                        menu.handle = item.menu;
+                                        menu.popupAt(entry.QsWindow.window, p.x, p.y);
                                     }
                                 } else {
                                     item.activate();
