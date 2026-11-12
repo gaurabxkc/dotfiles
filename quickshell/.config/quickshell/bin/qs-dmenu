@@ -42,9 +42,10 @@ if ! qs -c shell ipc call picker dmenu "$dir/in" "$dir/out" "${flags[*]}" >/dev/
     fallback
 fi
 
-# Read the answer. Opened read-write so the open never blocks, and polled so
-# that if the shell dies while the menu is up this falls back instead of
-# waiting forever.
+# Read the answer. Opened read-write so the open never blocks, and polled:
+# if the shell dies while the menu is up this falls back to rofi, and if the
+# shell drops the menu (a reload does) it counts as dismissed, rather than
+# waiting forever either way.
 exec 3<>"$dir/out"
 status=""
 while :; do
@@ -52,6 +53,10 @@ while :; do
         break
     fi
     pgrep -x qs >/dev/null || fallback
+    if [[ $(qs -c shell ipc call picker pending 2>/dev/null) != "$dir/out" ]]; then
+        IFS= read -r -t 0.3 -u 3 status || exit 1
+        break
+    fi
 done
 IFS= read -r -t 1 -u 3 line || line=""
 

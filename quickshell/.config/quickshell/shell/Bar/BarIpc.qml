@@ -69,6 +69,11 @@ Scope {
         function close(): void {
             Picker.cancel();
         }
+        // The FIFO the open menu will answer on, so qs-dmenu can tell when
+        // its menu is gone (a shell reload drops it) and stop waiting.
+        function pending(): string {
+            return Picker.reply;
+        }
     }
 
     IpcHandler {

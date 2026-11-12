@@ -99,5 +99,5 @@ done
         fi
         printf '%s\t%s\n' "$id" "$rest"
     done < "$LIST"
-} | rofi -dmenu -i -p "Search" -display-columns 2 -show-icons "${THEME_ARGS[@]}" |
+} | QS_DMENU_MODE=clip ~/.config/quickshell/bin/qs-dmenu -dmenu -i -p "Search" -display-columns 2 -show-icons "${THEME_ARGS[@]}" |
     cliphist decode | wl-copy

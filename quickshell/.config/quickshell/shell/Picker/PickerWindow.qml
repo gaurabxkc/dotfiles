@@ -46,6 +46,12 @@ PanelWindow {
     readonly property int visibleRows: 7
     readonly property real rowH: 40
 
+    // The clipboard gets a preview beside the list (Extras.clipThumbnails):
+    // the copied image, or the whole of a long text.
+    readonly property bool previewing: Picker.mode === "clip" && Extras.clipThumbnails
+    readonly property real previewW: previewing ? 300 : 0
+    readonly property var currentRow: Picker.shown[Picker.current] || null
+
     // A click outside closes it, as rofi did.
     TapHandler {
         onTapped: Picker.cancel()
@@ -64,7 +70,7 @@ PanelWindow {
     Rectangle {
         id: card
 
-        x: Math.round((parent.width - width) / 2)
+        x: Math.round((parent.width - width - (root.previewing ? root.previewW + 10 : 0)) / 2)
         y: 120
         width: 660
         height: column.implicitHeight + 16
@@ -209,12 +215,30 @@ PanelWindow {
                         }
                     }
 
+                    // Clipboard images: a small crop of the picture itself.
+                    ClippingRectangle {
+                        visible: row.hasIcon && Picker.mode === "clip"
+                        x: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 28
+                        height: 22
+                        radius: 4
+                        color: Style.s1
+                        Image {
+                            anchors.fill: parent
+                            source: row.hasIcon && Picker.mode === "clip" ? "file://" + row.modelData.icon : ""
+                            sourceSize: Qt.size(84, 66)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                        }
+                    }
+
                     IconImage {
-                        visible: row.hasIcon
+                        visible: row.hasIcon && Picker.mode !== "clip"
                         x: 14
                         anchors.verticalCenter: parent.verticalCenter
                         implicitSize: 20
-                        source: !row.hasIcon ? "" : String(row.modelData.icon).startsWith("/") ? "file://" + row.modelData.icon : Quickshell.iconPath(row.modelData.icon, true)
+                        source: !row.hasIcon || Picker.mode === "clip" ? "" : String(row.modelData.icon).startsWith("/") ? "file://" + row.modelData.icon : Quickshell.iconPath(row.modelData.icon, true)
                     }
 
                     Text {
@@ -262,6 +286,56 @@ PanelWindow {
                     }
                 }
             }
+        }
+    }
+
+    // --- the clipboard preview ---------------------------------------------
+    RectangularShadow {
+        anchors.fill: preview
+        visible: preview.visible
+        radius: preview.radius
+        offset.y: 4
+        blur: 18
+        color: Style.shadow
+        opacity: preview.opacity
+    }
+
+    Rectangle {
+        id: preview
+
+        visible: root.previewing && root.currentRow !== null
+        x: card.x + card.width + 10
+        y: card.y
+        width: root.previewW
+        height: card.height
+        radius: Style.rLarge
+        color: Style.s0
+        border.width: Style.outlineWidth
+        border.color: Style.outline
+        opacity: root.shownness
+
+        TapHandler {}
+
+        Image {
+            anchors.fill: parent
+            anchors.margins: 12
+            visible: root.previewing && !!(root.currentRow && root.currentRow.icon)
+            source: root.previewing && root.currentRow && root.currentRow.icon ? "file://" + root.currentRow.icon : ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            smooth: true
+        }
+
+        Txt {
+            x: 14
+            y: 14
+            visible: !!(root.currentRow && !root.currentRow.icon)
+            text: root.currentRow ? root.currentRow.text : ""
+            family: Style.mono
+            px: Style.small
+            color: Style.inkSoft
+            wrapWidth: preview.width - 28
+            maxLines: Math.max(1, Math.floor((preview.height - 28) / 17))
         }
     }
 }
