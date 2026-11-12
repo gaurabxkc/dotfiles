@@ -1,0 +1,11 @@
+# Notifications belong to the Quickshell shell (docs/21-quickshell-parity.md,
+# stage 4). This user-level file shadows the one swaync installs in
+# /usr/share/dbus-1/services, so a notification sent while the shell is
+# restarting starts the shell instead of waking swaync, which would then
+# hold the name and leave the shell without it.
+#
+# To go back to swaync, delete this file and unmask swaync.service.
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/bin/false
+SystemdService=quickshell.service

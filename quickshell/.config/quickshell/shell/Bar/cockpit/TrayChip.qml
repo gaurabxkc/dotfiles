@@ -103,9 +103,9 @@ Pill {
 
                 x: 9
                 anchors.verticalCenter: parent.verticalCenter
-                text: G.bell[Swaync.alt] || G.bell["none"]
+                text: G.bell[Notifs.bellState] || G.bell["none"]
                 color: {
-                    switch (Swaync.alt) {
+                    switch (Notifs.bellState) {
                     case "notification":
                     case "dnd-notification":
                     case "inhibited-notification":
@@ -134,7 +134,12 @@ Pill {
 
             TapHandler {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onTapped: (point, button) => Quickshell.execDetached(["swaync-client", button === Qt.RightButton ? "-d" : "-t", "-sw"])
+                onTapped: (point, button) => {
+                    if (button === Qt.RightButton)
+                        Notifs.dnd = !Notifs.dnd;
+                    else
+                        Panel.toggle();
+                }
             }
         }
     }

@@ -80,7 +80,8 @@ hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(spotify))
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("swaync-client -t -sw"))
+-- The control centre is Quickshell's now (docs/21, stage 4).
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs -c shell ipc call panel toggle"))
 --
 --
 --

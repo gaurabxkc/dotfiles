@@ -37,18 +37,18 @@ show_volume() {
     local status vol
     status=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
     if [[ "$status" == *MUTED* ]]; then
-        toast volume "" 0 "Muted"
+        toast volume "$(printf '\U000F075F')" 0 "Muted"
     else
         vol=$(awk '{v=int($2*100+0.5); if(v>100)v=100; print v}' <<<"$status")
-        toast volume "$(ramp "$(awk -v v="$vol" 'BEGIN{print v/100}')" "" "" "")" "$vol" "${vol}%"
+        toast volume "$(ramp "$(awk -v v="$vol" 'BEGIN{print v/100}')" "$(printf '\uf026')" "$(printf '\uf027')" "$(printf '\uf028')")" "$vol" "${vol}%"
     fi
 }
 
 show_mic() {
     if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then
-        toast mic "" 0 "Mic muted"
+        toast mic "$(printf '\uf131')" 0 "Mic muted"
     else
-        toast mic "" 100 "Mic live"
+        toast mic "$(printf '\uf130')" 100 "Mic live"
     fi
 }
 

@@ -33,6 +33,10 @@ Singleton {
     readonly property string mono: profile.MONO || fallback.MONO
     readonly property string symbols: "Symbols Nerd Font"
 
+    // The GTK font (gtk-3.0/settings.ini), which is what swaync drew in; its
+    // stylesheet sets sizes only. The control centre and toasts use it.
+    property string gtk: "Segoe UI Variable Static Text"
+
     // Deliberately NOT a fallback chain of [ui, symbols]: the mono face is
     // itself Nerd-patched and would serve the icons at monospace metrics beside
     // proportional text. One face each, and fontconfig covers the gaps.
@@ -44,6 +48,17 @@ Singleton {
     readonly property int sizeSmall: size - 1
     readonly property int sizeLarge: size + 1
     readonly property int weight: 500
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/gtk-3.0/settings.ini"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const m = text().match(/^gtk-font-name=(.*?)(?:,)?\s+\d+(?:\.\d+)?\s*$/m);
+            if (m)
+                root.gtk = m[1].replace(/,$/, "").trim();
+        }
+    }
 
     FileView {
         path: Theme.themeDir + "/fonts/" + (Theme.state.FONT || "iosevka") + ".sh"

@@ -5,6 +5,8 @@ import Quickshell
 import Quickshell.Wayland
 import "root:/Config"
 import "root:/Bar"
+import "root:/Notifications"
+import "root:/Panel"
 
 // Two settings the bar depends on, both found by comparing captures:
 //
@@ -16,11 +18,9 @@ import "root:/Bar"
 //
 // The shell, as far as the migration has got.
 //
-// Stage 3: the bar and its tooltips. Notifications and the control centre are
-// still swaync's, the launcher and menus are still rofi's, and the code for
-// their replacements (Panel/, Notifications/, Osd/, Launcher/, Menus/, Ipc/)
-// stays on disk unloaded until its own stage -- loading it early would have
-// this process fight swaync for the notification bus.
+// Stage 4: the bar, its tooltips, the notification daemon, the toasts and the
+// control centre. The launcher and menus are still rofi's; the August code
+// for them (Launcher/, Menus/, Ipc/) stays on disk unloaded until stage 5.
 ShellRoot {
     BarIpc {}
 
@@ -36,6 +36,15 @@ ShellRoot {
         model: Quickshell.screens
 
         TooltipWindow {}
+    }
+
+    // Stage 4: notifications and the control centre, on the focused screen.
+    Toasts {
+        modelData: Quickshell.screens[0]
+    }
+
+    Centre {
+        modelData: Quickshell.screens[0]
     }
 
     // Preview only: a flat strip under the live waybar, matching the one the

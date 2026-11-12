@@ -182,7 +182,8 @@ done
 # Enabled here so graphical-session.target owns their lifetime, and so the
 # intended state is recorded rather than living only as a symlink on one laptop.
 USER_ENABLE=(hypridle.service cliphist-text.service cliphist-image.service desk-doctor.service
-             power-osd.service easyeffects.service ee-preset-follow.service)
+             power-osd.service easyeffects.service ee-preset-follow.service
+             quickshell.service)
 for u in "${USER_ENABLE[@]}"; do
   if systemctl --user is-enabled "$u" &>/dev/null; then
     ok "$u already enabled (user)"
@@ -207,7 +208,13 @@ done
 # `pkill -x gammastep`: with the unit running that kill trips Restart=on-failure
 # straight into start-limit-hit, which is the polkit failure 75c7658 fixed,
 # verbatim. Its preset is `enabled`.
-USER_MASK=(cliphist.service gammastep.service)
+# swaync.service joins them since the Quickshell shell took over notifications
+# (docs/21, stage 4). swaync answers org.freedesktop.Notifications on D-Bus
+# activation, so whichever daemon asks first wins the name and the other
+# cannot recover. quickshell/.local/share/dbus-1/services/ points activation at
+# quickshell.service, and the mask stops anything else waking swaync. Going
+# back to swaync is: unmask it and delete that override.
+USER_MASK=(cliphist.service gammastep.service swaync.service)
 for u in "${USER_MASK[@]}"; do
   if [[ $(systemctl --user is-enabled "$u" 2>/dev/null) == masked ]]; then
     ok "$u already masked (user)"

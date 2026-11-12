@@ -116,23 +116,43 @@ numbers 10pt, icons from Symbols Nerd Font.
 
 ## Stage 4: notifications, control centre, OSD
 
+**Live since 2026-11-12.** Quickshell owns `org.freedesktop.Notifications`;
+`swaync.service` is masked and a user D-Bus file
+(`quickshell/.local/share/dbus-1/services/`) sends activation to
+`quickshell.service`. To go back: `systemctl --user unmask swaync.service`,
+delete `~/.local/share/dbus-1/services/org.freedesktop.Notifications.service`,
+restart the shell.
+
+Checked against captures of swaync: toasts and the panel within one or two
+pixels in box size and text position. Tested live: SUPER+A and the bell open
+and close the panel, click outside and Escape close it, right-click on the
+bell and the DnD switch toggle Do Not Disturb (toasts held, critical still
+shown), an action button reaches the sender, osd.sh's tagged toasts update in
+place.
+
+Deliberate changes from swaync (the user asked for improvements over a copy):
+icons in osd.sh's volume and mic toasts (they were empty strings, drawn as a
+dot), real icons on the two blank utility buttons, toggles that show their
+state (swaync never lit them), and the panel's per-app volume list. swaync's
+history of the day does not carry over.
+
 Panel: right edge, 360px wide, 8px margins; toasts 380px, timeout 10s
 (low 5s, critical never), grouping on.
 
 | | Piece | Today |
 |---|---|---|
-| [ ] | Toasts | actions, images, progress hints, critical stays |
-| [ ] | Panel toggle | `SUPER + A`, bell click |
-| [ ] | Title row | "Notification Center" + Clear All |
-| [ ] | Do Not Disturb | toggle, reflected on the bell |
-| [ ] | Toggles | Wi-Fi, Bluetooth, airplane, night light |
+| [x] | Toasts | actions, images, progress hints, critical stays |
+| [x] | Panel toggle | `SUPER + A`, bell click |
+| [x] | Title row | "Notification Center" + Clear All |
+| [x] | Do Not Disturb | toggle, reflected on the bell |
+| [x] | Toggles | Wi-Fi, Bluetooth, airplane, night light |
 | [ ] | Media | album art, controls, hides when idle, cycles players |
-| [ ] | Volume | slider plus per-app volumes |
-| [ ] | Brightness | slider on `intel_backlight` |
-| [ ] | Utilities | area screenshot, screen record toggle, colour picker, calculator; panel closes first |
-| [ ] | Notification list | grouped, relative timestamps |
+| [x] | Volume | slider plus per-app volumes |
+| [x] | Brightness | slider on `intel_backlight` |
+| [x] | Utilities | area screenshot, screen record toggle, colour picker, calculator; panel closes first |
+| [x] | Notification list | grouped, relative timestamps |
 | [ ] | Panel profiles | `full`, `essentials`, `minimal` via `theme-set --panel` and `SUPER + CTRL + N` |
-| [ ] | OSD | volume, mute, mic, brightness keys through `osd.sh`; power events through `power-osd.py` |
+| [x] | OSD | volume, mute, mic, brightness keys through `osd.sh`; power events through `power-osd.py` |
 | [ ] | Every `notify-send` caller | nightlight, screenrecord, grbfy-toggle, desk-osk, wall-gen, zathura scripts |
 
 swaync is themed by importing waybar's token file, so the waybar generators
