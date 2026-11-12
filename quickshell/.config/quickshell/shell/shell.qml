@@ -10,6 +10,7 @@ import "root:/Panel"
 import "root:/Picker"
 import "root:/Osd"
 import "root:/Wallpaper"
+import "root:/Gallery"
 
 // Two settings the bar depends on, both found by comparing captures:
 //
@@ -57,6 +58,11 @@ ShellRoot {
     }
 
     Centre {
+        modelData: Quickshell.screens[0]
+    }
+
+    // The theme and wallpaper carousels.
+    GalleryWindow {
         modelData: Quickshell.screens[0]
     }
 

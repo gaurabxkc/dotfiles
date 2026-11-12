@@ -5,7 +5,7 @@
 
 -- Set programs that you use
 local terminal = "ghostty"
-local fileManager = "nemo"
+local fileManager = "~/.local/bin/strata"
 
 -- The pickers are rofi and the desk menu, unconditionally.
 --
@@ -30,8 +30,10 @@ local gemini = browser .. " --app=https://gemini.google.com/app"
 local discord = "vesktop"
 local canva = browser .. " --app=https://canva.com"
 local nightlight = "~/.config/hypr/scripts/nightlight.sh"
-local themePicker = "~/.config/theme/bin/theme-pick"
-local wallpaperPicker = "~/.config/theme/bin/wall-pick"
+-- The theme and wallpaper carousels are the Quickshell shell's; the GTK
+-- pickers run instead whenever the shell does not answer.
+local themePicker = "qs -c shell ipc call gallery themes || ~/.config/theme/bin/theme-pick"
+local wallpaperPicker = "qs -c shell ipc call gallery wallpapers || ~/.config/theme/bin/wall-pick"
 local barPicker = "~/.config/theme/bin/bar-pick"
 local launcherPicker = "~/.config/theme/bin/launcher-pick"
 local promptPicker = "~/.config/theme/bin/prompt-pick"

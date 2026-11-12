@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# gallery-items theme|wall -- the rows for the shell's carousel.
+#
+# One line per item, tab-separated:
+#   key  name  thumbnail  current(0|1)  BG0 BG1 FG0 ACCENT RED GREEN YELLOW BLUE
+# (the palette columns are filled for themes only).
+#
+# Thumbnails are 680x382 crops, made once with ImageMagick into
+# ~/.cache/qs-gallery and remade when the source is newer -- the originals run
+# up to 13 megapixels, which is too slow to decode every time the carousel opens.
+set -uo pipefail
+
+mode=${1:?usage: gallery-items theme|wall}
+THEME_DIR=$HOME/.config/theme
+WALLS=$HOME/Pictures/Wallpapers
+CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/qs-gallery/$mode
+mkdir -p "$CACHE"
+
+state() { sed -n "s/^$1=//p" "$THEME_DIR/state" 2>/dev/null | head -1; }
+
+thumb() {   # thumb <source> <key>
+    local src=$1 out="$CACHE/$2.png"
+    if [[ -n $src && ( ! -s $out || $src -nt $out ) ]]; then
+        magick "$src[0]" -auto-orient -thumbnail '680x382^' -gravity center \
+            -extent 680x382 "png:$out" 2>/dev/null || rm -f "$out"
+    fi
+    [[ -s $out ]] && printf '%s' "$out"
+}
+
+case $mode in
+theme)
+    cur=$(state THEME)
+    for f in "$THEME_DIR"/palettes/*.sh; do
+        slug=${f##*/}; slug=${slug%.sh}
+        cover=""
+        for ext in png jpg jpeg webp; do
+            [[ -f $WALLS/$slug/theme-$slug.$ext ]] && { cover=$WALLS/$slug/theme-$slug.$ext; break; }
+        done
+        # The palette is a shell fragment; source it in a subshell for its colours.
+        read -r name bg0 bg1 fg0 acc red grn yel blu < <(
+            set +u; . "$f" 2>/dev/null
+            printf '%s %s %s %s %s %s %s %s %s\n' "${NAME// /_}" "$BG0" "$BG1" "$FG0" "$ACCENT" "$RED" "$GREEN" "$YELLOW" "$BLUE")
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+            "$slug" "${name//_/ }" "$(thumb "$(realpath -q "$cover")" "$slug")" "$([[ $slug == "$cur" ]] && echo 1 || echo 0)" \
+            "$bg0" "$bg1" "$fg0" "$acc" "$red" "$grn" "$yel" "$blu"
+    done
+    ;;
+wall)
+    theme=${2:-$(state THEME)}
+    cur=$(state WALLPAPER)
+    for f in "$WALLS/$theme"/*; do
+        [[ -f $f && ! -L $f ]] || continue
+        case ${f,,} in *.png|*.jpg|*.jpeg|*.webp) ;; *) continue ;; esac
+        base=${f##*/}; key=${base%.*}
+        # "shannon-entropy" -> "Shannon Entropy", as wall-pick named them.
+        name=$(sed -E 's/[-_]+/ /g; s/\b(.)/\u\1/g' <<<"$key")
+        printf '%s\t%s\t%s\t%s\n' "$f" "$name" "$(thumb "$f" "$theme-$key")" \
+            "$([[ $(realpath -q "$f") == "$(realpath -q "$cur")" ]] && echo 1 || echo 0)"
+    done
+    ;;
+esac

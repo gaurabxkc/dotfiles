@@ -58,6 +58,21 @@ Scope {
         }
     }
 
+    // SUPER+W and SUPER+SHIFT+W.
+    IpcHandler {
+        target: "gallery"
+
+        function themes(): void {
+            Gallery.show("theme");
+        }
+        function wallpapers(): void {
+            Gallery.show("wall");
+        }
+        function close(): void {
+            Gallery.open = false;
+        }
+    }
+
     // theme-set and wall-set.
     IpcHandler {
         target: "wallpaper"
