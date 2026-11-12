@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""prompt-previews -- every starship prompt profile, rendered, as JSON.
+
+For the shell's Appearance carousel (Gallery/), which draws the prompt cards
+itself. The rendering is prompt-pick's, copied without its GTK half: starship
+is run against each profile's template plus the palette block from the live
+starship.toml, and its real ANSI output is split into coloured runs -- so a
+card is the prompt as applying it would give you, not a mock-up.
+
+Output: [{"slug", "name", "current", "lines": [[[text, fg, bg, bold], ...]],
+          "right": [[text, fg, bg, bold], ...]}, ...]
+"""
+
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HOME = os.path.expanduser("~")
+THEME_DIR = os.path.join(HOME, ".config/theme")
+PROMPT_DIR = os.path.join(THEME_DIR, "prompts")
+TEMPLATE_DIR = os.path.join(THEME_DIR, "templates")
+STARSHIP_CFG = os.path.join(HOME, ".config/starship.toml")
+PALETTE_BEGIN = "# >>> theme-set palette >>>"
+SAMPLE_DIRS = [os.path.join(HOME, "dotfiles"), HOME]
+SAMPLE_DURATION = 2300
+
+def read_prompt(path):
+    """A prompt profile: NAME and PROMPT_TEMPLATE, without invoking a shell."""
+    data = {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                match = re.match(r"\s*(NAME|PROMPT_TEMPLATE)=(.*)", line)
+                if match:
+                    data[match.group(1)] = match.group(2).strip().strip('"').strip("'")
+    except OSError:
+        return {}
+    return data
+
+
+MARKERS_FILE = os.path.join(TEMPLATE_DIR, "git-markers.toml")
+MARKERS_PLACEHOLDER = "# @git-markers@"
+
+
+def expand_markers(body):
+    """Splice templates/git-markers.toml in wherever a template asks for it.
+
+    The same substitution `gen_starship` does when theme-set writes
+    starship.toml. It has to happen here too, because the picker renders a
+    template directly rather than going through theme-set -- without it the
+    cards would show starship's default punctuation markers while the live
+    prompt showed the octicons, which is exactly the drift the card is supposed
+    to make impossible. `bracketed` has no placeholder and passes through.
+    """
+    if MARKERS_PLACEHOLDER not in body:
+        return body
+    try:
+        with open(MARKERS_FILE, encoding="utf-8") as fh:
+            keys = [line for line in fh
+                    if line.strip() and not line.lstrip().startswith("#")]
+    except OSError:
+        keys = []
+    return body.replace(MARKERS_PLACEHOLDER, "".join(keys).rstrip("\n"))
+
+
+def palette_block():
+    """The generated [palettes.theme] block out of the live starship.toml.
+
+    Taking it from the live file rather than rebuilding it means the cards use
+    exactly the colours theme-set last wrote, with no second implementation of
+    the palette mapping to keep in step.
+    """
+    try:
+        with open(STARSHIP_CFG, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return ""
+    index = text.find(PALETTE_BEGIN)
+    return text[index:] if index >= 0 else ""
+
+
+def sample_dir():
+    for path in SAMPLE_DIRS:
+        if os.path.isdir(path):
+            return path
+    return HOME
+
+
+def render_prompt(template_path, block, workdir, columns):
+    """starship's own output for one template, as raw ANSI: (left, right).
+
+    STARSHIP_SHELL is set to empty on purpose: with a shell named, starship
+    wraps every escape in that shell's "this is zero-width" markers (%{ %} for
+    zsh), which would then have to be stripped back out.
+
+    The right prompt is a SECOND invocation -- `starship prompt --right` -- and
+    not part of the left one's output. A profile that puts its git and clock in
+    right_format (jetpack does) would otherwise show up on its card as a bare
+    path and a caret, which is the half that makes it look like every other
+    minimal prompt. Profiles with no right_format return an empty string here,
+    so this costs the other six nothing but the extra process.
+    """
+    if not shutil.which("starship") or not os.path.isfile(template_path):
+        return "", ""
+    try:
+        with open(template_path, encoding="utf-8") as fh:
+            body = expand_markers(fh.read())
+    except OSError:
+        return "", ""
+
+    with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as tmp:
+        tmp.write(body)
+        tmp.write("\n")
+        tmp.write(block)
+        config = tmp.name
+    try:
+        env = dict(os.environ)
+        env["STARSHIP_CONFIG"] = config
+        env["STARSHIP_SHELL"] = ""
+        # starship reads $PWD in preference to getcwd(), so cwd= alone leaves it
+        # rendering the path of whatever directory the picker was launched from.
+        env["PWD"] = workdir
+        env.pop("LD_PRELOAD", None)  # the layer-shell shim is ours, not starship's
+
+        def run(*extra):
+            return subprocess.run(
+                ["starship", "prompt", "--status=0",
+                 "--cmd-duration=%d" % SAMPLE_DURATION,
+                 "--terminal-width=%d" % columns, *extra],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                cwd=workdir,
+                env=env,
+            ).stdout
+
+        return run(), run("--right")
+    except (OSError, subprocess.SubprocessError):
+        return "", ""
+    finally:
+        try:
+            os.unlink(config)
+        except OSError:
+            pass
+
+
+def load_prompts(columns):  # noqa: unchanged from prompt-pick
+    block = palette_block()
+    workdir = sample_dir()
+    prompts = []
+    for path in sorted(glob.glob(os.path.join(PROMPT_DIR, "*.sh"))):
+        slug = os.path.basename(path)[:-3]
+        profile = read_prompt(path)
+        template = profile.get("PROMPT_TEMPLATE")
+        if not template:
+            continue
+        ansi, right = render_prompt(
+            os.path.join(TEMPLATE_DIR, template), block, workdir, columns
+        )
+        right_lines = parse_ansi(right) if right.strip() else []
+        prompts.append(
+            {
+                "slug": slug,
+                "name": profile.get("NAME") or slug,
+                "lines": parse_ansi(ansi),
+                "right": right_lines[-1] if right_lines else [],
+            }
+        )
+    return prompts
+
+
+_SGR = re.compile(r"\x1b\[([0-9;]*)m")
+
+
+def parse_ansi(text):
+    """ANSI SGR text into [[run, ...], ...], one list per line.
+
+    A run is (text, fg, bg, bold) with fg/bg as '#rrggbb' or None. Only what
+    starship actually emits is handled: reset, bold, and 24-bit 38;2 / 48;2
+    colours. Anything else is skipped rather than guessed at.
+    """
+    lines = [[]]
+    fg = bg = None
+    bold = False
+
+    def emit(chunk):
+        # A newline inside a text segment starts a row; the segment's colours
+        # carry across it, which is what makes a two-line prompt's frame keep
+        # its colour on the second line.
+        parts = chunk.split("\n")
+        for offset, part in enumerate(parts):
+            if offset:
+                lines.append([])
+            if part:
+                lines[-1].append((part, fg, bg, bold))
+
+    position = 0
+    for match in _SGR.finditer(text):
+        emit(text[position : match.start()])
+        position = match.end()
+
+        codes = [c for c in match.group(1).split(";") if c != ""] or ["0"]
+        index = 0
+        while index < len(codes):
+            code = codes[index]
+            if code == "0":
+                fg = bg = None
+                bold = False
+            elif code == "1":
+                bold = True
+            elif code == "22":
+                bold = False
+            elif code in ("38", "48") and codes[index + 1 : index + 2] == ["2"]:
+                parts = (codes[index + 2 : index + 5] + ["0", "0", "0"])[:3]
+                colour = "#%02x%02x%02x" % tuple(int(c) & 0xFF for c in parts)
+                if code == "38":
+                    fg = colour
+                else:
+                    bg = colour
+                index += 4
+            index += 1
+    emit(text[position:])
+
+    return [line for line in lines if line] or [[]]
+
+
+
+def current():
+    try:
+        with open(os.path.join(THEME_DIR, "state"), encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("PROMPT="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+if __name__ == "__main__":
+    columns = int(sys.argv[1]) if len(sys.argv) > 1 else 46
+    cur = current()
+    prompts = load_prompts(columns)
+    for p in prompts:
+        p["current"] = p["slug"] == cur
+    json.dump(prompts, sys.stdout)

@@ -68,6 +68,12 @@ Scope {
         function wallpapers(): void {
             Gallery.show("wall");
         }
+        function prompts(): void {
+            Gallery.show("prompt");
+        }
+        function panels(): void {
+            Gallery.show("panel");
+        }
         function close(): void {
             Gallery.open = false;
         }

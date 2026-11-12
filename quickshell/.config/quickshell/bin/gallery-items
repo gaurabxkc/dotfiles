@@ -3,14 +3,16 @@
 #
 # One line per item, tab-separated:
 #   key  name  thumbnail  current(0|1)  BG0 BG1 FG0 ACCENT RED GREEN YELLOW BLUE
-# (the palette columns are filled for themes only).
+# (the palette columns are filled for themes only). For panel the line is
+#   key  name  -  current  WIDGETS...
+# with the profile's widget list, which the card draws as a miniature panel.
 #
 # Thumbnails are 680x382 crops, made once with ImageMagick into
 # ~/.cache/qs-gallery and remade when the source is newer -- the originals run
 # up to 13 megapixels, which is too slow to decode every time the carousel opens.
 set -uo pipefail
 
-mode=${1:?usage: gallery-items theme|wall}
+mode=${1:?usage: gallery-items theme|wall|panel}
 THEME_DIR=$HOME/.config/theme
 WALLS=$HOME/Pictures/Wallpapers
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/qs-gallery/$mode
@@ -50,12 +52,34 @@ wall)
     cur=$(state WALLPAPER)
     for f in "$WALLS/$theme"/*; do
         [[ -f $f && ! -L $f ]] || continue
-        case ${f,,} in *.png|*.jpg|*.jpeg|*.webp) ;; *) continue ;; esac
+        case ${f,,} in *.png|*.jpg|*.jpeg|*.webp) ;; *) continue ;; panel)
+    cur=$(state PANEL)
+    for f in "$THEME_DIR"/panels/*.sh; do
+        slug=${f##*/}; slug=${slug%.sh}
+        # bash, for the PANEL_WIDGETS array.
+        line=$(bash -c 'set +u; . "$1" 2>/dev/null; printf "%s\t%s" "$NAME" "${PANEL_WIDGETS[*]}"' _ "$f")
+        name=${line%%$'\t'*}; widgets=${line#*$'\t'}
+        printf '%s\t%s\t-\t%s\t%s\n' "$slug" "${name:-$slug}" \
+            "$([[ $slug == "$cur" ]] && echo 1 || echo 0)" "$widgets"
+    done
+    ;;
+esac
         base=${f##*/}; key=${base%.*}
         # "shannon-entropy" -> "Shannon Entropy", as wall-pick named them.
         name=$(sed -E 's/[-_]+/ /g; s/\b(.)/\u\1/g' <<<"$key")
         printf '%s\t%s\t%s\t%s\n' "$f" "$name" "$(thumb "$f" "$theme-$key")" \
             "$([[ $(realpath -q "$f") == "$(realpath -q "$cur")" ]] && echo 1 || echo 0)"
+    done
+    ;;
+panel)
+    cur=$(state PANEL)
+    for f in "$THEME_DIR"/panels/*.sh; do
+        slug=${f##*/}; slug=${slug%.sh}
+        # bash, for the PANEL_WIDGETS array.
+        line=$(bash -c 'set +u; . "$1" 2>/dev/null; printf "%s\t%s" "$NAME" "${PANEL_WIDGETS[*]}"' _ "$f")
+        name=${line%%$'\t'*}; widgets=${line#*$'\t'}
+        printf '%s\t%s\t-\t%s\t%s\n' "$slug" "${name:-$slug}" \
+            "$([[ $slug == "$cur" ]] && echo 1 || echo 0)" "$widgets"
     done
     ;;
 esac
