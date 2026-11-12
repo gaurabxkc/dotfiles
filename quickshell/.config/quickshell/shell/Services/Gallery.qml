@@ -57,10 +57,11 @@ Singleton {
         open = true;
     }
 
+    // Circular: past the last item comes the first again.
     function move(d) {
         const n = items.length;
         if (n)
-            index = Math.max(0, Math.min(n - 1, index + d));
+            index = ((index + d) % n + n) % n;
     }
 
     function apply() {

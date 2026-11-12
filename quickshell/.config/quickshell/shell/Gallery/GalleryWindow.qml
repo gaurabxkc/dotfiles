@@ -130,12 +130,20 @@ PanelWindow {
                 required property var modelData
                 required property int index
 
-                readonly property int d: index - Gallery.index
+                // Signed distance from the centre the short way round the
+                // circle, so the first item sits just right of the last.
+                readonly property int n: Gallery.items.length
+                readonly property int d: {
+                    let k = ((index - Gallery.index) % n + n) % n;
+                    return k > n / 2 ? k - n : k;
+                }
                 readonly property int ad: Math.abs(d)
                 readonly property bool centre: d === 0
                 readonly property real s: centre ? 1.0 : ad === 1 ? 0.8 : 0.66
 
-                visible: ad <= 3
+                // Two neighbours a side. A card wrapping from one end to the
+                // other does it from out here, hidden, not across the screen.
+                visible: ad <= 2
                 z: 10 - ad
                 width: root.cardW
                 height: root.cardH + 80
