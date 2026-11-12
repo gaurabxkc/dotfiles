@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# qs-dmenu -- `rofi -dmenu`, drawn by the Quickshell picker.
+#
+# Takes rofi's dmenu flags and gives rofi's answer: the chosen line (or its
+# index with -format i) on stdout and exit 0, or exit 1 when dismissed. So a
+# script switches from rofi by changing one word, and back the same way.
+#
+# If the shell is not running or does not answer, it runs rofi itself with the
+# same arguments and input -- a broken shell never leaves you without menus.
+#
+#   understood   -dmenu -i -p -no-custom -password -lines -format i
+#                -display-columns N -show-icons, and \0icon\x1f rows
+#   ignored      -theme, -theme-str, -selected-row and anything else
+set -uo pipefail
+
+args=("$@")
+flags=()
+i=0
+while (( i < $# )); do
+    a=${args[i]}
+    case $a in
+        -password)        flags+=(password) ;;
+        -no-custom)       flags+=(no-custom) ;;
+        -lines|-l)        (( i++ )); [[ ${args[i]-} == 0 ]] && flags+=(lines0) ;;
+        -format)          (( i++ )); [[ ${args[i]-} == i ]] && flags+=(format-i) ;;
+        -display-columns) (( i++ )); flags+=("cols${args[i]-0}") ;;
+        -p|-theme|-theme-str|-mesg|-selected-row|-filter|-sep)
+                          (( i++ )) ;;
+    esac
+    (( i++ ))
+done
+[[ ${QS_DMENU_MODE-} == clip ]] && flags+=(clip)
+
+dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/qs-dmenu.XXXXXX") || exec rofi "$@"
+trap 'rm -rf "$dir"' EXIT
+cat > "$dir/in"
+mkfifo -m 600 "$dir/out"
+
+fallback() { rofi "${args[@]}" < "$dir/in"; exit $?; }
+
+if ! qs -c shell ipc call picker dmenu "$dir/in" "$dir/out" "${flags[*]}" >/dev/null 2>&1; then
+    fallback
+fi
+
+# Read the answer. Opened read-write so the open never blocks, and polled so
+# that if the shell dies while the menu is up this falls back instead of
+# waiting forever.
+exec 3<>"$dir/out"
+status=""
+while :; do
+    if IFS= read -r -t 1 -u 3 status; then
+        break
+    fi
+    pgrep -x qs >/dev/null || fallback
+done
+IFS= read -r -t 1 -u 3 line || line=""
+
+[[ $status == ok ]] || exit 1
+printf '%s\n' "$line"

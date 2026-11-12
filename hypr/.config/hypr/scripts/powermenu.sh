@@ -22,7 +22,7 @@ options="$(
 
 # -no-custom: only the five entries are selectable, so a stray Enter on typed
 # text can't fall through to the case below unmatched.
-choice=$(printf '%s\n' "$options" | rofi -dmenu -i -p "Power" -no-custom) || exit 0
+choice=$(printf '%s\n' "$options" | ~/.config/quickshell/bin/qs-dmenu -dmenu -i -p "Power" -no-custom) || exit 0
 
 case "$choice" in
     # loginctl, not hyprlock: see the note on the lock bind in modules/binds.lua

@@ -16,8 +16,10 @@ local fileManager = "nemo"
 -- quickshell/ is kept as dormant code rather than a runtime option. See
 -- docs/19.
 
-local launcher = "rofi -show drun -show-icons"
-local runner = "rofi -show run"
+-- The launcher and run prompt are the Quickshell picker's (stage 5, docs/21).
+-- Back to rofi: "rofi -show drun -show-icons" and "rofi -show run".
+local launcher = "qs -c shell ipc call picker drun"
+local runner = "qs -c shell ipc call picker run"
 local browser = "brave"
 local youtube = browser .. " --app=https://youtube.com"
 -- local spotify = browser .. " --app=https://spotify.com"

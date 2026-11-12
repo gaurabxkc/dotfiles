@@ -160,7 +160,11 @@ hl.layer_rule({
 	name = "quickshell-launcher",
 	match = { namespace = "quickshell:launcher" },
 	blur = true,
-	animation = "popin 80%",
+	-- The window covers the screen so a click outside can close it; without
+	-- a threshold the whole desktop behind it was blurred, not just the card.
+	ignore_alpha = 0.6,
+	-- The picker animates itself (Config/Extras.qml), so the compositor does not.
+	no_anim = true,
 })
 
 hl.layer_rule({

@@ -7,6 +7,7 @@ import "root:/Config"
 import "root:/Bar"
 import "root:/Notifications"
 import "root:/Panel"
+import "root:/Picker"
 
 // Two settings the bar depends on, both found by comparing captures:
 //
@@ -44,6 +45,11 @@ ShellRoot {
     }
 
     Centre {
+        modelData: Quickshell.screens[0]
+    }
+
+    // Stage 5: the launcher and every menu.
+    PickerWindow {
         modelData: Quickshell.screens[0]
     }
 

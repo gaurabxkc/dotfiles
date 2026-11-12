@@ -1,0 +1,267 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import "root:/Config"
+import "root:/Services"
+import "root:/Widgets"
+
+// The launcher and every menu: one window in the shell's Style.
+//
+// A search field and a list, 660 wide, 120px under the bar -- the size and
+// place rofi's Spotlight had -- drawn with Style's surfaces, corners, type
+// and accent-bar selection so it matches the bar, panel and menus.
+PanelWindow {
+    id: root
+
+    required property var modelData
+    screen: modelData
+
+    WlrLayershell.namespace: "quickshell:launcher"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: Picker.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    color: "transparent"
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: 0
+
+    // Kept mapped through the closing animation.
+    property real shownness: Picker.open ? 1 : 0
+    Behavior on shownness {
+        enabled: Extras.pickerAnimation
+        NumberAnimation {
+            duration: Style.fast
+            easing.type: Easing.OutCubic
+        }
+    }
+    visible: Picker.open || shownness > 0.01
+
+    readonly property int visibleRows: 7
+    readonly property real rowH: 40
+
+    // A click outside closes it, as rofi did.
+    TapHandler {
+        onTapped: Picker.cancel()
+    }
+
+    RectangularShadow {
+        anchors.fill: card
+        radius: card.radius
+        offset.y: 4
+        blur: 18
+        color: Style.shadow
+        opacity: card.opacity
+        scale: card.scale
+    }
+
+    Rectangle {
+        id: card
+
+        x: Math.round((parent.width - width) / 2)
+        y: 120
+        width: 660
+        height: column.implicitHeight + 16
+        radius: Style.rLarge
+        color: Style.s0
+        border.width: Style.outlineWidth
+        border.color: Style.outline
+        opacity: root.shownness
+        scale: Extras.pickerAnimation ? 0.97 + 0.03 * root.shownness : 1
+        transformOrigin: Item.Top
+
+        // Swallow clicks so they do not reach the close-on-outside handler.
+        TapHandler {}
+
+        Column {
+            id: column
+
+            x: 8
+            y: 8
+            width: parent.width - 16
+            spacing: 4
+
+            // --- the search field ------------------------------------------
+            Rectangle {
+                width: parent.width
+                height: 44
+                radius: Style.rMedium
+                color: Style.s1
+
+                Text {
+                    x: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Picker.password ? "\u{F033E}" : Picker.mode === "run" ? "\u{F018D}" : "\u{F0349}"
+                    font.family: Style.symbols
+                    font.pixelSize: 16
+                    color: Style.inkDim
+                    renderType: Text.QtRendering
+                }
+
+                TextInput {
+                    id: input
+
+                    x: 42
+                    width: parent.width - 56
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.family: Style.font
+                    font.pixelSize: Style.title
+                    color: Style.ink
+                    selectionColor: Style.onFill
+                    selectedTextColor: Style.ink
+                    renderType: Text.QtRendering
+                    clip: true
+                    echoMode: Picker.password ? TextInput.Password : TextInput.Normal
+                    focus: Picker.open
+                    onTextEdited: Picker.query = text
+
+                    Connections {
+                        target: Picker
+                        function onOpenChanged() {
+                            if (Picker.open) {
+                                input.text = "";
+                                input.forceActiveFocus();
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: input.text === ""
+                        text: Picker.password ? "Password" : Picker.mode === "run" ? "Run a command" : "Search"
+                        font: input.font
+                        color: Style.inkDim
+                        renderType: Text.QtRendering
+                    }
+
+                    Keys.onPressed: event => {
+                        const ctrl = event.modifiers & Qt.ControlModifier;
+                        if (event.key === Qt.Key_Escape) {
+                            Picker.cancel();
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            Picker.accept();
+                        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && (event.key === Qt.Key_J || event.key === Qt.Key_N))) {
+                            Picker.move(1);
+                        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && (event.key === Qt.Key_K || event.key === Qt.Key_P))) {
+                            Picker.move(-1);
+                        } else if (event.key === Qt.Key_PageDown) {
+                            Picker.current = Math.min(Picker.shown.length - 1, Picker.current + root.visibleRows);
+                        } else if (event.key === Qt.Key_PageUp) {
+                            Picker.current = Math.max(0, Picker.current - root.visibleRows);
+                        } else {
+                            return;
+                        }
+                        event.accepted = true;
+                    }
+                }
+            }
+
+            // --- the list -----------------------------------------------------
+            ListView {
+                id: list
+
+                visible: count > 0
+                width: parent.width
+                height: Math.min(count, root.visibleRows) * root.rowH + (count > 0 ? 4 : 0)
+                topMargin: 4
+                clip: true
+                interactive: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: Picker.open ? Picker.shown : []
+                currentIndex: Picker.current
+                highlightMoveDuration: 0
+                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+
+                delegate: Item {
+                    id: row
+
+                    required property var modelData
+                    required property int index
+                    readonly property bool sel: index === Picker.current
+                    readonly property bool hasIcon: !!modelData.icon
+                    readonly property bool hasGlyph: !!modelData.glyph
+
+                    width: list.width
+                    height: root.rowH
+
+                    // Selection: the raised row with the accent bar.
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.topMargin: 2
+                        anchors.bottomMargin: 2
+                        radius: Style.rSmall
+                        color: row.sel ? Style.selectFill : hover.hovered ? Style.s1 : "transparent"
+
+                        Rectangle {
+                            visible: row.sel
+                            x: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Style.selectBarWidth
+                            height: parent.height - 14
+                            radius: width / 2
+                            color: Style.selectBar
+                        }
+                    }
+
+                    IconImage {
+                        visible: row.hasIcon
+                        x: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitSize: 20
+                        source: !row.hasIcon ? "" : String(row.modelData.icon).startsWith("/") ? "file://" + row.modelData.icon : Quickshell.iconPath(row.modelData.icon, true)
+                    }
+
+                    Text {
+                        visible: row.hasGlyph
+                        x: 15
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.glyph || ""
+                        font.family: Style.symbols
+                        font.pixelSize: 16
+                        color: Style.accent
+                        renderType: Text.QtRendering
+                    }
+
+                    Txt {
+                        x: row.hasIcon || row.hasGlyph ? 44 : 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.text
+                        px: Style.body
+                        color: Style.ink
+                        wrapWidth: list.width - x - (hint.visible ? hint.implicitWidth + 30 : 14)
+                        maxLines: 1
+                    }
+
+                    Txt {
+                        id: hint
+                        visible: !!row.modelData.hint
+                        anchors.right: parent.right
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.hint || ""
+                        px: Style.small
+                        color: Style.inkDim
+                    }
+
+                    HoverHandler {
+                        id: hover
+                    }
+
+                    // One click picks it -- rofi wanted a double click.
+                    TapHandler {
+                        onTapped: {
+                            Picker.current = row.index;
+                            Picker.accept();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

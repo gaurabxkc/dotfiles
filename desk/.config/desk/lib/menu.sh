@@ -12,16 +12,21 @@ BACK="←  Back"
 # -no-custom is deliberate, copied from powermenu.sh: without it a stray Enter
 # on typed text returns that text, which then falls through every case arm
 # unmatched and the script exits having silently done nothing.
+# The picker is the Quickshell shell's (stage 5, docs/21). qs-dmenu takes
+# rofi's dmenu flags and falls back to rofi itself if the shell is down, so
+# going back to rofi is setting DMENU=rofi.
+DMENU=${DMENU:-$HOME/.config/quickshell/bin/qs-dmenu}
+
 menu() {
     local prompt="$1" entries="$2"; shift 2
-    printf '%s\n' "$entries" | rofi -dmenu -i -p "$prompt" -no-custom "$@"
+    printf '%s\n' "$entries" | "$DMENU" -dmenu -i -p "$prompt" -no-custom "$@"
 }
 
 # ask <prompt> -- free text, so -no-custom must NOT be set here.
-ask() { rofi -dmenu -p "$1" -lines 0; }
+ask() { "$DMENU" -dmenu -p "$1" -lines 0 < /dev/null; }
 
 # getpass <prompt>
-getpass() { rofi -dmenu -password -p "$1" -lines 0; }
+getpass() { "$DMENU" -dmenu -password -p "$1" -lines 0 < /dev/null; }
 
 # confirm <question> -- returns 0 on Yes. Defaults to No: the cursor starts on
 # the first entry, so the destructive answer is never one blind Enter away.

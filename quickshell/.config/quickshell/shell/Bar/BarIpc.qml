@@ -53,6 +53,24 @@ Scope {
         }
     }
 
+    // qs-dmenu and the launcher keybinds.
+    IpcHandler {
+        target: "picker"
+
+        function dmenu(file: string, fifo: string, flags: string): void {
+            Picker.dmenu(file, fifo, flags);
+        }
+        function drun(): void {
+            Picker.show("drun");
+        }
+        function run(): void {
+            Picker.show("run");
+        }
+        function close(): void {
+            Picker.cancel();
+        }
+    }
+
     IpcHandler {
         target: "theme"
 
