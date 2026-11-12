@@ -9,6 +9,7 @@ import "root:/Notifications"
 import "root:/Panel"
 import "root:/Picker"
 import "root:/Osd"
+import "root:/Wallpaper"
 
 // Two settings the bar depends on, both found by comparing captures:
 //
@@ -24,7 +25,17 @@ import "root:/Osd"
 // control centre. The launcher and menus are still rofi's; the August code
 // for them (Launcher/, Menus/, Ipc/) stays on disk unloaded until stage 5.
 ShellRoot {
-    BarIpc {}
+    BarIpc {
+        wallpapers: walls
+    }
+
+    // The wallpaper, on the background layer (replacing awww-daemon).
+    Variants {
+        id: walls
+        model: Quickshell.screens
+
+        WallpaperWindow {}
+    }
 
     // One bar per monitor. Bar.qml declares modelData as required and binds it
     // to `screen` itself, so Variants has nothing left to wire up here.

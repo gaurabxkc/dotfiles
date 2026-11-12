@@ -102,7 +102,10 @@ hl.on("hyprland.start", function()
 	}, " ; "))
 	-- hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 20")
 	hl.exec_cmd("udiskie")
-	hl.exec_cmd("awww-daemon")
+	-- The wallpaper is drawn by the Quickshell shell now (stage 6, docs/21).
+	-- To go back to awww, uncomment this; wall-set and theme-set fall back
+	-- to awww by themselves whenever the shell does not answer.
+	-- hl.exec_cmd("awww-daemon")
 
 	-- The two clipboard watchers are cliphist-text.service and
 	-- cliphist-image.service (this repo's systemd package), brought up with the

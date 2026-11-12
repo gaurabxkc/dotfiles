@@ -10,6 +10,11 @@ import "root:/Services"
 //   qs -c shell ipc call panel toggle       SUPER+A, the bell
 //   qs -c shell ipc call notifs dnd         toggle Do Not Disturb; prints it
 Scope {
+    id: ipcRoot
+
+    // The wallpaper windows, one per screen, handed in by shell.qml.
+    property var wallpapers: null
+
     IpcHandler {
         target: "bar"
 
@@ -50,6 +55,16 @@ Scope {
         }
         function clear(): void {
             Notifs.clearAll();
+        }
+    }
+
+    // theme-set and wall-set.
+    IpcHandler {
+        target: "wallpaper"
+
+        function set(path: string): void {
+            for (let i = 0; i < wallpapers.instances.length; i++)
+                wallpapers.instances[i].override = path;
         }
     }
 

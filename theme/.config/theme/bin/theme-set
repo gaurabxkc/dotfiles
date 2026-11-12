@@ -2081,12 +2081,15 @@ set_wallpaper() {
         warn "wallpaper: none in $WALLPAPER_DIR/$THEME/ -- skipped"
         return
     fi
-    if ! command -v awww >/dev/null; then
-        warn "wallpaper: awww not found, skipped"; return
+    # The Quickshell shell draws the wallpaper; awww is the fallback for
+    # when the shell is not running.
+    if qs -c shell ipc call wallpaper set "$WALLPAPER" >/dev/null 2>&1; then
+        ok "wallpaper: $(basename "$WALLPAPER")"
+    elif command -v awww >/dev/null && awww img "$WALLPAPER" >/dev/null 2>&1; then
+        ok "wallpaper: $(basename "$WALLPAPER") (awww)"
+    else
+        warn "wallpaper: neither the shell nor awww could set it"
     fi
-    awww img "$WALLPAPER" >/dev/null 2>&1 \
-        && ok "wallpaper: $(basename "$WALLPAPER")" \
-        || warn "wallpaper: awww failed to set image"
 }
 
 # ======================================================================

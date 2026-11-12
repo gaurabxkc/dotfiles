@@ -109,12 +109,16 @@ esac
 # working directories, so a relative one would break them.
 TARGET=$(realpath -- "$TARGET") || exit 1
 
-if ! command -v awww >/dev/null; then
-    echo "wall-set: awww not found" >&2
+# The Quickshell shell draws the wallpaper (Wallpaper/WallpaperWindow.qml).
+# awww is the fallback for when the shell is not running.
+if qs -c shell ipc call wallpaper set "$TARGET" >/dev/null 2>&1; then
+    :
+elif command -v awww >/dev/null && awww img "$TARGET" >/dev/null 2>&1; then
+    :
+else
+    echo "wall-set: neither the shell nor awww could set the wallpaper" >&2
     exit 1
 fi
-awww img "$TARGET" >/dev/null 2>&1 \
-    || { echo "wall-set: awww failed to set image" >&2; exit 1; }
 
 # Keep the lock screen on the same image. Non-fatal: a missing layout just
 # means hyprlock keeps whatever it had.
