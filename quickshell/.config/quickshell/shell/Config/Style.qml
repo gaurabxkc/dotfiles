@@ -65,6 +65,10 @@ Singleton {
 
     // --- selection: a raised row with a short accent bar on its left -------------
     readonly property color selectFill: s3
+    // Menus, the launcher and the active workspace use a solid accent fill
+    // with dark text instead (the user's choice, 2026-11-14).
+    readonly property color menuFill: accent
+    readonly property color menuInk: Theme.onPrimary
     readonly property color selectBar: accent
     readonly property real selectBarWidth: 3
     // toggles that are on: an accent wash, accent glyph

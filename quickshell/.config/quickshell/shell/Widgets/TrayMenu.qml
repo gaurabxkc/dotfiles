@@ -111,6 +111,8 @@ PopupWindow {
                 readonly property var entry: modelData
                 readonly property bool sep: entry.isSeparator
                 readonly property bool on: entry.enabled && !sep
+                // The row under the pointer, drawn in the menu fill.
+                readonly property bool lit: on && hover.hovered
 
                 width: col.width
                 height: sep ? 9 : root.pitch
@@ -133,7 +135,7 @@ PopupWindow {
                     anchors.fill: parent
                     visible: !row.sep && row.on && hover.hovered
                     radius: Style.rSmall
-                    color: Style.selectFill
+                    color: Style.menuFill
 
                     Rectangle {
                         x: 4
@@ -141,6 +143,7 @@ PopupWindow {
                         width: Style.selectBarWidth
                         height: parent.height - 14
                         radius: width / 2
+                        visible: false
                         color: Style.selectBar
                     }
                 }
@@ -169,7 +172,7 @@ PopupWindow {
                     layer.enabled: String(row.entry.icon).indexOf("-symbolic") !== -1
                     layer.effect: MultiEffect {
                         colorization: 1
-                        colorizationColor: row.on ? root.ink : root.inkOff
+                        colorizationColor: row.lit ? Style.menuInk : row.on ? root.ink : root.inkOff
                         brightness: 1
                     }
                 }
@@ -181,7 +184,7 @@ PopupWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     // GTK menu mnemonics: "_Edit" draws as "Edit".
                     text: row.entry.text.replace(/_(.)/g, "$1")
-                    color: row.on ? root.ink : root.inkOff
+                    color: row.lit ? Style.menuInk : row.on ? root.ink : root.inkOff
                     font.family: Style.font
                     font.pixelSize: Math.round(root.fontPx)
                     renderType: Text.QtRendering
@@ -193,7 +196,7 @@ PopupWindow {
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     text: "›"
-                    color: row.on ? root.ink : root.inkOff
+                    color: row.lit ? Style.menuInk : row.on ? root.ink : root.inkOff
                     font.pixelSize: 14
                 }
 

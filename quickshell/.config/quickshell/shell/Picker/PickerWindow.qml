@@ -202,10 +202,10 @@ PanelWindow {
                         anchors.topMargin: 2
                         anchors.bottomMargin: 2
                         radius: Style.rSmall
-                        color: row.sel ? Style.selectFill : hover.hovered ? Style.s1 : "transparent"
+                        color: row.sel ? Style.menuFill : hover.hovered ? Style.s1 : "transparent"
 
                         Rectangle {
-                            visible: row.sel
+                            visible: false
                             x: 4
                             anchors.verticalCenter: parent.verticalCenter
                             width: Style.selectBarWidth
@@ -248,7 +248,7 @@ PanelWindow {
                         text: row.modelData.glyph || ""
                         font.family: Style.symbols
                         font.pixelSize: 16
-                        color: Style.accent
+                        color: row.sel ? Style.menuInk : Style.accent
                         renderType: Text.QtRendering
                     }
 
@@ -257,7 +257,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.text
                         px: Style.body
-                        color: Style.ink
+                        color: row.sel ? Style.menuInk : Style.ink
                         wrapWidth: list.width - x - (hint.visible ? hint.implicitWidth + 30 : 14)
                         maxLines: 1
                     }
@@ -270,7 +270,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.hint || ""
                         px: Style.small
-                        color: Style.inkDim
+                        color: row.sel ? Style.a(Style.menuInk, 0.7) : Style.inkDim
                     }
 
                     HoverHandler {
