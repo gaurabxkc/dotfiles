@@ -139,10 +139,10 @@ PanelWindow {
                     width: tabLabel.implicitWidth + 28
                     height: 28
                     radius: Style.rSmall
-                    color: sel ? Style.selectFill : tabHover.hovered ? Style.s1 : "transparent"
+                    color: sel ? Style.menuFill : tabHover.hovered ? Style.s1 : "transparent"
 
                     Rectangle {
-                        visible: tabItem.sel
+                        visible: false
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 3
@@ -159,7 +159,7 @@ PanelWindow {
                         text: Gallery.titles[tabItem.modelData]
                         px: Style.body
                         weight: tabItem.sel ? Style.strong : Style.regular
-                        color: tabItem.sel ? Style.ink : Style.inkSoft
+                        color: tabItem.sel ? Style.menuInk : Style.inkSoft
                     }
 
                     HoverHandler {

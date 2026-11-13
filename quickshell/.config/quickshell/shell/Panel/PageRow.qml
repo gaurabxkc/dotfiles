@@ -20,13 +20,17 @@ Item {
     width: parent ? parent.width : 0
     height: 46 + more.implicitHeight
 
+    // The connected network or device takes the menu fill, like the
+    // selected row in menus. Only the row itself: the password field or
+    // buttons that open under it stay on the panel's own surface.
     Rectangle {
-        anchors.fill: parent
+        width: parent.width
+        height: 46
         radius: Style.rSmall
-        color: root.active ? Style.selectFill : hover.hovered ? Style.s1 : "transparent"
+        color: root.active ? Style.menuFill : hover.hovered ? Style.s1 : "transparent"
 
         Rectangle {
-            visible: root.active
+            visible: false
             x: 4
             y: 12
             width: Style.selectBarWidth
@@ -44,7 +48,7 @@ Item {
         text: root.glyph
         font.family: Style.symbols
         font.pixelSize: 16
-        color: root.active ? Style.accent : root.dim ? Style.inkDim : Style.ink
+        color: root.active ? Style.menuInk : root.dim ? Style.inkDim : Style.ink
         renderType: Text.QtRendering
     }
 
@@ -58,7 +62,7 @@ Item {
             text: root.title
             px: Style.body
             weight: root.active ? Style.strong : Style.regular
-            color: root.dim ? Style.inkSoft : Style.ink
+            color: root.active ? Style.menuInk : root.dim ? Style.inkSoft : Style.ink
             wrapWidth: parent.width
             maxLines: 1
         }
@@ -67,7 +71,7 @@ Item {
             visible: root.detail !== ""
             text: root.detail
             px: Style.small
-            color: Style.inkDim
+            color: root.active ? Style.a(Style.menuInk, 0.7) : Style.inkDim
             wrapWidth: parent.width
             maxLines: 1
         }
@@ -81,7 +85,7 @@ Item {
         y: 23 - height / 2
         text: root.hint
         px: Style.small
-        color: Style.inkDim
+        color: root.active ? Style.a(Style.menuInk, 0.7) : Style.inkDim
     }
 
     HoverHandler {
