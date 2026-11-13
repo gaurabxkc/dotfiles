@@ -39,6 +39,9 @@ Item {
     // Wrapping: give a width and the text wraps to it.
     property real wrapWidth: 0
     property int maxLines: 0
+    // Space above and below, for text that stands alone in a Column.
+    property real topPadding: 0
+    property real bottomPadding: 0
 
     readonly property int k: 3
     // Segoe names its weights differently from Geist and has no Medium.
@@ -47,8 +50,8 @@ Item {
     readonly property real descent: fm.descent / k
 
     implicitWidth: (wrapWidth > 0 ? Math.min(inner.implicitWidth, wrapWidth * k) : inner.implicitWidth) / k
-    implicitHeight: (wrapWidth > 0 ? inner.height : inner.implicitHeight) / k
-    baselineOffset: inner.baselineOffset / k
+    implicitHeight: (wrapWidth > 0 ? inner.height : inner.implicitHeight) / k + topPadding + bottomPadding
+    baselineOffset: topPadding + inner.baselineOffset / k
 
     Text {
         id: inner
@@ -67,6 +70,7 @@ Item {
         wrapMode: root.wrapWidth > 0 ? Text.Wrap : Text.NoWrap
         maximumLineCount: root.maxLines > 0 ? root.maxLines : 1000000
         elide: root.maxLines > 0 ? Text.ElideRight : Text.ElideNone
+        y: root.topPadding
         transformOrigin: Item.TopLeft
         scale: 1 / root.k
     }

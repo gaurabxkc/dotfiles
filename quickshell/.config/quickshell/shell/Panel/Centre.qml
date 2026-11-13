@@ -3,6 +3,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
+import Quickshell.Networking
+import Quickshell.Bluetooth
 import "root:/Config"
 import "root:/Services"
 import "root:/Notifications"
@@ -69,7 +71,10 @@ PanelWindow {
 
     // Close on a click outside, and on Escape.
     TapHandler {
-        onTapped: Panel.open = false
+        onTapped: {
+            Panel.open = false;
+            Panel.page = "";
+        }
     }
 
     Item {
@@ -100,6 +105,7 @@ PanelWindow {
         Column {
             id: stackCol
 
+            visible: Panel.page === ""
             x: 16
             y: 22
             width: root.innerWidth
@@ -252,12 +258,14 @@ PanelWindow {
                 visible: root.has("buttons-grid#toggles")
 
                 PanelToggle {
+                    page: "wifi"
                     glyph: "\u{F05A9}"
                     command: "~/.config/sway/scripts/wifi-toggle.sh toggle"
                     updateCommand: "~/.config/sway/scripts/wifi-toggle.sh status"
                     polling: Panel.open
                 }
                 PanelToggle {
+                    page: "bluetooth"
                     glyph: "\u{F00AF}"
                     command: "~/.config/sway/scripts/bluetooth-toggle.sh toggle"
                     updateCommand: "~/.config/sway/scripts/bluetooth-toggle.sh status"
@@ -449,8 +457,112 @@ PanelWindow {
             }
         }
 
+        // --- a page: Wi-Fi or Bluetooth -------------------------------------
+        Item {
+            visible: Panel.page !== ""
+            x: 16
+            y: 22
+            width: root.innerWidth
+            height: panel.height - 22 - 20
+
+            // Header: back, the title, and the radio's own switch.
+            Rectangle {
+                id: pageHead
+                width: parent.width
+                height: 50
+                radius: Look.radiusWidget
+                color: Look.bgWidget
+
+                Rectangle {
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 34
+                    height: 34
+                    radius: Style.rSmall
+                    color: backHover.hovered ? Style.s3 : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\u{F0141}"
+                        font.family: Style.symbols
+                        font.pixelSize: 18
+                        color: Style.ink
+                    }
+                    HoverHandler {
+                        id: backHover
+                    }
+                    TapHandler {
+                        onTapped: Panel.page = ""
+                    }
+                }
+
+                Txt {
+                    x: 50
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Panel.page === "wifi" ? "Wi-Fi" : "Bluetooth"
+                    px: Style.title
+                    weight: Style.strong
+                    color: Style.ink
+                }
+
+                Rectangle {
+                    readonly property bool on: Panel.page === "wifi" ? Networking.wifiEnabled : (Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false)
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 44
+                    height: 24
+                    radius: 12
+                    color: on ? Style.onFill : Style.s2
+                    border.width: Style.outlineWidth
+                    border.color: on ? Style.accent : Style.outline
+
+                    Rectangle {
+                        width: 16
+                        height: 16
+                        radius: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: parent.on ? parent.width - width - 4 : 4
+                        color: parent.on ? Style.accent : Style.inkDim
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: Style.fast
+                            }
+                        }
+                    }
+
+                    TapHandler {
+                        onTapped: {
+                            if (Panel.page === "wifi")
+                                Networking.wifiEnabled = !Networking.wifiEnabled;
+                            else
+                                // Through rfkill, as the Bluetooth toggle does: the radio
+                                // here is normally soft-blocked when off, and BlueZ alone
+                                // cannot power a blocked adapter.
+                                Quickshell.execDetached(["rfkill", (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled) ? "block" : "unblock", "bluetooth"]);
+                        }
+                    }
+                }
+            }
+
+            Loader {
+                y: pageHead.height + 10
+                width: parent.width
+                height: parent.height - y
+                sourceComponent: Panel.page === "wifi" ? wifiPage : Panel.page === "bluetooth" ? btPage : null
+            }
+
+            Component {
+                id: wifiPage
+                WifiPage {}
+            }
+            Component {
+                id: btPage
+                BluetoothPage {}
+            }
+        }
+
         Groups {
-            visible: root.has("notifications")
+            visible: root.has("notifications") && Panel.page === ""
             x: 0
             y: stackCol.y + stackCol.implicitHeight
             width: panel.width

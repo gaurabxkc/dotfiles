@@ -88,7 +88,13 @@ Pill {
 
             TapHandler {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onTapped: (point, button) => Quickshell.execDetached(button === Qt.RightButton ? ["rfkill", "toggle", "bluetooth"] : ["blueman-manager"])
+                // Left: the panel's Bluetooth page. Right: the radio on or off.
+                onTapped: (point, button) => {
+                    if (button === Qt.RightButton)
+                        Quickshell.execDetached(["rfkill", "toggle", "bluetooth"]);
+                    else
+                        Panel.show("bluetooth");
+                }
             }
         }
 
@@ -125,7 +131,7 @@ Pill {
             }
 
             TapHandler {
-                onTapped: Quickshell.execDetached(["sh", "-c", "~/.config/desk/bin/desk-wifi"])
+                onTapped: Panel.show("wifi")
             }
 
             WheelHandler {

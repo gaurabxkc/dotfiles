@@ -22,7 +22,13 @@
 -- quickshell/ is kept as dormant code, alongside sway/ and wezterm/ -- see
 -- docs/19 for what reviving it would take.
 hl.on("hyprland.start", function()
-	hl.exec_cmd("nm-applet")
+	-- Wi-Fi lives in the Quickshell panel now (Panel/WifiPage.qml). Every saved
+	-- network keeps its password in NetworkManager itself (psk-flags 0), so
+	-- nothing needs nm-applet as a secret agent. To go back, uncomment this.
+	-- hl.exec_cmd("nm-applet")
+	-- Still started, but only as the pairing agent BlueZ asks to confirm a new
+	-- device: its tray icon is off (gsettings org.blueman.general plugin-list
+	-- ['!StatusNotifierItem']) and the Quickshell panel is the Bluetooth UI.
 	hl.exec_cmd("blueman-applet")
 
 	-- No waybar here. It is waybar.service now, brought up by the session target

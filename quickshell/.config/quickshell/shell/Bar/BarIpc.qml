@@ -35,6 +35,10 @@ Scope {
         function close(): void {
             Panel.open = false;
         }
+        // "wifi" or "bluetooth": open the panel on that page.
+        function page(name: string): void {
+            Panel.show(name);
+        }
     }
 
     IpcHandler {
