@@ -18,13 +18,14 @@ import "../lib/Fmt.js" as Fmt
 Singleton {
     id: root
 
-    readonly property int interval: 3000
+    // One second while someone is looking, nothing otherwise.
+    readonly property int interval: 1000
 
     // Sampling costs a read of /proc/net/dev every two seconds. A consumer
     // that only needs the rate while it is on screen turns this off the rest
     // of the time; the first sample after it comes back on is discarded as a
     // baseline, since a rate over an unknown gap would be a lie.
-    property bool demand: true
+    property bool demand: false
     onDemandChanged: if (demand)
         last = null
 

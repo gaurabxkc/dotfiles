@@ -113,6 +113,13 @@ Pill {
                 color: root.state === "disabled" ? Theme.error : Theme.secondaryFixedDim
             }
 
+            // The rate sampler runs only while this tooltip can be shown.
+            Binding {
+                target: Net
+                property: "demand"
+                value: netHover.hovered
+            }
+
             HoverHandler {
                 id: netHover
                 onHoveredChanged: if (hovered && root.state === "wifi")

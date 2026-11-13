@@ -22,6 +22,12 @@ PartOf=graphical-session.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+# Lowest priority for CPU and disk: the ~5s of checks (stow -n per package,
+# two pacman queries, a contrast pass over every palette) yield to anything
+# the user is doing, since nothing waits on the result.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
 ExecStartPre=/usr/bin/sleep 20
 # `-` so a non-zero exit (the doctor found something) is not a unit failure.
 # A failed unit here would be self-defeating: the doctor's own systemd section

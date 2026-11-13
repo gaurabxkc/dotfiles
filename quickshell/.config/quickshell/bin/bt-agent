@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""bt-agent -- the Bluetooth pairing agent, replacing blueman-applet.
+
+BlueZ needs an agent to pair: something that confirms a pairing code,
+shows one, or asks for a PIN. Quickshell has no Bluetooth agent of its own,
+so blueman-applet stayed running for this one job (with its tray process,
+~60 MB). This does the same in one small process.
+
+  confirmation      accepted, with the code shown as a notification so it
+                    can be compared with the device's screen
+  display code      shown as a notification (a keyboard asks you to type it)
+  ask for a PIN     asked through the shell's picker (qs-dmenu), as a
+                    password-style field
+  authorise service accepted for paired devices, refused otherwise
+
+Runs as bt-agent.service. Pairing itself is started from the panel's
+Bluetooth page.
+"""
+
+import os
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+AGENT_PATH = "/org/quickshell/BluetoothAgent"
+CAPABILITY = "KeyboardDisplay"
+DMENU = os.path.expanduser("~/.config/quickshell/bin/qs-dmenu")
+
+XML = """
+<node>
+  <interface name="org.bluez.Agent1">
+    <method name="Release"/>
+    <method name="RequestPinCode">
+      <arg type="o" direction="in"/><arg type="s" direction="out"/>
+    </method>
+    <method name="DisplayPinCode">
+      <arg type="o" direction="in"/><arg type="s" direction="in"/>
+    </method>
+    <method name="RequestPasskey">
+      <arg type="o" direction="in"/><arg type="u" direction="out"/>
+    </method>
+    <method name="DisplayPasskey">
+      <arg type="o" direction="in"/><arg type="u" direction="in"/><arg type="q" direction="in"/>
+    </method>
+    <method name="RequestConfirmation">
+      <arg type="o" direction="in"/><arg type="u" direction="in"/>
+    </method>
+    <method name="RequestAuthorization">
+      <arg type="o" direction="in"/>
+    </method>
+    <method name="AuthorizeService">
+      <arg type="o" direction="in"/><arg type="s" direction="in"/>
+    </method>
+    <method name="Cancel"/>
+  </interface>
+</node>
+"""
+
+bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+
+
+def prop(device, name):
+    try:
+        v = bus.call_sync("org.bluez", device, "org.freedesktop.DBus.Properties", "Get",
+                          GLib.Variant("(ss)", ("org.bluez.Device1", name)),
+                          GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, 2000, None)
+        return v.unpack()[0]
+    except GLib.Error:
+        return None
+
+
+def name_of(device):
+    return prop(device, "Alias") or prop(device, "Name") or device.rsplit("/", 1)[-1]
+
+
+def notify(summary, body):
+    subprocess.Popen(["notify-send", "-a", "Bluetooth", "-i", "bluetooth", summary, body],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def ask(prompt):
+    """A typed answer through the shell's picker, or None if dismissed."""
+    try:
+        out = subprocess.run([DMENU, "-dmenu", "-password", "-p", prompt, "-lines", "0"],
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def reject(inv, why="Rejected"):
+    inv.return_dbus_error("org.bluez.Error.Rejected", why)
+
+
+def on_call(_conn, _sender, _path, _iface, method, params, inv):
+    args = params.unpack()
+    if method in ("Release", "Cancel"):
+        inv.return_value(None)
+    elif method == "RequestConfirmation":
+        dev, code = args
+        notify("Pairing with %s" % name_of(dev), "Code %06d — it should match the device" % code)
+        inv.return_value(None)
+    elif method == "DisplayPasskey":
+        dev, code, _typed = args
+        notify("Pairing with %s" % name_of(dev), "Type %06d on it, then Enter" % code)
+        inv.return_value(None)
+    elif method == "DisplayPinCode":
+        dev, pin = args
+        notify("Pairing with %s" % name_of(dev), "Type %s on it, then Enter" % pin)
+        inv.return_value(None)
+    elif method == "RequestPinCode":
+        pin = ask("PIN for %s" % name_of(args[0]))
+        if pin:
+            inv.return_value(GLib.Variant("(s)", (pin,)))
+        else:
+            reject(inv)
+    elif method == "RequestPasskey":
+        key = ask("Passkey for %s" % name_of(args[0]))
+        if key and key.isdigit():
+            inv.return_value(GLib.Variant("(u)", (int(key),)))
+        else:
+            reject(inv)
+    elif method == "RequestAuthorization":
+        inv.return_value(None)
+    elif method == "AuthorizeService":
+        dev, _uuid = args
+        if prop(dev, "Paired") or prop(dev, "Trusted"):
+            inv.return_value(None)
+        else:
+            reject(inv, "Not paired")
+    else:
+        inv.return_dbus_error("org.bluez.Error.NotSupported", method)
+
+
+def register():
+    try:
+        bus.call_sync("org.bluez", "/org/bluez", "org.bluez.AgentManager1", "RegisterAgent",
+                      GLib.Variant("(os)", (AGENT_PATH, CAPABILITY)), None, Gio.DBusCallFlags.NONE, 5000, None)
+        bus.call_sync("org.bluez", "/org/bluez", "org.bluez.AgentManager1", "RequestDefaultAgent",
+                      GLib.Variant("(o)", (AGENT_PATH,)), None, Gio.DBusCallFlags.NONE, 5000, None)
+        print("registered as the default Bluetooth agent", flush=True)
+    except GLib.Error as e:
+        print("could not register: %s" % e.message, file=sys.stderr, flush=True)
+
+
+def main():
+    node = Gio.DBusNodeInfo.new_for_xml(XML)
+    bus.register_object(AGENT_PATH, node.interfaces[0], on_call, None, None)
+    # BlueZ forgets agents when it restarts; register again whenever it
+    # (re)appears on the bus.
+    Gio.bus_watch_name_on_connection(bus, "org.bluez", Gio.BusNameWatcherFlags.NONE,
+                                     lambda *_: register(), None)
+    GLib.MainLoop().run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -26,10 +26,11 @@ hl.on("hyprland.start", function()
 	-- network keeps its password in NetworkManager itself (psk-flags 0), so
 	-- nothing needs nm-applet as a secret agent. To go back, uncomment this.
 	-- hl.exec_cmd("nm-applet")
-	-- Still started, but only as the pairing agent BlueZ asks to confirm a new
-	-- device: its tray icon is off (gsettings org.blueman.general plugin-list
-	-- ['!StatusNotifierItem']) and the Quickshell panel is the Bluetooth UI.
-	hl.exec_cmd("blueman-applet")
+	-- Bluetooth pairing is answered by bt-agent.service (quickshell/bin/bt-agent)
+	-- and the UI is the Quickshell panel. blueman-applet stayed only for the
+	-- agent job and cost ~60 MB with its tray process. To go back, uncomment
+	-- this and disable bt-agent.service (only one default agent wins).
+	-- hl.exec_cmd("blueman-applet")
 
 	-- No waybar here. It is waybar.service now, brought up by the session target
 	-- started below, the same way swaync, hypridle and the cliphist pair already
