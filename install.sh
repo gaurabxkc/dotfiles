@@ -182,7 +182,7 @@ done
 # Enabled here so graphical-session.target owns their lifetime, and so the
 # intended state is recorded rather than living only as a symlink on one laptop.
 USER_ENABLE=(hypridle.service cliphist-text.service cliphist-image.service desk-doctor.service
-             power-osd.service easyeffects.service ee-preset-follow.service
+             power-osd.service speaker-dsp.service
              quickshell.service bt-agent.service)
 for u in "${USER_ENABLE[@]}"; do
   if systemctl --user is-enabled "$u" &>/dev/null; then

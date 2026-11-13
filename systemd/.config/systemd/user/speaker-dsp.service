@@ -1,0 +1,15 @@
+# The speaker DSP chain (pipewire/.config/pipewire/speaker-dsp.conf), run as
+# its own PipeWire filter process, replacing easyeffects.service and
+# ee-preset-follow.service.
+[Unit]
+Description=Speaker DSP (PipeWire filter chain)
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+
+[Service]
+ExecStart=/usr/bin/pipewire -c %h/.config/pipewire/speaker-dsp.conf
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=pipewire.service
