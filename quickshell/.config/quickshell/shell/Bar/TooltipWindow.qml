@@ -25,12 +25,17 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell:tooltip"
     WlrLayershell.layer: WlrLayer.Overlay
 
+    // A strip along the bar's edge, just tall enough for the tooltip, rather
+    // than the whole screen: this window maps on every hover, and a
+    // full-screen one costs ~25 MB of buffers each time.
     anchors {
-        top: true
-        bottom: true
+        top: !root.atBottom
+        bottom: root.atBottom
         left: true
         right: true
     }
+    readonly property bool atBottom: Shell.preview || !Sizing.atTop
+    implicitHeight: Sizing.height + 20 + box.height + 16
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -43,7 +48,7 @@ PanelWindow {
     // Where the pointer is on screen. The bar's own coordinates are measured
     // from its top edge, and the bar may be at the top or, in preview, the
     // bottom of the screen.
-    readonly property real barTop: Shell.preview || !Sizing.atTop ? height - Sizing.height : 0
+    readonly property real barTop: root.atBottom ? height - Sizing.height : 0
     readonly property real pointerY: barTop + (Tooltip.anchorY >= 0 ? Tooltip.anchorY : Sizing.height / 2)
     readonly property bool above: barTop > 0
 

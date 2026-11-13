@@ -16,6 +16,12 @@ local fileManager = "~/.local/bin/strata"
 -- quickshell/ is kept as dormant code rather than a runtime option. See
 -- docs/19.
 
+-- The launcher, run prompt, control centre and Appearance carousel are bound
+-- to the Quickshell shell's global shortcuts (Bar/Shortcuts.qml) below, as
+-- hl.dsp.global("quickshell:<name>"): a keypress goes straight to the running
+-- shell instead of starting a `qs ipc call` process first (~80ms). These
+-- command strings are what to bind instead to go back to rofi and the GTK
+-- pickers.
 -- The launcher and run prompt are the Quickshell picker's (stage 5, docs/21).
 -- Back to rofi: "rofi -show drun -show-icons" and "rofi -show run".
 local launcher = "qs -c shell ipc call picker drun"
@@ -86,15 +92,15 @@ hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(gemini))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(canva))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(discord))
 -- The control centre is Quickshell's now (docs/21, stage 4).
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs -c shell ipc call panel toggle"))
+hl.bind(mainMod .. " + A", hl.dsp.global("quickshell:panel"))
 --
 --
 --
 -- NOTE: not SUPER+N -- that is the special:magic toggle below.
 hl.bind(secondMod .. " + N", hl.dsp.exec_cmd(nightlight))
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(themePicker))
+hl.bind(mainMod .. " + W", hl.dsp.global("quickshell:themes"))
 -- Same carousel one level down: the current theme's wallpapers, palette untouched.
-hl.bind(secondMod .. " + W", hl.dsp.exec_cmd(wallpaperPicker))
+hl.bind(secondMod .. " + W", hl.dsp.global("quickshell:wallpapers"))
 -- Element pickers. Palette and wallpaper get W above because they are the two
 -- everything else hangs off; each remaining element instead gets SUPER+CTRL and
 -- its own initial, because W ran out of modifiers at four and there are more
@@ -103,8 +109,8 @@ hl.bind(secondMod .. " + W", hl.dsp.exec_cmd(wallpaperPicker))
 -- N for the notification panel.
 hl.bind(mainMod .. " + CTRL + B", hl.dsp.exec_cmd(barPicker))
 hl.bind(mainMod .. " + CTRL + R", hl.dsp.exec_cmd(launcherPicker))
-hl.bind(mainMod .. " + CTRL + P", hl.dsp.exec_cmd(promptPicker))
-hl.bind(mainMod .. " + CTRL + N", hl.dsp.exec_cmd(panelPicker))
+hl.bind(mainMod .. " + CTRL + P", hl.dsp.global("quickshell:prompts"))
+hl.bind(mainMod .. " + CTRL + N", hl.dsp.global("quickshell:panels"))
 
 -- Control menu. SUPER+ALT+Space opens the root; the rest jump straight to a
 -- leaf. SUPER+ALT is used throughout because SUPER and SUPER+SHIFT are both
@@ -120,8 +126,8 @@ hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(deskMenu .. " system bluetooth"
 hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(deskMenu .. " system audio"))
 hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(deskMenu .. " system displays"))
 hl.bind(mainMod .. " + ALT + Q", hl.dsp.exec_cmd(powerMenu))
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(launcher))
-hl.bind(secondMod .. " + Space", hl.dsp.exec_cmd(runner))
+hl.bind(mainMod .. " + Space", hl.dsp.global("quickshell:launcher"))
+hl.bind(secondMod .. " + Space", hl.dsp.global("quickshell:runner"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 
 -- Clipboard History

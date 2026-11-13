@@ -1,9 +1,11 @@
+//@ pragma Env QSG_RHI_BACKEND=vulkan
 //@ pragma Env QSG_DISTANCEFIELD_ANTIALIASING=gray
 //@ pragma IconTheme Adwaita
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "root:/Config"
+import "root:/Services"
 import "root:/Bar"
 import "root:/Notifications"
 import "root:/Panel"
@@ -30,6 +32,8 @@ ShellRoot {
     BarIpc {
         wallpapers: walls
     }
+
+    Shortcuts {}
 
     // The wallpaper, on the background layer (replacing awww-daemon).
     Variants {
@@ -67,8 +71,25 @@ ShellRoot {
     PolkitDialog {}
 
     // The theme and wallpaper carousels.
-    GalleryWindow {
-        modelData: Quickshell.screens[0]
+    // Built when opened and released a moment after closing, like the
+    // launcher below: a full-screen window's buffers are ~25 MB to keep
+    // around for something used a few times a day.
+    LazyLoader {
+        active: Gallery.open || galleryHold.running
+        GalleryWindow {
+            modelData: Quickshell.screens[0]
+        }
+    }
+    Timer {
+        id: galleryHold
+        interval: 600
+    }
+    Connections {
+        target: Gallery
+        function onOpenChanged() {
+            if (!Gallery.open)
+                galleryHold.restart();
+        }
     }
 
     // The volume / brightness / mic / power-profile pop-up.
@@ -77,8 +98,24 @@ ShellRoot {
     }
 
     // Stage 5: the launcher and every menu.
-    PickerWindow {
-        modelData: Quickshell.screens[0]
+    LazyLoader {
+        active: Picker.open || pickerHold.running
+        PickerWindow {
+            modelData: Quickshell.screens[0]
+        }
+    }
+    // Kept for the closing animation, and a little longer so a menu chain
+    // (desk-menu into a submenu) reuses the window instead of rebuilding it.
+    Timer {
+        id: pickerHold
+        interval: 1500
+    }
+    Connections {
+        target: Picker
+        function onOpenChanged() {
+            if (!Picker.open)
+                pickerHold.restart();
+        }
     }
 
     // Preview only: a flat strip under the live waybar, matching the one the

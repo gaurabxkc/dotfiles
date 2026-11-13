@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
@@ -30,13 +31,22 @@ PanelWindow {
 
     // The whole screen, so a click outside the panel closes it, as swaync's
     // did. Only the panel itself is painted.
+    // Only as wide as the panel. It used to cover the screen so a click
+    // outside could close it; Hyprland's focus grab does that now, and a
+    // panel-sized window costs a fraction of a full-screen one's buffers.
     anchors {
         top: true
         bottom: true
-        left: true
         right: true
     }
+    implicitWidth: root.innerWidth + 32 + 7.5 + 12
     color: "transparent"
+
+    HyprlandFocusGrab {
+        windows: [root]
+        active: Panel.open
+        onCleared: Panel.dismiss()
+    }
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     // Slides in from the right, as swaync's control centre did.
@@ -71,10 +81,7 @@ PanelWindow {
 
     // Close on a click outside, and on Escape.
     TapHandler {
-        onTapped: {
-            Panel.open = false;
-            Panel.page = "";
-        }
+        onTapped: Panel.dismiss()
     }
 
     Item {
