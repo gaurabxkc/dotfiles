@@ -11,6 +11,7 @@ import "root:/Picker"
 import "root:/Osd"
 import "root:/Wallpaper"
 import "root:/Gallery"
+import "root:/Polkit"
 
 // Two settings the bar depends on, both found by comparing captures:
 //
@@ -60,6 +61,10 @@ ShellRoot {
     Centre {
         modelData: Quickshell.screens[0]
     }
+
+    // The admin-password dialog: the session's polkit agent. Registers only
+    // while hyprpolkitagent is not running (one agent per session).
+    PolkitDialog {}
 
     // The theme and wallpaper carousels.
     GalleryWindow {

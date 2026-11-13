@@ -103,8 +103,11 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd(table.concat({
 		"systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE",
 		"systemctl --user start hyprland-session.target",
-		"systemctl --user reset-failed hyprpolkitagent.service",
-		"systemctl --user start hyprpolkitagent.service",
+		-- The polkit agent is the Quickshell shell's now (Polkit/PolkitDialog.qml).
+		-- Only one agent can register per session, so hyprpolkitagent must not
+		-- start. To go back, uncomment these two lines.
+		-- "systemctl --user reset-failed hyprpolkitagent.service",
+		-- "systemctl --user start hyprpolkitagent.service",
 	}, " ; "))
 	-- hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 20")
 	hl.exec_cmd("udiskie")
