@@ -248,14 +248,31 @@ hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+
+-- ------------------------------------------------------------- lid switch --
+-- Lock the instant the lid closes, from the compositor, instead of waiting for
+-- logind's suspend path (before_sleep_cmd -> loginctl lock-session). That
+-- path is skipped for 30s after every resume (logind HoldoffTimeoutSec) and
+-- races the suspend itself, which showed the old desktop on lid open.
+-- logind still owns suspend; lock.sh's flock makes the second lock request
+-- from hypridle a no-op. Screen goes off 1s later (after hyprlock has drawn)
+-- so the panel is not lit behind a closed lid during the holdoff window --
+-- but only if the lid is STILL closed: a close-open inside that second
+-- otherwise ran dpms off after the open bind's dpms on (black screen).
+-- `locked = true` so the open bind still wakes the screen on the lock screen.
 --
--- No "switch:on:Lid Switch" bind here, deliberately.
---
--- logind already owns the lid (HandleLidSwitch=suspend in
--- /etc/systemd/logind.conf), and hypridle's before_sleep_cmd already runs
--- `loginctl lock-session` on the way into suspend. A bind here made that a
--- *second*, concurrent lock request for the same physical event: both landed
--- on hypridle's lock_cmd, both raced through lock.sh's guard before either had
--- exec'd, and two hyprlocks then fought over the one ext_session_lock_v1.
--- Hyprland grants the lock to one and sends `finished` to the other, which
--- aborts -- that is the hyprlock "crash screen" on lid open.
+-- History: a lid bind was removed in 8d2b784 (2026-08-27) because two
+-- concurrent lock requests both passed lock.sh's old check-then-act guard and
+-- two hyprlocks fought over ext_session_lock_v1 (the "crash screen"). Safe
+-- again since 5c9c2e6: lock.sh's guard is an atomic flock held for hyprlock's
+-- whole life, and the loser exits 0 without killing anything.
+hl.bind(
+	"switch:on:Lid Switch",
+	hl.dsp.exec_cmd([[sh -c '~/.config/hypr/scripts/lock.sh & sleep 1; grep -q closed /proc/acpi/button/lid/*/state && hyprctl dispatch "hl.dsp.dpms({action = \"off\"})"']]),
+	{ locked = true }
+)
+hl.bind(
+	"switch:off:Lid Switch",
+	hl.dsp.exec_cmd([[hyprctl dispatch 'hl.dsp.dpms({action = "on"})']]),
+	{ locked = true }
+)
