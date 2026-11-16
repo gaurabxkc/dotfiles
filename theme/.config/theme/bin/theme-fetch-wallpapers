@@ -46,7 +46,6 @@ SOURCES=(
 "dracula|$RAW/dracula/wallpaper/master/second-collection/leaves/dracula-leaves-6272a4-dark.png|png|dracula-leaves.png"
 "dracula|$RAW/dracula/wallpaper/master/second-collection/soft-waves/dracula-soft-waves-44475a.png|png|dracula-soft-waves.png"
 "dracula|$RAW/dracula/wallpaper/master/second-collection/spooky-minimal/dracula-spooky-44475a.png|png|dracula-spooky.png"
-"dracula|$RAW/yukazakiri/themed-wallpapers/master/dracula/wallhaven-6l27v6.jpg|jpg|contour-lines.jpg"
 "dracula|$RAW/yukazakiri/themed-wallpapers/master/dracula/wallhaven-9o868x.png|png|light-beam.png"
 "dracula|$RAW/yukazakiri/themed-wallpapers/master/dracula/wallhaven-e8e9y8.jpg|jpg|red-crystals.jpg"
 "dracula|$RAW/yukazakiri/themed-wallpapers/master/dracula/wallhaven-vpo228.jpg|jpg|glowing-tree.jpg"
@@ -109,7 +108,6 @@ SOURCES=(
 # files above, K2 is teal-on-navy rather than this palette, shape.png passes on
 # the mean but is 20% bright pixels, and the .webp Minecraft shots are skipped
 # for the same reason as osaka-jade's.
-"rose-pine|$RAW/rose-pine/wallpapers/main/generative/contour-line.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/maze.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/generative/noise-line.png|png"
 "rose-pine|$RAW/rose-pine/wallpapers/main/illustration/16scale.png|png"

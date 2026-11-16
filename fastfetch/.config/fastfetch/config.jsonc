@@ -4,15 +4,15 @@
     "type": "auto",
     "source": "",
     "color": {
-      "1": "#c4a7e7",
-      "2": "#9ccfd8",
-      "3": "#e0def4",
-      "4": "#e0def4",
-      "5": "#908caa",
-      "6": "#f6c177",
-      "7": "#95b1ac",
-      "8": "#9ccfd8",
-      "9": "#c4a7e7"
+      "1": "#cba6f7",
+      "2": "#89b4fa",
+      "3": "#cdd6f4",
+      "4": "#bac2de",
+      "5": "#a6adc8",
+      "6": "#f9e2af",
+      "7": "#a6e3a1",
+      "8": "#94e2d5",
+      "9": "#f5c2e7"
     },
     "width": null,
     "height": null,
@@ -38,10 +38,10 @@
     "hideCursor": false,
     "separator": ": ",
     "color": {
-      "keys": "#c4a7e7",
-      "title": "#9ccfd8",
-      "output": "#e0def4",
-      "separator": "#6e6a86"
+      "keys": "#cba6f7",
+      "title": "#89b4fa",
+      "output": "#bac2de",
+      "separator": "#7f849c"
     },
     "brightColor": true,
     "duration": {
@@ -58,9 +58,9 @@
       "unit": "D",
       "ndigits": 1,
       "color": {
-        "green": "#95b1ac",
-        "yellow": "#f6c177",
-        "red": "#eb6f92"
+        "green": "#a6e3a1",
+        "yellow": "#f9e2af",
+        "red": "#f38ba8"
       },
       "spaceBeforeUnit": "default"
     },
@@ -71,9 +71,9 @@
       ],
       "ndigits": 0,
       "color": {
-        "green": "#95b1ac",
-        "yellow": "#f6c177",
-        "red": "#eb6f92"
+        "green": "#a6e3a1",
+        "yellow": "#f9e2af",
+        "red": "#f38ba8"
       },
       "spaceBeforeUnit": "default",
       "width": 0
@@ -126,9 +126,9 @@
       "keyIcon": "",
       "fqdn": false,
       "color": {
-        "user": "#c4a7e7",
-        "at": "#6e6a86",
-        "host": "#9ccfd8"
+        "user": "#cba6f7",
+        "at": "#7f849c",
+        "host": "#89b4fa"
       }
     },
     {
