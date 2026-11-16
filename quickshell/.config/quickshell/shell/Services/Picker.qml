@@ -261,8 +261,11 @@ Singleton {
                         continue;
                     }
                     const m = line.match(/^(\d+) (.+)$/);
+                    // rofi's runcache line is "count display\x1fcommand";
+                    // keep only the display part or the separator shows up
+                    // in the run list.
                     if (m)
-                        u[part][part === "apps" ? m[2].replace(/\.desktop$/, "") : m[2]] = parseInt(m[1], 10);
+                        u[part][part === "apps" ? m[2].replace(/\.desktop$/, "") : m[2].split("\u001f")[0]] = parseInt(m[1], 10);
                 }
                 root.uses = u;
                 root.save();
