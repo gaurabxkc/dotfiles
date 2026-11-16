@@ -64,14 +64,12 @@ hyprlock/.config/hyprlock/layouts/wall.conf
 # packages (.config/waybar, .config/hypr), where a missing file still resolves
 # into the repo.
 
-# --- Per-machine Hyprland state, written by nwg-displays ---
-# monitors.conf describes THIS laptop's outputs and is rewritten by
-# nwg-displays (desk-monitor -> Arrange); modules/monitors.lua falls back to
-# its built-in defaults when the file is absent, so nothing breaks on a machine
-# that has never run it. workspaces.conf is the same tool's other output and
-# this config never reads it at all.
-hypr/.config/hypr/monitors.conf
-hypr/.config/hypr/workspaces.conf
+# --- Per-machine Hyprland state, written by desk-monitor ---
+# monitors.local.lua holds THIS laptop's display overrides (Displays menu:
+# presets and scale). modules/monitors.lua merges it over its own defaults and
+# uses the defaults alone when it is absent, so nothing breaks on a machine that
+# has never opened the menu.
+hypr/.config/hypr/monitors.local.lua
 
 # --- Nested git repo: ghostty's shader collection ---
 # Cloned from upstream and versioned on its own. It lives inside the ghostty

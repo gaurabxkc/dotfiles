@@ -258,7 +258,7 @@ Singleton {
             { glyph: Icons.wifi[4], label: "Network", sublabel: "pick a network", hint: root.hintFor("menu open wifi"), action: () => push("desk-wifi", "Wi-Fi", wifiItems()) },
             { glyph: Icons.bluetooth, label: "Bluetooth", sublabel: "pair and connect", hint: root.hintFor("menu open bluetooth"), action: () => push("desk-bt", "Bluetooth", btItems()) },
             { glyph: Icons.volume[2], label: "Audio", sublabel: "pavucontrol", hint: root.hintFor("menu open audio"), action: () => exec("pavucontrol") },
-            { glyph: Icons.brightness[2], label: "Displays", sublabel: "nwg-displays", hint: root.hintFor("menu open displays"), action: () => exec("nwg-displays") },
+            { glyph: Icons.brightness[2], label: "Displays", sublabel: "presets and scale", hint: root.hintFor("menu open displays"), action: () => exec("~/.config/desk/bin/desk-monitor") },
             { glyph: Icons.cpu, label: "Power profile", sublabel: "performance / balanced / power-saver", action: () => push("desk-power", "Power profile", powerProfileItems()) },
             { glyph: Icons.clock, label: "Font", sublabel: Theme.state.FONT || "", hint: root.hintFor("menu open font"), action: () => fonts() },
             { glyph: Icons.wsActive, label: "Palette", sublabel: Theme.name, hint: root.hintFor("menu open theme"), action: () => Preview.themes() },
@@ -289,7 +289,7 @@ Singleton {
     }
 
     function displays() {
-        exec("nwg-displays");
+        exec("~/.config/desk/bin/desk-monitor");
     }
 
     function wifiItems() {

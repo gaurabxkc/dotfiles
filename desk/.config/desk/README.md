@@ -18,7 +18,7 @@ Style                          System                      Session
   Wallpaper  → wall-pick         Bluetooth    → bluetoothctl
   Font       → desk-font         Audio        → wpctl
   Bar        → bar-pick          Power        → powerprofilesctl
-  Launcher   → launcher-pick     Displays     → hyprctl + nwg-displays
+  Launcher   → launcher-pick     Displays     → hyprctl
   Prompt     → prompt-pick       Night light  → nightlight.sh
   Panel      → panel-pick
   Wall audit → wall-audit
@@ -71,16 +71,15 @@ because it is the only one that really is a rofi list.
 
 ## Displays
 
-`desk-monitor` writes `~/.config/hypr/monitors.conf` and reloads. It never uses
+`desk-monitor` writes `~/.config/hypr/monitors.local.lua` and reloads. It never uses
 `hyprctl keyword monitor`: runtime keywords are lost on the next `hyprctl
 reload`, and `theme-set` reloads on **every theme switch**, so a keyword-only
 preset would silently revert minutes later.
 
-That file is hyprlang, and this Hyprland config is Lua — so
-`hypr/modules/monitors.lua` parses it back into `hl.monitor()` calls, the same
-way `env.lua` parses `environment.d`. nwg-displays writes the same file, so
-drag-to-arrange and the presets here stay compatible. Delete it to fall back to
-the defaults at the bottom of `monitors.lua`.
+That file is plain Lua returning a list of `hl.monitor()` tables, which
+`hypr/modules/monitors.lua` merges field by field over its defaults — so the
+presets record only position, `disabled` or `mirror`, plus any scale picked in
+the Scale menu. Delete it to fall back to the defaults in `monitors.lua`.
 
 ## Gotchas worth remembering
 
@@ -113,8 +112,9 @@ the defaults at the bottom of `monitors.lua`.
   (`sudo pacman -S power-profiles-daemon` then `sudo systemctl enable --now
   power-profiles-daemon`). Until then the Power profile entry explains that
   rather than failing silently. `tlp` is not used here.
-- **Drag-to-arrange needs `nwg-displays`** (`sudo pacman -S nwg-displays`). The
-  presets and the scale menu work without it.
+- **No drag-to-arrange.** nwg-displays only writes hyprlang, and this config is
+  pure Lua, so layouts come from the presets (left-to-right for Extend). For
+  anything else, edit `monitors.local.lua` or the defaults by hand.
 - **Bluetooth pairing only covers the "just works" case.** A device that needs a
   passkey confirmation has nowhere to display it from a rofi menu; the menu
   offers Blueman for that.

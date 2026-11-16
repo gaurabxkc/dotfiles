@@ -192,10 +192,9 @@ broke touch" when it is really two settings that have to move as one. This is
 the single most common way a Linux rotation setup is half-done.
 
 Scale is read off the live monitor (`hl.get_monitor("eDP-1").scale`) rather than
-hardcoded or re-parsed out of `monitors.conf`. `monitors.lua` already owns
-parsing that file; reading the live value means rotation cannot drift from the
-1.2 the panel actually runs at, and there is no third comma-splitter in the
-config.
+hardcoded or re-read out of `monitors.lua` / `monitors.local.lua`; reading the
+live value means rotation cannot drift from the 1.2 the panel actually runs at,
+whichever layer set it.
 
 ### Why rotation survives a theme switch
 
@@ -377,8 +376,8 @@ squat wide keys under a wasted band of window.
 `osk_height()` now reads the live monitor and gives 30% in landscape (still
 exactly 300, so nothing changed there) and 38% in portrait (~608). Geometry
 comes off `hyprctl monitors` rather than being hardcoded, for the same reason
-`DeskTouch.rotate()` reads `hl.get_monitor().scale` instead of re-parsing
-`monitors.conf` — the panel runs at scale 1.2 today and this must not silently
+`DeskTouch.rotate()` reads `hl.get_monitor().scale` instead of re-reading the
+monitor config — the panel runs at scale 1.2 today and this must not silently
 drift if that changes. It falls back to 300 if `jq` or `hyprctl` is missing, so
 a keyboard still appears on a broken desktop.
 

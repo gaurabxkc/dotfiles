@@ -60,8 +60,8 @@ HANDLE_MATCH="^[^ ]*waybar -c [^ ]*osk-handle[.]jsonc"
 # proportionally taller keyboard, which is what every phone does.
 #
 # Geometry is read off the live monitor rather than hardcoded, for the same
-# reason DeskTouch.rotate() reads hl.get_monitor().scale instead of re-parsing
-# monitors.conf: the panel runs at scale 1.2 today and this must not silently
+# reason DeskTouch.rotate() reads hl.get_monitor().scale instead of re-reading
+# the monitor config: the panel runs at scale 1.2 today and this must not silently
 # drift if that changes. Falls back to the old 300 if hyprctl or jq is missing,
 # so a keyboard still appears on a broken desktop.
 osk_height() {

@@ -42,11 +42,11 @@ menu and the keys cannot drift apart.
 
 ## Displays
 
-`desk-monitor` owns `~/.config/hypr/monitors.conf`, and so does nwg-displays.
-It is hyprlang; this config is Lua, so `hypr/modules/monitors.lua` parses it
-back into `hl.monitor()` calls — the same trick `env.lua` uses on
-`environment.d`, for the same reason. Delete the file to fall back to the
-defaults at the bottom of `monitors.lua`.
+`desk-monitor` owns `~/.config/hypr/monitors.local.lua`: plain Lua that returns
+a list of `hl.monitor()` tables. `hypr/modules/monitors.lua` merges each entry
+field by field over its own defaults, so an entry names only what it changes
+(`{ output = "HDMI-A-1", scale = "1.5" }`). Delete the file — or pick Reset to
+defaults — to run on the defaults in `monitors.lua` alone.
 
 Nothing here uses `hyprctl keyword monitor`: those are runtime-only and
 `theme-set` runs `hyprctl reload` on every theme switch, so a keyword-only
@@ -54,13 +54,12 @@ layout would silently revert.
 
 ## Needs installing
 
-Two entries degrade to a notification explaining the install rather than
+One entry degrades to a notification explaining the install rather than
 failing silently:
 
 ```sh
 sudo pacman -S power-profiles-daemon
 sudo systemctl enable --now power-profiles-daemon   # Power → Power profile
-sudo pacman -S nwg-displays                         # Displays → Arrange
 ```
 
 ## See also

@@ -76,7 +76,6 @@ npm
 ntfs-3g
 nvm
 nvme-cli
-nwg-displays
 nwg-look
 obsidian
 opencv

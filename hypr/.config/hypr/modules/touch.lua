@@ -122,11 +122,10 @@ end
 -- somewhere else -- touch the left edge, click the top. It reads as "rotation
 -- broke touch" when it is really two settings that must move as one.
 --
--- Scale comes off the live monitor rather than being hardcoded or re-parsed out
--- of monitors.conf. That file is nwg-displays' output and monitors.lua already
--- owns parsing it; reading hl.get_monitor().scale means this cannot drift from
--- whatever the panel is actually running at (1.2 today), and there is no third
--- comma-splitter in the config.
+-- Scale comes off the live monitor rather than being hardcoded or re-read out
+-- of monitors.lua / monitors.local.lua. Reading hl.get_monitor().scale means
+-- this cannot drift from whatever the panel is actually running at (1.2 today),
+-- whichever of the two layers set it.
 function DeskTouch.rotate(transform)
 	transform = tonumber(transform) or 0
 	transform = transform % 4
@@ -191,7 +190,7 @@ local TABLET_PROFILE = {
 -- the snapshot goes stale the moment theme-set reloads with different values.
 -- `hyprctl reload` re-reads the committed config and is exactly right by
 -- construction -- it is also already the normal apply mechanism here, which is
--- how desk-monitor writes monitors.conf and reloads.
+-- how desk-monitor writes monitors.local.lua and reloads.
 --
 -- No reload loop: reload re-executes this file, DeskTouch.restore() runs, and
 -- with the state file now saying "laptop" it re-applies orientation only.
