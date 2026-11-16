@@ -59,7 +59,7 @@ var apps = [
     { icon: "\u{F0A1E}", exec: "ghostty -e nvim" },
     { icon: "\u{F0E55}", exec: "obsidian" },
     { icon: "\u{F03C6}", exec: "brave --app=https://www.office.com" },
-    { icon: "\u{F07B}", exec: "nemo" },
+    { icon: "\u{F07B}", exec: "$HOME/.local/bin/strata" },
     { icon: "\u{F1BC}", exec: "spotify-launcher" },
     { icon: "\u{E658}", exec: "brave" },
 ];
@@ -76,6 +76,7 @@ var windows = {
     "org.qbittorrent.qBittorrent": "\u{F063F}",
     "xdg-desktop-portal-gtk": "\u{EF81}",
     "nemo": "\u{F07B}",
+    "io.github.lgse.Strata": "\u{F07B}",
     "imv": "\u{F0104}",
     "swappy": "\u{F0104}",
     "org.gnome.FileRoller": "\u{F410}",

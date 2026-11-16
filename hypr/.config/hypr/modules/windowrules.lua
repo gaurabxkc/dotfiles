@@ -49,6 +49,17 @@ hl.window_rule({
 	size = { 820, 560 },
 	center = true,
 })
+-- Strata's open/save dialog (it is the FileChooser portal backend). Tiled, it
+-- took the whole workspace like a normal window; a dialog should float.
+-- Logical pixels again: 1100x700 of the 1600x1000 logical panel.
+hl.window_rule({
+	name = "strata-file-chooser",
+	match = { class = "^(io\\.github\\.lgse\\.Strata\\.FileChooser)$" },
+
+	float = true,
+	size = { 1100, 700 },
+	center = true,
+})
 hl.window_rule({
 	name = "spotify-rules",
 	match = { class = "^(spotify)$" },

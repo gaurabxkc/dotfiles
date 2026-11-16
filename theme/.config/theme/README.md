@@ -380,7 +380,8 @@ full module library.
 
 **Generated from the palette** (no packages needed): waybar, swaync (imports
 waybar's tokens), hyprland borders/shadow, hyprlock, rofi, btop, starship,
-zathura, and fzf's colours.
+zathura, fzf's colours, and Strata (`~/.config/strata/themes/desk.toml`,
+which Strata re-reads live).
 
 **Generated from the font profile:** `waybar/tokens/fonts.css`, ghostty's
 family/style/size, GTK 2/3/4 `gtk-font-name`, xsettingsd's `Gtk/FontName`, and
@@ -408,7 +409,7 @@ that file is hand-owned.
 ghostty, wezterm, nvim, bat.
 
 **Live reload:** hyprland, waybar, swaync, GTK3, xsettingsd, ghostty, tmux
-(every open session re-sources its config), wallpaper.
+(every open session re-sources its config), Strata, wallpaper.
 (swaync gets `--reload-config` as well as `--reload-css`: the stylesheet reload
 alone repaints, but the widget list and the panel width only move on a config
 reload.)

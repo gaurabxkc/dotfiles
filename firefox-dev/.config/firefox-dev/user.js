@@ -54,3 +54,6 @@ user_pref("extensions.autoDisableScopes", 14);
 user_pref("extensions.activeThemeID", "desk-theme@local");
 // Sync would otherwise pull the account's theme (stock dark) over the Desk theme.
 user_pref("services.sync.prefs.sync.extensions.activeThemeID", false);
+// Open/save dialogs go through the xdg FileChooser portal, which is Strata.
+// The default (2) only uses the portal inside Flatpak/Snap.
+user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
