@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import "root:/Config"
+import "root:/Services"
 
 // A tray item's menu, in the shell's Style: a window surface with the
 // outline, 30px rows, and the accent-bar selection. (Before Style it copied
@@ -26,7 +27,7 @@ PopupWindow {
 
     readonly property color ink: Style.ink
     readonly property color inkOff: Style.inkDim
-    readonly property real pitch: 30
+    readonly property real pitch: Tablet.active ? 42 : 30
     readonly property real fontPx: Style.body
 
     // Never zero. A popup mapped at 0x0 is a Wayland protocol error, and a

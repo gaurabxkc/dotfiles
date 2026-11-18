@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import "root:/Config"
+import "root:/Services"
 
 // One capsule on the bar, as GTK laid it out.
 //
@@ -31,11 +32,16 @@ Item {
     property color fill: Style.s1
     property color hoverFill: Style.s2
 
-    readonly property bool hovered: hover.hovered
+    // A finger cannot hover, so a touch tap stands in for it: the chip counts
+    // as hovered -- drawers open, tooltips show -- until another chip is
+    // tapped or it has sat untouched for a few seconds.
+    readonly property bool touched: Tablet.revealed === root
+    readonly property bool hovered: hover.hovered || touched
     // Where the pointer is, in window coordinates. GTK hangs a tooltip off the
     // pointer rather than off the widget, so Tip needs this.
-    readonly property real pointerX: hover.point.scenePosition.x
-    readonly property real pointerY: hover.point.scenePosition.y
+    property point tapAt: Qt.point(0, 0)
+    readonly property real pointerX: touched ? tapAt.x : hover.point.scenePosition.x
+    readonly property real pointerY: touched ? tapAt.y : hover.point.scenePosition.y
 
     // On the allocation rather than in the content row: a handler declared
     // inside a Pill lands in that row and stops short of the padding.
@@ -93,7 +99,39 @@ Item {
 
     TapHandler {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onTapped: (point, button) => root.clicked(button)
+        onTapped: (point, button) => {
+            if (point.device.type === PointerDevice.TouchScreen) {
+                // A second tap on an open chip closes it.
+                if (root.touched) {
+                    Tablet.revealed = null;
+                } else {
+                    root.tapAt = point.scenePosition;
+                    Tablet.revealed = root;
+                    untouch.restart();
+                }
+            }
+            root.clicked(button);
+        }
+    }
+
+    // Any finger on the chip -- dragging the volume slider in its drawer,
+    // say -- keeps it open. Passive: it never takes the grab from the slider.
+    PointHandler {
+        id: finger
+        acceptedDevices: PointerDevice.TouchScreen
+        onActiveChanged: {
+            if (active)
+                untouch.stop();
+            else if (root.touched)
+                untouch.restart();
+        }
+    }
+
+    Timer {
+        id: untouch
+        interval: 5000
+        onTriggered: if (root.touched)
+            Tablet.revealed = null
     }
 
     WheelHandler {

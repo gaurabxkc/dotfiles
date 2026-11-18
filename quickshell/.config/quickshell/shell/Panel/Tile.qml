@@ -9,6 +9,8 @@ Rectangle {
 
     property string glyph: ""
     property bool active: false
+    // A word in the corner: the tablet tile's auto / on / off.
+    property string badge: ""
     signal clicked
 
     width: 74
@@ -29,6 +31,18 @@ Rectangle {
         font.family: Fonts.symbols
         font.pixelSize: 18
         color: root.active ? Look.accent : hover.hovered ? Look.textPrimary : Look.textSecondary
+    }
+
+    Text {
+        visible: root.badge !== ""
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 5
+        text: root.badge
+        font.family: Fonts.ui
+        font.pixelSize: 10
+        font.weight: 600
+        color: root.active ? Look.accent : Look.textSecondary
     }
 
     HoverHandler {

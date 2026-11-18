@@ -1,5 +1,6 @@
 import QtQuick
 import "root:/Config"
+import "root:/Services"
 import "root:/Widgets"
 import "modules" as Modules
 import "cockpit" as Cockpit
@@ -20,6 +21,13 @@ Row {
 
     property var names: []
 
+    // Held back in tablet mode, where the zoomed bar has ~1230 px (landscape)
+    // or ~770 px (portrait) and the touch dock adds three buttons. Landscape
+    // loses only the CPU chip, whose drawer would otherwise push the right
+    // side into the clock; portrait also loses readings the control centre
+    // already gives (media, brightness) and the desk doctor.
+    readonly property var drops: !Tablet.active ? [] : Tablet.portrait ? ["group/sysmon", "custom/doctor", "group/brightness", "group/nowplaying"] : ["group/sysmon"]
+
     spacing: Sizing.spacing
     height: Sizing.height
 
@@ -30,7 +38,7 @@ Row {
             required property var modelData
 
             sourceComponent: root.componentFor(modelData)
-            visible: item ? item.shown !== false : false
+            visible: item ? item.shown !== false && root.drops.indexOf(modelData) === -1 : false
             onLoaded: if (item && item.pendingName !== undefined)
                 item.pendingName = modelData
         }
@@ -111,6 +119,7 @@ Row {
         Cockpit.TouchButton {
             statusCommand: "~/.config/desk/bin/desk-touch-status float"
             action: "~/.config/desk/bin/desk-touch-window float"
+            glyph: "󰡦"
         }
     }
 
@@ -119,6 +128,7 @@ Row {
         Cockpit.TouchButton {
             statusCommand: "~/.config/desk/bin/desk-touch-status close"
             action: "~/.config/desk/bin/desk-touch-window close"
+            glyph: "󰅖"
             danger: true
         }
     }
@@ -128,6 +138,7 @@ Row {
         Cockpit.TouchButton {
             statusCommand: "~/.config/desk/bin/desk-osk-status"
             action: "~/.config/desk/bin/desk-osk toggle"
+            glyph: "󰌌"
         }
     }
 

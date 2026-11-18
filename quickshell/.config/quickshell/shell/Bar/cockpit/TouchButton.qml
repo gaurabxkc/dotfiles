@@ -6,8 +6,10 @@ import "root:/Widgets"
 
 // custom/touch-float, custom/touch-close, custom/osk: the touch dock.
 //
-// Present only in tablet mode -- the status scripts print nothing with the lid
-// open, and an empty module hides. No capsule: these are bare glyphs sized for
+// Present only while Tablet.active -- the fold switch, or `desk-touch on`.
+// The status scripts still supply the tooltip and the OSK's live state, but
+// they only look at the fold switch, so the glyph falls back to `glyph` when
+// they print nothing under a forced "on". No capsule: these are bare glyphs sized for
 // a fingertip (padding 0 12px, 12pt), from the rule at the foot of style.css.
 Pill {
     id: root
@@ -15,8 +17,9 @@ Pill {
     property string statusCommand: ""
     property string action: ""
     property bool danger: false
+    property string glyph: ""
 
-    shown: script.text !== ""
+    shown: Tablet.active
     painted: false
     marginH: 0
     marginV: 0
@@ -41,7 +44,7 @@ Pill {
 
     Glyph {
         anchors.verticalCenter: parent.verticalCenter
-        text: script.text
+        text: script.text || root.glyph
         pt: 12
         color: root.danger && root.hovered ? Theme.error : Theme.secondaryFixedDim
     }

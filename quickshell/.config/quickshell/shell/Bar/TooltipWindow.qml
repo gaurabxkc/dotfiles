@@ -35,7 +35,7 @@ PanelWindow {
         right: true
     }
     readonly property bool atBottom: Shell.preview || !Sizing.atTop
-    implicitHeight: Sizing.height + 20 + box.height + 16
+    implicitHeight: Sizing.height * Tablet.zoom + 20 + box.height + 16
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -48,8 +48,8 @@ PanelWindow {
     // Where the pointer is on screen. The bar's own coordinates are measured
     // from its top edge, and the bar may be at the top or, in preview, the
     // bottom of the screen.
-    readonly property real barTop: root.atBottom ? height - Sizing.height : 0
-    readonly property real pointerY: barTop + (Tooltip.anchorY >= 0 ? Tooltip.anchorY : Sizing.height / 2)
+    readonly property real barTop: root.atBottom ? height - Sizing.height * Tablet.zoom : 0
+    readonly property real pointerY: barTop + (Tooltip.anchorY >= 0 ? Tooltip.anchorY : Sizing.height * Tablet.zoom / 2)
     readonly property bool above: barTop > 0
 
     // Icon glyphs sit in the private use areas, which the UI face lacks. Left

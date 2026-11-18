@@ -3,6 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "root:/Config"
+import "root:/Services"
+import "root:/Widgets"
 
 // The bar: one per monitor.
 //
@@ -93,7 +95,11 @@ PanelWindow {
     //
     // Without the mask this is a full-width invisible pane across the top of
     // every screen, and the desktop under it stops responding.
-    implicitHeight: Sizing.windowHeight
+    // Tablet mode draws the strip bigger (Widgets/Zoom.qml). Not the slab
+    // canvas: its reveals and mask are measured in window pixels.
+    readonly property real zoom: Sizing.slabbed ? 1 : Tablet.zoom
+
+    implicitHeight: Math.round(Sizing.windowHeight * zoom)
     color: Shell.preview ? "#000000" : Sizing.transparentBar ? "transparent" : Theme.surface
 
     // The zone is always stated outright rather than left to ExclusionMode.Auto,
@@ -107,9 +113,23 @@ PanelWindow {
     // bottom edge is supposed to avoid. Naming Normal here means the two agree
     // and a zone of 0 does the same job Ignore did.
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: !Shell.primary ? 0 : Sizing.slabbed ? Sizing.height + Sizing.edgeMargin : Sizing.height + Sizing.marginBottom
+    exclusiveZone: !Shell.primary ? 0 : Sizing.slabbed ? Sizing.height + Sizing.edgeMargin : Math.round((Sizing.height + Sizing.marginBottom) * zoom)
 
     mask: Sizing.slabbed && slabs.item ? slabs.item.region : null
+
+    // Tablet mode: pull the bar down to open the control centre. A tap on a
+    // chip still lands, since the chip's TapHandler gives way only once the
+    // finger has moved past the drag threshold.
+    DragHandler {
+        id: pull
+        target: null
+        enabled: Tablet.active
+        acceptedDevices: PointerDevice.TouchScreen
+        yAxis.enabled: true
+        xAxis.enabled: false
+        onTranslationChanged: if (active && translation.y > 50 && !Panel.open)
+            Panel.open = true
+    }
 
     // Two topologies, chosen by the profile. capsules/minimal/solid describe a
     // strip of pills and take the BarLayout path unchanged; slabs describes
@@ -144,7 +164,7 @@ PanelWindow {
     Component {
         id: capsuleRows
 
-        Item {
+        Zoom {
             // Left / centre / right, arranged exactly as the bar profile says.
             BarLayout {
                 anchors.left: parent.left

@@ -464,3 +464,34 @@ If the bar disappears after editing `modules/touch.jsonc`, it is a JSON error:
 waybar runs under `waybar.service` with `Restart=on-failure`, so a malformed
 module surfaces as a restart loop rather than a visible message. Check
 `journalctl --user -u waybar`.
+
+---
+
+## The Quickshell layer (2026-11-18)
+
+With the bar on Quickshell, the shell reads tablet mode itself from
+`$XDG_RUNTIME_DIR/desk-touch.state` (`shell/Services/Tablet.qml`). "Active"
+means the same as `DeskTouch.enabled()`: folded back, or `desk-touch on`.
+
+While active:
+
+| What | Where |
+|---|---|
+| Bar, control centre, launcher, toasts draw 1.3x (`Tablet.zoom`) | `Widgets/Zoom.qml` wraps each window's content |
+| Tray menu rows 42px | `Widgets/TrayMenu.qml` |
+| A tap opens hover drawers (volume, brightness, network, tray); closes 5 s after the finger lifts, or on a second tap | `Widgets/Pill.qml` |
+| Bar drops CPU in landscape; also doctor, brightness, now playing in portrait | `Bar/BarLayout.qml` `drops` |
+| Swipe down on the bar: control centre | `Bar/Bar.qml` |
+| Swipe in from left / right edge: previous / next occupied workspace | `Touch/EdgeSwipes.qml` |
+| Swipe up from the bottom edge: launcher, as an icon grid | `Touch/EdgeSwipes.qml`, `Picker/PickerWindow.qml` |
+| Keyboard dismiss handle above wvkbd | `Touch/OskHandle.qml` (desk-osk only falls back to the waybar handle when quickshell.service is down) |
+| Control centre row: tablet mode auto/off/on, keyboard, rotate 90°, upright | `Panel/Centre.qml`; row shows while folded or the mode is forced |
+
+The edge strips are 8px, on the overlay layer, mapped only while active; the
+bottom one steps aside while the keyboard is up.
+
+Testing without folding: `desk-touch on`, then a virtual touchscreen
+(`~/.local/share/vtouch/vtouch.c`, `gcc -o vtouch vtouch.c`;
+`vtouch tap X Y`, `vtouch swipe X1 Y1 X2 Y2 MS`, coordinates 0..1).
+`desk-touch auto` to finish. Forcing "on" also arms auto-rotation, so the
+screen may turn if the lid is tilted.

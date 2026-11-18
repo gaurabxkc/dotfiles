@@ -110,6 +110,11 @@ function DeskTouch.set_override(mode)
 	if not DeskTouch.enabled() and transform ~= 0 then
 		DeskTouch.rotate(0)
 	end
+
+	-- The Quickshell bar sizes itself and its touch dock from the state file
+	-- (Services/Tablet.qml). It watches the file, but signal 10 is what reaches
+	-- it when the file did not exist yet for inotify to watch.
+	hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/desk-osk repaint")
 end
 
 -- ---------------------------------------------------------------- rotation --
@@ -242,7 +247,17 @@ end
 -- Re-apply whatever the state file says. Called on start and after every
 -- reload, which is what keeps a theme switch from quietly undoing rotation.
 function DeskTouch.restore()
-	local transform, tablet = read_state()
+	local transform, tablet, override = read_state()
+
+	-- Make sure the file exists, so Quickshell has something to watch from
+	-- the start of the session rather than only after the first fold.
+	local probe = io.open(STATE, "r")
+	if probe then
+		probe:close()
+	else
+		write_state(transform, tablet, override)
+	end
+
 	if transform ~= 0 and DeskTouch.enabled() then
 		DeskTouch.rotate(transform)
 	end

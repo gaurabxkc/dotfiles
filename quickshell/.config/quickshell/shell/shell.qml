@@ -14,6 +14,7 @@ import "root:/Osd"
 import "root:/Wallpaper"
 import "root:/Gallery"
 import "root:/Polkit"
+import "root:/Touch"
 
 // Two settings the bar depends on, both found by comparing captures:
 //
@@ -89,6 +90,17 @@ ShellRoot {
         function onOpenChanged() {
             if (!Gallery.open)
                 galleryHold.restart();
+        }
+    }
+
+    // Tablet mode: edge swipes, and the keyboard's dismiss handle.
+    EdgeSwipes {
+        modelData: Quickshell.screens[0]
+    }
+    LazyLoader {
+        active: Osk.shown
+        OskHandle {
+            modelData: Quickshell.screens[0]
         }
     }
 

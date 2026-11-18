@@ -129,7 +129,13 @@ handle_running() { pgrep -f "$HANDLE_MATCH" >/dev/null 2>&1; }
 # summonable by keybind and by gesture -- refusing to show it because its
 # dismiss button is unavailable would take away more than it protects. So every
 # failure here is a silent return, and the keyboard comes up either way.
+# Quickshell draws the handle itself (shell/Touch/OskHandle.qml) whenever
+# wvkbd is running, so the waybar one is only the fallback for a session
+# where the shell is down.
+shell_handle() { systemctl --user is-active -q quickshell.service 2>/dev/null; }
+
 handle_show() {
+    shell_handle && return 0
     command -v waybar >/dev/null || return 0
     [ -r "$HANDLE_CONF" ] || return 0
     handle_running && return 0
