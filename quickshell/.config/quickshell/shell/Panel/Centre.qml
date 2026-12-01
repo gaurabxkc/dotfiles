@@ -80,8 +80,15 @@ PanelWindow {
     }
 
     // Close on a click outside, and on Escape.
+    // TapHandlers do not stop one another: a tap on a tile also reaches this
+    // one, so it checks the tap really missed the panel before closing.
     TapHandler {
-        onTapped: Panel.dismiss()
+        id: outsideTap
+        onTapped: eventPoint => {
+            const p = panel.mapFromItem(outsideTap.parent, eventPoint.position);
+            if (!panel.contains(p))
+                Panel.dismiss();
+        }
     }
 
     Item {
