@@ -4,13 +4,9 @@ format = """
 [](surface0)\
 $os\
 $username\
-[](bg:peach fg:surface0)\
 $directory\
-[](fg:peach bg:green)\
 $git_branch\
 $git_status\
-[ ](bg:green)\
-[](fg:green bg:teal)\
 $c\
 $rust\
 $golang\
@@ -20,11 +16,9 @@ $java\
 $kotlin\
 $haskell\
 $python\
-[](fg:teal bg:blue)\
 $docker_context\
-[](fg:blue bg:purple)\
 $time\
-[ ](fg:purple)\
+[ ](fg:prev_bg)\
 $line_break$character"""
 
 # Colours live in the [palettes.theme] block at the end of this file, which is
@@ -64,7 +58,7 @@ format = '[ $user ]($style)'
 
 [directory]
 style = "fg:mantle bg:peach"
-format = "[ $path ]($style)"
+format = "[](fg:prev_bg bg:peach)[ $path ]($style)"
 truncation_length = 4
 truncation_symbol = "… "
 truncate_to_repo = false
@@ -78,69 +72,69 @@ truncate_to_repo = false
 
 [git_branch]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol  $branch](fg:base bg:green)]($style)'
+style = "fg:base bg:green"
+format = '[](fg:prev_bg bg:green)[ $symbol  $branch ]($style)'
 
 [git_status]
-style = "bg:teal"
-format = '[[($all_status$ahead_behind )](fg:base bg:green)]($style)'
+style = "fg:base bg:green"
+format = '[($all_status$ahead_behind )]($style)'
 # @git-markers@
 
 [nodejs]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [c]
 symbol = " "
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [rust]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [golang]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [php]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [java]
 symbol = " "
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [kotlin]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [haskell]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [python]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol( $version) ](fg:base bg:teal)]($style)'
+style = "fg:base bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol( $version) ]($style)'
 
 [docker_context]
 symbol = ""
-style = "bg:mantle"
-format = '[[ $symbol( $context) ](fg:text bg:surface0)]($style)'
+style = "fg:base bg:blue"
+format = '[](fg:prev_bg bg:blue)[ $symbol( $context) ]($style)'
 
 [time]
 disabled = false
 time_format = "%R"
-style = "bg:peach"
-format = '[[   $time ](fg:mantle bg:purple)]($style)'
+style = "fg:mantle bg:purple"
+format = '[](fg:prev_bg bg:purple)[   $time ]($style)'
 
 [line_break]
 disabled = false

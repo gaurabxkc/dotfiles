@@ -73,9 +73,9 @@ truncate_to_repo = false
 
 [directory.substitutions]
 "Documents" = "󰈙 "
-"Downloads" = " "
+"Downloads" = "󰉍 "
 "Music" = "󰝚 "
-"Pictures" = " "
+"Pictures" = "󰋩 "
 "Developer" = "󰲋 "
 
 [git_branch]
@@ -96,7 +96,7 @@ style = "fg:crust bg:teal"
 format = '[](fg:teal)[ $symbol $version ]($style)[](fg:teal) '
 
 [c]
-symbol = " "
+symbol = " "
 style = "fg:crust bg:teal"
 format = '[](fg:teal)[ $symbol $version ]($style)[](fg:teal) '
 
@@ -116,7 +116,7 @@ style = "fg:crust bg:teal"
 format = '[](fg:teal)[ $symbol $version ]($style)[](fg:teal) '
 
 [java]
-symbol = " "
+symbol = " "
 style = "fg:crust bg:teal"
 format = '[](fg:teal)[ $symbol $version ]($style)[](fg:teal) '
 

@@ -40,6 +40,7 @@ sys.path.insert(
 
 import mathtype as mt  # noqa: E402
 import palette as pal  # noqa: E402
+import wallart  # noqa: E402
 import walldraw  # noqa: E402
 
 WALLPAPER_DIR = os.path.join(os.path.expanduser("~"), "Pictures/Wallpapers")
@@ -186,7 +187,30 @@ CATALOGUE = {
             {"prose": ["every tower is", r"a \a{frequency}"], "width": 0.46},
         ),
     ],
+    # Newer themes: use the universal generative formula poster collection below
+    # (plus web wallpapers + arch-hero / cliff-silhouette).
+    "vesper": [],
+    "ristretto": [],
+    "ayu-mirage": [],
+    "solarized-osaka": [],
+    "matte-black": [],
+    "rose-pine-dawn": [],
+    "catppuccin-latte": [],
+    "kanagawa-lotus": [],
 }
+
+# Full-bleed generative mathematical formula posters rendered across EVERY
+# theme palette (like arch-hero), adapting automatically to dark/light mode.
+UNIVERSAL_POSTERS = [
+    ("lorenz-attractor", {"poster": "lorenz-attractor"}),
+    ("planck-blackbody", {"poster": "planck-blackbody"}),
+    ("wave-interference", {"poster": "wave-interference"}),
+    ("vortex-streamlines", {"poster": "vortex-streamlines"}),
+    ("schwarzschild-well", {"poster": "schwarzschild-well"}),
+    ("maurer-rose", {"poster": "maurer-rose"}),
+    ("fourier-harmonics", {"poster": "fourier-harmonics"}),
+    ("kdv-solitons", {"poster": "kdv-solitons"}),
+]
 
 
 # The field these are drawn on is the theme's BG0 -- but BG0 is chosen to sit
@@ -218,8 +242,11 @@ FIELD_TRIGGER = 40.0  # above this, BG0 is not behaving as a dark field
 FIELD_TARGET = 28.0  # where everforest and dracula sit
 
 
-def field(hex6):
-    """BG0, darkened toward black if it is lighter than the collection's band."""
+def field(hex6, mode="dark"):
+    """BG0, darkened toward black if it is lighter than the dark band.
+    Light palettes keep their paper field verbatim."""
+    if mode == "light":
+        return pal.rgb(hex6)
     r, g, b = (int(hex6[i : i + 2], 16) for i in (0, 2, 4))
     lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
     if lum <= FIELD_TRIGGER or lum == 0:
@@ -229,14 +256,32 @@ def field(hex6):
 
 
 def colours(slug):
-    """The five roles the art uses, out of the theme's 19 tokens."""
+    """The palette roles the art uses, out of the theme's 19 tokens."""
     p = pal.read_palette(slug)
     if not p or not p.get("BG0"):
         return None
+    mode = (p.get("MODE") or "dark").lower()
+    bg = field(p["BG0"], mode)
     return {
-        "bg": field(p["BG0"]),
+        "slug": slug,
+        "name": (p.get("NAME") or slug.replace("-", " ")).upper(),
+        "mode": mode,
+        "bg": bg,
+        "bg0": bg,
+        "bg1": pal.rgb(p.get("BG1") or p["BG0"]),
+        "bg2": pal.rgb(p.get("BG2") or p["BG0"]),
+        "bg3": pal.rgb(p.get("BG3") or p["BG0"]),
         "fg": pal.rgb(p["FG0"]),
+        "fg0": pal.rgb(p["FG0"]),
+        "fg1": pal.rgb(p.get("FG1") or p["FG0"]),
+        "fg2": pal.rgb(p["FG2"]),
+        "fg3": pal.rgb(p["FG3"]),
         "accent": pal.rgb(p["ACCENT"]),
+        "accent2": pal.rgb(p.get("ACCENT2") or p["ACCENT"]),
+        "red": pal.rgb(p.get("RED") or p["ACCENT"]),
+        "orange": pal.rgb(p.get("ORANGE") or p["ACCENT"]),
+        "yellow": pal.rgb(p.get("YELLOW") or p["ACCENT"]),
+        "magenta": pal.rgb(p.get("MAGENTA") or p["ACCENT"]),
         # Structure reads at FG2 and the auxiliary furniture at FG3: a diagram
         # drawn entirely in FG3 is legible as a shape but not as a drawing.
         "struct": pal.rgb(p["FG2"]),
@@ -246,6 +291,10 @@ def colours(slug):
 
 def painter(entry, frame, c):
     """The draw(ctx) for one catalogue entry."""
+    if "poster" in entry:
+        fn = wallart.POSTERS[entry["poster"]]
+        return lambda ctx: fn(ctx, frame[0], frame[1], c)
+
     width = entry.get("width", 0.66)
     height = entry.get("height", 0.455)
 
@@ -287,7 +336,7 @@ def render(slug, entry, path, frame):
 
 
 def main(argv):
-    force = listing = False
+    force = listing = posters_only = False
     out_dir = WALLPAPER_DIR
     frame = SIZE
     slugs = []
@@ -300,6 +349,8 @@ def main(argv):
             return 0
         if arg == "--force":
             force = True
+        elif arg == "--posters-only":
+            posters_only = True
         elif arg == "--list":
             listing = True
         elif arg == "--out":
@@ -324,8 +375,8 @@ def main(argv):
             slugs.append(arg)
 
     for slug in slugs:
-        if slug not in CATALOGUE:
-            print("wall-gen: no catalogue for theme '%s'" % slug, file=sys.stderr)
+        if slug not in CATALOGUE and pal.read_palette(slug) is None:
+            print("wall-gen: no catalogue or palette for theme '%s'" % slug, file=sys.stderr)
             print("known: %s" % " ".join(sorted(CATALOGUE)), file=sys.stderr)
             return 1
     if not slugs:
@@ -338,10 +389,17 @@ def main(argv):
         if not listing:
             os.makedirs(folder, exist_ok=True)
 
-        for name, entry in CATALOGUE[slug]:
+        entries = (
+            list(UNIVERSAL_POSTERS)
+            if posters_only
+            else list(CATALOGUE.get(slug, [])) + list(UNIVERSAL_POSTERS)
+        )
+        for name, entry in entries:
             path = os.path.join(folder, name + ".png")
             kind = (
-                "math"
+                "poster"
+                if "poster" in entry
+                else "math"
                 if "math" in entry
                 else "prose"
                 if "prose" in entry

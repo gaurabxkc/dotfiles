@@ -81,19 +81,19 @@ truncate_to_repo = false
 
 [directory.substitutions]
 "Documents" = "󰈙 "
-"Downloads" = " "
+"Downloads" = "󰉍 "
 "Music" = "󰝚 "
-"Pictures" = " "
+"Pictures" = "󰋩 "
 "Developer" = "󰲋 "
 
 [git_branch]
 symbol = ""
 style = "fg:green bg:surface0"
-format = '[ $symbol  $branch]($style)'
+format = '[ $symbol  $branch ]($style)'
 
 [git_status]
 style = "fg:yellow bg:surface0"
-format = '[([$conflicted](fg:git_conflict bg:surface0)[$stashed](fg:git_stash bg:surface0)[$deleted](fg:git_conflict bg:surface0)[$renamed](fg:git_rename bg:surface0)[$modified](fg:git_modify bg:surface0)[$typechanged](fg:git_typechange bg:surface0)[$staged](fg:git_stage bg:surface0)[$untracked](fg:git_untrack bg:surface0)[$ahead_behind](fg:git_sync bg:surface0))]($style)'
+format = '[(([$conflicted ](fg:git_conflict bg:surface0))([$stashed ](fg:git_stash bg:surface0))([$deleted ](fg:git_conflict bg:surface0))([$renamed ](fg:git_rename bg:surface0))([$modified ](fg:git_modify bg:surface0))([$typechanged ](fg:git_typechange bg:surface0))([$staged ](fg:git_stage bg:surface0))([$untracked ](fg:git_untrack bg:surface0))([$ahead_behind ](fg:git_sync bg:surface0)))]($style)'
 # @git-markers@
 
 [nodejs]
@@ -102,7 +102,7 @@ style = "fg:teal bg:surface0"
 format = '[ $symbol $version ]($style)'
 
 [c]
-symbol = " "
+symbol = " "
 style = "fg:teal bg:surface0"
 format = '[ $symbol $version ]($style)'
 
@@ -122,7 +122,7 @@ style = "fg:teal bg:surface0"
 format = '[ $symbol $version ]($style)'
 
 [java]
-symbol = " "
+symbol = " "
 style = "fg:teal bg:surface0"
 format = '[ $symbol $version ]($style)'
 

@@ -28,7 +28,12 @@ import json
 import os
 import sys
 
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib")
+)
+
 import gi
+import palette as pal  # noqa: E402
 
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf, GLib  # noqa: E402
@@ -39,6 +44,7 @@ WALLPAPER_DIR = os.path.join(HOME, "Pictures/Wallpapers")
 
 EXTENSIONS = ("png", "jpg", "jpeg", "webp")
 DEFAULT_THRESHOLD = 70.0
+DEFAULT_LIGHT_THRESHOLD = 180.0
 SAMPLE_W = 120
 BRIGHT_CUTOFF = 170  # a pixel this light is "bright" for the bright% share
 
@@ -135,9 +141,17 @@ def resolve_targets(arg):
     sys.exit(1)
 
 
+def group_mode(group):
+    p = pal.read_palette(group)
+    if not p:
+        p = pal.read_palette(os.path.basename(group.rstrip("/")))
+    return (p.get("MODE") or "dark").lower() if p else "dark"
+
+
 def main():
     args = sys.argv[1:]
     threshold = DEFAULT_THRESHOLD
+    custom_threshold = False
     as_json = False
     target = None
 
@@ -153,6 +167,7 @@ def main():
                 print("wall-audit: --threshold needs a value", file=sys.stderr)
                 return 1
             threshold = float(args.pop(0))
+            custom_threshold = True
         elif arg == "--all":
             target = "--all"
         else:
@@ -162,17 +177,25 @@ def main():
 
     results = []
     for group, paths in groups:
+        mode = group_mode(group)
         for path in paths:
             metrics = measure(path)
+            if metrics is None:
+                passed = False
+            elif mode == "light" and not custom_threshold:
+                passed = metrics[0] >= DEFAULT_LIGHT_THRESHOLD
+            else:
+                passed = metrics[0] <= threshold
             results.append(
                 {
                     "group": group,
+                    "mode": mode,
                     "path": path,
                     "name": os.path.basename(path),
                     "lum": None if metrics is None else round(metrics[0], 1),
                     "sat": None if metrics is None else round(metrics[1], 2),
                     "bright_pct": None if metrics is None else round(metrics[2], 1),
-                    "pass": bool(metrics and metrics[0] <= threshold),
+                    "pass": passed,
                 }
             )
 
@@ -205,14 +228,18 @@ def main():
             )
 
     total = len(results)
+    modes = {r["mode"] for r in results}
+    if custom_threshold or modes == {"dark"}:
+        rule_desc = "mean luminance <= %.0f" % threshold
+    elif modes == {"light"}:
+        rule_desc = "mean luminance >= %.0f" % DEFAULT_LIGHT_THRESHOLD
+    else:
+        rule_desc = "dark <= %.0f, light >= %.0f" % (threshold, DEFAULT_LIGHT_THRESHOLD)
     print()
     if failed:
-        print(
-            "\033[33m%d of %d over the limit\033[0m (mean luminance > %.0f)"
-            % (failed, total, threshold)
-        )
+        print("\033[33m%d of %d outside the limit\033[0m (%s)" % (failed, total, rule_desc))
     else:
-        print("\033[32mall %d within the limit\033[0m (mean luminance <= %.0f)" % (total, threshold))
+        print("\033[32mall %d within the limit\033[0m (%s)" % (total, rule_desc))
     return 1 if failed else 0
 
 

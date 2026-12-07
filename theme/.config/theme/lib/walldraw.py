@@ -588,3 +588,284 @@ def retaining_wall(ctx, p):
     dimension(ctx, -stem_bot_w - 90, y_r, -stem_bot_w - 90, 0.0, dim, size=12.0)
     label(ctx, r"\frac{H}{3}", -stem_bot_w - 116, y_r / 2, dim, dim, size=38.0,
           anchor="rc")
+
+
+@diagram("damped-wave")
+def damped_wave(ctx, p):
+    """Underdamped harmonic oscillation inside its exponential decay envelope."""
+    fg, dim, ac, struct = p["fg"], p["dim"], p["accent"], p["struct"]
+    span = 920.0
+    amp = 230.0
+    decay = 2.6
+    cycles = 4.25
+
+    # Axes
+    arrow(ctx, -20.0, 0.0, span + 40.0, 0.0, struct, LW_AUX, size=15.0)
+    arrow(ctx, 0.0, amp + 40.0, 0.0, -(amp + 45.0), struct, LW_AUX, size=15.0)
+    label(ctx, "t", span + 60.0, 0.0, fg, ac, size=40.0, anchor="lc")
+    label(ctx, "x(t)", -24.0, -(amp + 40.0), fg, ac, size=38.0, anchor="rc")
+
+    # Exponential decay envelopes
+    curve(ctx, lambda u: (u * span, -amp * math.exp(-decay * u)), 0.0, 1.0,
+          dim, LW_AUX, steps=180, dash=[12.0, 10.0])
+    curve(ctx, lambda u: (u * span, amp * math.exp(-decay * u)), 0.0, 1.0,
+          dim, LW_AUX, steps=180, dash=[12.0, 10.0])
+
+    # Damped sinusoid (subject)
+    curve(
+        ctx,
+        lambda u: (u * span, -amp * math.exp(-decay * u) * math.cos(2 * math.pi * cycles * u)),
+        0.0, 1.0, ac, LW_SUBJECT, steps=400,
+    )
+
+    # Envelope annotation
+    u_lbl = 0.24
+    y_lbl = -amp * math.exp(-decay * u_lbl)
+    label(ctx, r"Ae^{-\zeta\omega_n t}", u_lbl * span + 36.0, y_lbl - 46.0,
+          dim, ac, size=38.0, anchor="lb")
+
+
+@diagram("venturi-tube")
+def venturi_tube(ctx, p):
+    """Converging-diverging Venturi meter with piezometer head drop at the throat."""
+    fg, dim, ac, struct = p["fg"], p["dim"], p["accent"], p["struct"]
+    r_wide, r_throat = 95.0, 44.0
+
+    def half_h(x):
+        if x <= 180.0:
+            return r_wide
+        if x <= 380.0:
+            s = (x - 180.0) / 200.0
+            return r_wide - (r_wide - r_throat) * (0.5 - 0.5 * math.cos(math.pi * s))
+        if x <= 480.0:
+            return r_throat
+        if x <= 740.0:
+            s = (x - 480.0) / 260.0
+            return r_throat + (r_wide - r_throat) * (0.5 - 0.5 * math.cos(math.pi * s))
+        return r_wide
+
+    xs = [i * 920.0 / 220 for i in range(221)]
+    polyline(ctx, [(x, -half_h(x)) for x in xs], struct, LW_STRUCTURE)
+    polyline(ctx, [(x, half_h(x)) for x in xs], struct, LW_STRUCTURE)
+
+    # Centreline + flow direction arrow
+    polyline(ctx, [(-30.0, 0.0), (950.0, 0.0)], dim, LW_AUX, dash=[14.0, 10.0])
+    arrow(ctx, 20.0, 0.0, 130.0, 0.0, dim, LW_AUX, size=15.0)
+    arrow(ctx, 790.0, 0.0, 900.0, 0.0, dim, LW_AUX, size=15.0)
+
+    # Three piezometer tubes (upstream, throat, downstream)
+    stations = [(110.0, -310.0), (430.0, -145.0), (830.0, -270.0)]
+    tube_w = 18.0
+    top_y = -345.0
+    for sx, hy in stations:
+        ry = -half_h(sx)
+        polyline(ctx, [(sx - tube_w / 2, ry), (sx - tube_w / 2, top_y)], struct, LW_AUX)
+        polyline(ctx, [(sx + tube_w / 2, ry), (sx + tube_w / 2, top_y)], struct, LW_AUX)
+        # Water column surface tick + vertical fill line in accent
+        polyline(ctx, [(sx, ry), (sx, hy)], ac, LW_SUBJECT)
+        polyline(ctx, [(sx - tube_w / 2 - 4, hy), (sx + tube_w / 2 + 4, hy)], ac, LW_STRUCTURE)
+
+    # Hydraulic Grade Line across the three head levels
+    polyline(ctx, stations, ac, LW_SUBJECT, dash=[12.0, 8.0])
+
+    # Delta-h dimension between upstream head and throat head, placed cleanly
+    # in the open space above the downstream HGL.
+    x_dim = 545.0
+    polyline(ctx, [(stations[0][0] + 18, stations[0][1]), (x_dim + 16, stations[0][1])],
+             dim, LW_AUX, dash=[6.0, 6.0])
+    polyline(ctx, [(stations[1][0] + 18, stations[1][1]), (x_dim + 16, stations[1][1])],
+             dim, LW_AUX, dash=[6.0, 6.0])
+    dimension(ctx, x_dim, stations[0][1], x_dim, stations[1][1], ac, size=14.0)
+    label(ctx, r"\Delta h", x_dim + 24.0, stations[0][1] + 46.0,
+          ac, ac, size=40.0, anchor="lc")
+
+    label(ctx, r"v_1", 110.0, r_wide + 36.0, fg, ac, size=38.0, anchor="ct")
+    label(ctx, r"v_2", 430.0, r_throat + 36.0, ac, ac, size=38.0, anchor="ct")
+
+
+@diagram("parabolic-arch")
+def parabolic_arch(ctx, p):
+    """Two-hinged parabolic arch under uniform load with horizontal thrust."""
+    fg, dim, ac, struct = p["fg"], p["dim"], p["accent"], p["struct"]
+    span, rise = 860.0, 285.0
+
+    # Parabolic arch rib (subject)
+    curve(
+        ctx,
+        lambda u: (u * span, -4.0 * rise * u * (1.0 - u)),
+        0.0, 1.0, ac, LW_SUBJECT, steps=200,
+    )
+
+    # Pinned abutments
+    pin_support(ctx, 0.0, 0.0, struct, size=32.0)
+    pin_support(ctx, span, 0.0, struct, size=32.0)
+
+    # Uniformly distributed load above crown
+    load_y = -(rise + 95.0)
+    polyline(ctx, [(0.0, load_y), (span, load_y)], struct, LW_STRUCTURE)
+    for i in range(9):
+        u = i / 8.0
+        x = u * span
+        y_arch = -4.0 * rise * u * (1.0 - u)
+        arrow(ctx, x, load_y, x, min(y_arch - 18.0, load_y + 72.0), dim, LW_AUX, size=13.0)
+    label(ctx, "w", span / 2, load_y - 24.0, fg, ac, size=42.0, anchor="cb")
+
+    # Horizontal thrust arrows at pins
+    arrow(ctx, -110.0, 0.0, -24.0, 0.0, ac, LW_SUBJECT, size=18.0)
+    arrow(ctx, span + 110.0, 0.0, span + 24.0, 0.0, ac, LW_SUBJECT, size=18.0)
+    label(ctx, "H", -128.0, 0.0, ac, ac, size=42.0, anchor="rc")
+    label(ctx, "H", span + 128.0, 0.0, ac, ac, size=42.0, anchor="lc")
+
+    # Rise and span dimensions
+    polyline(ctx, [(0.0, 0.0), (span, 0.0)], dim, LW_AUX, dash=[10.0, 10.0])
+    dimension(ctx, span / 2, -rise + 10.0, span / 2, -4.0, dim, size=13.0)
+    label(ctx, "h", span / 2 + 24.0, -rise / 2, fg, ac, size=40.0, anchor="lc")
+    dimension(ctx, 0.0, 74.0, span, 74.0, dim, size=14.0)
+    label(ctx, "L", span / 2, 104.0, fg, ac, size=40.0, anchor="ct")
+
+
+@diagram("flow-net")
+def flow_net(ctx, p):
+    """Seepage flow net around a sheet-pile cutoff wall: streamlines + equipotentials."""
+    fg, dim, ac, struct = p["fg"], p["dim"], p["accent"], p["struct"]
+    half_w = 460.0
+    pile_d = 195.0
+    base_y = 370.0
+    head_y = -105.0
+
+    # Ground line & impermeable rock base
+    polyline(ctx, [(-half_w, 0.0), (half_w, 0.0)], struct, LW_STRUCTURE)
+    hatch(ctx, 18.0, half_w, 0.0, dim, depth=20.0, step=28.0)
+    polyline(ctx, [(-half_w, base_y), (half_w, base_y)], struct, LW_STRUCTURE)
+    hatch(ctx, -half_w, half_w, base_y, dim, depth=24.0, step=28.0)
+
+    # Upstream impounded water surface
+    polyline(ctx, [(-half_w, head_y), (-8.0, head_y)], ac, LW_AUX, dash=[12.0, 8.0])
+    dimension(ctx, -half_w + 36.0, head_y, -half_w + 36.0, 0.0, dim, size=12.0)
+    label(ctx, "H", -half_w + 62.0, head_y / 2, fg, ac, size=38.0, anchor="lc")
+
+    # Sheet-pile cutoff wall
+    polyline(
+        ctx,
+        [(-8.0, head_y - 30.0), (8.0, head_y - 30.0), (8.0, pile_d), (-8.0, pile_d)],
+        struct, LW_STRUCTURE, close=True,
+    )
+
+    # Confocal streamlines sweeping UNDER the sheet-pile tip (subject).
+    # Potential flow around a cutoff wall of depth d has foci at (0, +/-d):
+    #   x = -d * sinh(mu) * cos(theta),  y = d * cosh(mu) * sin(theta)
+    # so at theta = pi/2 (x = 0) every streamline clears y = d * cosh(mu) > d.
+    d = pile_d
+    mus = (0.48, 0.86, 1.16)
+    for mu in mus:
+        rx = d * math.sinh(mu)
+        ry = d * math.cosh(mu)
+        curve(
+            ctx,
+            lambda th, rx=rx, ry=ry: (-rx * math.cos(th), ry * math.sin(th)),
+            0.0, math.pi, ac, LW_SUBJECT, steps=180,
+        )
+        # Flow arrow at the bottom of each streamline (theta = pi/2)
+        arrowhead(ctx, 14.0, ry, 0.0, ac, size=16.0)
+
+    # Orthogonal confocal hyperbolas (equipotentials): constant theta, mu >= 0.
+    for ang_deg in (24, 48, 70, 110, 132, 156):
+        th = math.radians(ang_deg)
+        pts = []
+        for i in range(45):
+            mu = 1.24 * i / 44.0
+            x = -d * math.sinh(mu) * math.cos(th)
+            y = d * math.cosh(mu) * math.sin(th)
+            if abs(x) <= half_w - 10.0 and 0.0 <= y <= base_y - 8.0:
+                pts.append((x, y))
+        polyline(ctx, pts, dim, LW_AUX, dash=[8.0, 8.0])
+
+    label(ctx, r"\Psi", 0.0, base_y + 52.0, ac, ac, size=42.0, anchor="ct")
+
+
+@diagram("pratt-truss")
+def pratt_truss(ctx, p):
+    """Six-panel Pratt truss with tension diagonals and bottom chord in accent."""
+    fg, dim, ac, struct = p["fg"], p["dim"], p["accent"], p["struct"]
+    panel = 155.0
+    n = 6
+    span = panel * n
+    h = 215.0
+
+    # Supports
+    pin_support(ctx, 0.0, 0.0, struct, size=32.0)
+    roller_support(ctx, span, 0.0, struct, size=32.0)
+
+    # Compression members: top chord, inclined end posts, verticals
+    polyline(
+        ctx,
+        [(0.0, 0.0), (panel, -h), (span - panel, -h), (span, 0.0)],
+        struct, LW_STRUCTURE,
+    )
+    for i in range(1, n):
+        x = i * panel
+        polyline(ctx, [(x, 0.0), (x, -h)], struct, LW_STRUCTURE)
+
+    # Tension members (subject): bottom chord + Pratt diagonals sloping toward centre
+    polyline(ctx, [(0.0, 0.0), (span, 0.0)], ac, LW_SUBJECT)
+    diagonals = [
+        ((panel, -h), (2 * panel, 0.0)),
+        ((2 * panel, -h), (3 * panel, 0.0)),
+        ((4 * panel, -h), (3 * panel, 0.0)),
+        ((5 * panel, -h), (4 * panel, 0.0)),
+    ]
+    for a, b in diagonals:
+        polyline(ctx, [a, b], ac, LW_SUBJECT)
+
+    # Panel point loads on top chord
+    for i in range(1, n):
+        x = i * panel
+        arrow(ctx, x, -h - 76.0, x, -h - 10.0, dim, LW_AUX, size=15.0)
+    label(ctx, "P", span / 2, -h - 92.0, fg, ac, size=40.0, anchor="cb")
+
+    # Span dimension
+    dimension(ctx, 0.0, 74.0, span, 74.0, dim, size=14.0)
+    label(ctx, "L", span / 2, 102.0, fg, ac, size=40.0, anchor="ct")
+
+
+@diagram("cycloid-curve")
+def cycloid_curve(ctx, p):
+    """Brachistochrone cycloid arc from A to B with its generating circle."""
+    fg, dim, ac, struct = p["fg"], p["dim"], p["accent"], p["struct"]
+    R = 190.0
+    t_end = 3.65
+
+    def pt(t):
+        return (R * (t - math.sin(t)), R * (1.0 - math.cos(t)))
+
+    ax, ay = pt(0.0)
+    bx, by = pt(t_end)
+
+    # Reference axes & direct straight chord A -> B
+    polyline(ctx, [(-30.0, 0.0), (bx + 50.0, 0.0)], dim, LW_AUX, dash=[10.0, 10.0])
+    polyline(ctx, [(ax, ay), (bx, by)], dim, LW_AUX, dash=[12.0, 10.0])
+
+    # Rolling generating circle at t = 1.65 showing how the cycloid is traced
+    t_c = 1.65
+    cx, cy = R * t_c, R
+    px, py = pt(t_c)
+    _stroke(ctx, struct, LW_AUX)
+    ctx.new_sub_path()
+    ctx.arc(cx, cy, R, 0.0, 2 * math.pi)
+    ctx.stroke()
+    polyline(ctx, [(cx, cy), (px, py)], dim, LW_AUX)
+
+    # The cycloid curve itself (subject)
+    curve(ctx, pt, 0.0, t_end, ac, LW_SUBJECT, steps=220)
+
+    # Endpoints A and B
+    for x, y in ((ax, ay), (bx, by), (px, py)):
+        ctx.set_source_rgb(*ac)
+        ctx.new_sub_path()
+        ctx.arc(x, y, 7.5, 0.0, 2 * math.pi)
+        ctx.fill()
+
+    label(ctx, "A", ax - 24.0, ay - 16.0, fg, ac, size=42.0, anchor="rb")
+    label(ctx, "B", bx + 26.0, by, fg, ac, size=42.0, anchor="lc")
+    label(ctx, r"\Delta t_{\mathrm{min}}", bx / 2 + 20.0, 2 * R + 54.0,
+          ac, ac, size=42.0, anchor="ct")

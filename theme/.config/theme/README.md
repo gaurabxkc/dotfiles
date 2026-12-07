@@ -1,7 +1,8 @@
 # Desktop theme switcher
 
-One command repaints the whole desktop. Ten themes, each with a folder of matching
-minimal wallpapers -- one is picked at random every time you switch.
+One command repaints the whole desktop. Eighteen themes (fifteen dark, three light),
+each with a folder of matching minimal wallpapers -- one is picked at random
+every time you switch.
 
 The desktop is described by **independent axes**. The palette is one; every other
 axis is a directory of profiles and a row in `AXES` inside `bin/theme-set`. Axes
@@ -41,8 +42,10 @@ wall-gen                   # draw the typeset wallpapers from the palettes
 wall-gen rose-pine --force # one theme, redrawing what is already there
 ```
 
-Themes: `catppuccin` `dracula` `everforest` `gruvbox-material` `kanagawa`
-`monochrome` `nord` `osaka-jade` `rose-pine` `tokyo-night`
+Themes: `ayu-mirage` `catppuccin` `catppuccin-latte` `dracula` `everforest`
+`gruvbox-material` `kanagawa` `kanagawa-lotus` `matte-black` `monochrome` `nord`
+`osaka-jade` `ristretto` `rose-pine` `rose-pine-dawn` `solarized-osaka`
+`tokyo-night` `vesper`
 
 Fonts: `iosevka` `jetbrains` `plain`. `desk-font` is the rofi picker for them
 (`SUPER + ALT + W`); see [`desk/`](../../../desk/.config/desk/README.md).
@@ -193,7 +196,10 @@ RED ORANGE YELLOW GREEN CYAN BLUE MAGENTA
 BORDER_ACTIVE BORDER_INACTIVE
 ```
 
-Plus per-app theme names: `GHOSTTY` `WEZTERM` `GTK` `KVANTUM` `BTOP` `NVIM` `BAT`.
+Plus per-app theme names: `GHOSTTY` `WEZTERM` `GTK` `KVANTUM` `BTOP` `NVIM` `BAT` `CLIAMP`,
+and an optional `MODE="light"` (defaults to `"dark"` when omitted) that flips GTK/Qt
+dark-mode preferences, Hyprland window shadows, `wall-gen`'s background darkening, and
+`wall-audit`'s luminance check for light palettes such as `rose-pine-dawn`.
 
 ### Font schema
 

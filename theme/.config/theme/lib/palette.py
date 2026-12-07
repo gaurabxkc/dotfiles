@@ -20,7 +20,7 @@ STATE_FILE = os.path.join(THEME_DIR, "state")
 # Every key any caller asks a palette for. Reading the union costs one sh
 # invocation either way, and keeps callers from each maintaining a subset.
 PALETTE_KEYS = (
-    "NAME BG0 BG1 BG2 BG3 FG0 FG1 FG2 FG3 ACCENT ACCENT2 "
+    "NAME MODE BG0 BG1 BG2 BG3 FG0 FG1 FG2 FG3 ACCENT ACCENT2 "
     "RED ORANGE YELLOW GREEN CYAN BLUE MAGENTA BORDER_ACTIVE"
 ).split()
 

@@ -31,12 +31,9 @@ format = """
 [](peach)\
 $os\
 $username\
-[](bg:yellow fg:peach)\
 $directory\
-[](fg:yellow bg:teal)\
 $git_branch\
 $git_status\
-[](fg:teal bg:sapphire)\
 $c\
 $cpp\
 $rust\
@@ -47,12 +44,10 @@ $java\
 $kotlin\
 $haskell\
 $python\
-[](fg:sapphire bg:surface2)\
 $docker_context\
 $conda\
-[](fg:surface2 bg:surface0)\
 $time\
-[ ](fg:surface0)\
+[ ](fg:prev_bg)\
 $line_break\
 $character"""
 
@@ -84,7 +79,7 @@ format = '[$user ]($style)'
 
 [directory]
 style = "fg:crust bg:yellow"
-format = '[ $path ]($style)'
+format = '[](fg:prev_bg bg:yellow)[ $path ]($style)'
 truncation_length = 4
 truncation_symbol = "… "
 truncate_to_repo = false
@@ -98,78 +93,78 @@ truncate_to_repo = false
 
 [git_branch]
 symbol = ""
-style = "bg:teal"
-format = '[[ $symbol  $branch](fg:crust bg:teal)]($style)'
+style = "fg:crust bg:teal"
+format = '[](fg:prev_bg bg:teal)[ $symbol  $branch ]($style)'
 
 [git_status]
-style = "bg:teal"
-format = '[[($all_status$ahead_behind )](fg:crust bg:teal)]($style)'
+style = "fg:crust bg:teal"
+format = '[($all_status$ahead_behind )]($style)'
 # @git-markers@
 
 [c]
 symbol = " "
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [cpp]
 symbol = " "
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [rust]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [golang]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [nodejs]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [php]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [java]
 symbol = " "
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [kotlin]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [haskell]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [python]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $version) ](fg:crust bg:sapphire)]($style)'
+style = "fg:crust bg:sapphire"
+format = '[](fg:prev_bg bg:sapphire)[ $symbol( $version) ]($style)'
 
 [conda]
-style = "bg:surface2"
-format = '[[ $symbol( $environment) ](fg:text bg:surface2)]($style)'
+style = "fg:text bg:surface2"
+format = '[](fg:prev_bg bg:surface2)[ $symbol( $environment) ]($style)'
 
 [docker_context]
 symbol = ""
-style = "bg:surface2"
-format = '[[ $symbol( $context) ](fg:text bg:surface2)]($style)'
+style = "fg:text bg:surface2"
+format = '[](fg:prev_bg bg:surface2)[ $symbol( $context) ]($style)'
 
 [time]
 disabled = false
 time_format = "%R"
-style = "bg:surface0"
-format = '[[   $time ](fg:subtext0 bg:surface0)]($style)'
+style = "fg:subtext0 bg:surface0"
+format = '[](fg:prev_bg bg:surface0)[   $time ]($style)'
 
 [line_break]
 disabled = false
