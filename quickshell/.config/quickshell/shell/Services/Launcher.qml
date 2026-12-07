@@ -188,7 +188,13 @@ Singleton {
 
     function themes() {
         root.stack = [];
-        show("theme", "Palette", axisItems(["catppuccin", "dracula", "everforest", "gruvbox-material", "kanagawa", "nord", "rose-pine", "tokyo-night"], "", Theme.state.THEME));
+        const slugs = Palettes.names.length ? Palettes.names : [
+            "ayu-mirage", "catppuccin", "catppuccin-latte", "dracula", "everforest",
+            "gruvbox-material", "kanagawa", "kanagawa-lotus", "matte-black", "monochrome",
+            "nord", "osaka-jade", "ristretto", "rose-pine", "rose-pine-dawn",
+            "solarized-osaka", "tokyo-night", "vesper"
+        ];
+        show("theme", "Palette", axisItems(slugs, "", Theme.state.THEME));
     }
 
     function bars() {

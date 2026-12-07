@@ -112,6 +112,10 @@ Item {
             }
             root.clicked(button);
         }
+        // A finger has no right button: holding stands in for it.
+        longPressThreshold: 0.5
+        onLongPressed: if (point.device.type === PointerDevice.TouchScreen)
+            root.clicked(Qt.RightButton)
     }
 
     // Any finger on the chip -- dragging the volume slider in its drawer,

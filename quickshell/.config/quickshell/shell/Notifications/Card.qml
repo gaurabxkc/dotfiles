@@ -68,6 +68,21 @@ Item {
     signal closeRequested
     signal activated
 
+    // Swipe sideways to dismiss, by finger (or a mouse drag). Past a third of
+    // the card it flies off and closes; short of that it springs back.
+    property real swipeX: 0
+    readonly property bool swiping: swipe.active
+    readonly property real swipeFade: 1 - Math.min(1, Math.abs(swipeX) / cardWidth) * 0.8
+    Behavior on swipeX {
+        enabled: !swipe.active
+        NumberAnimation {
+            duration: 180
+            easing.type: Easing.OutCubic
+        }
+    }
+    onSwipeXChanged: if (!swipe.active && Math.abs(swipeX) >= cardWidth)
+        root.closeRequested()
+
     implicitWidth: cardWidth
     implicitHeight: box.height
 
@@ -75,6 +90,7 @@ Item {
     // glow: 0 4px 20px error at .35.
     RectangularShadow {
         anchors.fill: box
+        opacity: root.swipeFade
         offset.y: root.critical ? 4 : 2
         blur: root.critical ? 20 : 12
         radius: box.radius
@@ -84,6 +100,8 @@ Item {
     Rectangle {
         id: box
 
+        x: root.swipeX
+        opacity: root.swipeFade
         width: root.cardWidth
         height: content.implicitHeight + 24 + 2
         radius: Look.radiusTile
@@ -235,21 +253,25 @@ Item {
             }
 
             // Actions share the row equally, as swaync's did.
+            // "default" is the click-on-card action (freedesktop spec), so
+            // it gets no button of its own.
             Row {
-                visible: root.n.actions.length > 0
+                id: actionRow
+                readonly property var shown: root.n.actions.filter(a => a.identifier !== "default")
+                visible: shown.length > 0
                 width: parent.width
                 topPadding: 8
                 spacing: 6
 
                 Repeater {
-                    model: root.n.actions
+                    model: actionRow.shown
 
                     Rectangle {
                         id: btn
 
                         required property var modelData
 
-                        width: (content.width - 6 * (root.n.actions.length - 1)) / root.n.actions.length
+                        width: (content.width - 6 * (actionRow.shown.length - 1)) / actionRow.shown.length
                         height: label.implicitHeight + 12
                         radius: Look.radiusBtn
                         color: btnHover.hovered ? Look.accentHover : Look.accentDim
@@ -312,6 +334,18 @@ Item {
 
     HoverHandler {
         id: hover
+    }
+
+    DragHandler {
+        id: swipe
+        target: null
+        yAxis.enabled: false
+        // Let the panel's notification list still scroll vertically.
+        dragThreshold: 12
+        onTranslationChanged: if (active)
+            root.swipeX = translation.x
+        onActiveChanged: if (!active)
+            root.swipeX = Math.abs(root.swipeX) > root.cardWidth / 3 ? (root.swipeX > 0 ? 1 : -1) * root.cardWidth * 1.05 : 0
     }
 
     // A click on the card is the default action, then it goes away.

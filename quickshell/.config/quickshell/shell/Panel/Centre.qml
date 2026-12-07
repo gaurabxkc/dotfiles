@@ -497,10 +497,11 @@ PanelWindow {
                         glyph: "\u{F0467}"
                         onClicked: Quickshell.execDetached(["hyprctl", "eval", "DeskTouch.rotate(" + ((Tablet.transform + 1) % 4) + ")"])
                     }
+                    // Rotation lock: stay in tablet mode, ignore the sensor.
                     Tile {
-                        glyph: "\u{F0379}"
-                        active: Tablet.transform !== 0
-                        onClicked: Quickshell.execDetached(["hyprctl", "eval", "DeskTouch.rotate(0)"])
+                        glyph: Tablet.locked ? "\u{F033E}" : "\u{F0340}"
+                        active: Tablet.locked
+                        onClicked: Tablet.setLock(!Tablet.locked)
                     }
                 }
 

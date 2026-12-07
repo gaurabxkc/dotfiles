@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import "root:/Config"
@@ -48,6 +49,20 @@ Item {
     }
 
     readonly property var battery: UPower.displayDevice
+
+    // Tablet mode, read straight from hypr/modules/touch.lua's state file (the
+    // lock is its own config, without the shell's Services). Folded back, the
+    // keyboard starts open: the hinge has switched the real one off.
+    property bool tablet: false
+    property bool keyboardOpen: tablet
+    FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/desk-touch.state"
+        printErrors: false
+        onLoaded: {
+            const l = text().split("\n");
+            root.tablet = l[2] === "on" || (l[2] !== "off" && l[1] === "tablet");
+        }
+    }
 
     readonly property var player: {
         const ps = Mpris.players.values;
@@ -129,8 +144,7 @@ Item {
         id: field
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: parent.height * 0.14
+        y: root.keyboardOpen ? keyboard.y - height - 46 : parent.height / 2 + parent.height * 0.14 - height / 2
         width: 340
         height: 52
         radius: 26
@@ -184,7 +198,46 @@ Item {
                 auth.submit(text);
                 text = "";
             }
+
+            // A finger on the field opens the keyboard. On the TextInput
+            // itself: it would take the press before a handler on the field.
+            TapHandler {
+                acceptedDevices: PointerDevice.TouchScreen
+                onTapped: root.keyboardOpen = true
+            }
         }
+    }
+
+    // Keyboard toggle, beside the field.
+    Rectangle {
+        anchors.left: field.right
+        anchors.leftMargin: 12
+        anchors.verticalCenter: field.verticalCenter
+        width: 52
+        height: 52
+        radius: 26
+        color: kbTap.pressed ? Theme.primary : root.keyboardOpen ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.25) : Theme.surfaceContainer
+        Text {
+            anchors.centerIn: parent
+            text: "\u{F030C}"
+            font.family: Fonts.symbols
+            font.pixelSize: 20
+            color: kbTap.pressed ? Theme.onPrimary : root.keyboardOpen ? Theme.primary : Theme.onSurfaceVariant
+        }
+        TapHandler {
+            id: kbTap
+            margin: 6
+            onTapped: root.keyboardOpen = !root.keyboardOpen
+        }
+    }
+
+    TouchKeyboard {
+        id: keyboard
+        visible: root.keyboardOpen
+        target: input
+        width: Math.min(parent.width - 32, 860)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height - height - 20
     }
 
     Text {
@@ -208,7 +261,7 @@ Item {
         height: 44
         radius: 22
         color: Theme.surfaceContainer
-        visible: root.battery && root.battery.isLaptopBattery
+        visible: root.battery && root.battery.isLaptopBattery && !root.keyboardOpen
 
         Row {
             id: batteryRow
@@ -249,7 +302,7 @@ Item {
         height: 44
         radius: 22
         color: Theme.surfaceContainer
-        visible: root.player !== null
+        visible: root.player !== null && !root.keyboardOpen
 
         Row {
             id: playingRow

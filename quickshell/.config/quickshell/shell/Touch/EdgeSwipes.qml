@@ -6,7 +6,8 @@ import "root:/Services"
 //
 //   swipe in from the left    previous workspace
 //   swipe in from the right   next workspace
-//   swipe up from the bottom  the launcher (an app grid in tablet mode)
+//   swipe up from the bottom  the overview (Apps in it, or a second swipe
+//                             up, for the app grid)
 //   swipe down on the bar     the control centre (Bar/Bar.qml)
 //
 // The workspace pair moves like the three-finger touchpad swipe in
@@ -44,7 +45,7 @@ Scope {
         EdgeStrip {
             modelData: root.modelData
             edge: "bottom"
-            onSwiped: Picker.show("drun")
+            onSwiped: Overview.show()
         }
     }
 }

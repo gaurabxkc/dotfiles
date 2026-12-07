@@ -27,6 +27,11 @@ Scope {
         onPressed: Picker.show("run")
     }
     Key {
+        name: "overview"
+        description: "Overview: workspaces and windows"
+        onPressed: Overview.toggle()
+    }
+    Key {
         name: "panel"
         description: "Control centre"
         onPressed: Panel.toggle()

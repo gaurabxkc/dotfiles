@@ -183,6 +183,25 @@ Singleton {
         root.open = false;
     }
 
+    // Apps get their own systemd scope. Spawned plainly they land in
+    // quickshell.service's cgroup, and every shell restart (Restart=always,
+    // or a service restart after a Touch/ edit) kills them with it -- that is
+    // how stremio-service's tray icon kept vanishing.
+    function scoped(argv) {
+        return ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=app.slice", "--"].concat(argv);
+    }
+
+    function launch(entry) {
+        if (entry.runInTerminal || !entry.command || entry.command.length === 0) {
+            entry.execute();
+            return;
+        }
+        Quickshell.execDetached({
+            command: scoped(entry.command),
+            workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
+        });
+    }
+
     function accept() {
         const r = shown[current];
         if (mode === "drun") {
@@ -192,7 +211,7 @@ Singleton {
                 Quickshell.execDetached(["wl-copy", r.text.replace(/^= /, "")]);
             } else {
                 bump("apps", r.id);
-                r.entry.execute();
+                launch(r.entry);
             }
             open = false;
             return;
@@ -201,7 +220,7 @@ Singleton {
             const cmd = r ? r.text : query.trim();
             if (cmd) {
                 bump("commands", cmd);
-                Quickshell.execDetached(["sh", "-c", cmd]);
+                Quickshell.execDetached(scoped(["sh", "-c", cmd]));
             }
             open = false;
             return;

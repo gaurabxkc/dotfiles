@@ -35,7 +35,8 @@ QtObject {
     signal succeeded
 
     readonly property PamContext password: PamContext {
-        config: "quickshell-lock"
+        configDirectory: Quickshell.shellDir + "/pam"
+        config: "password"
 
         onCompleted: result => {
             root.busy = false;
@@ -62,7 +63,8 @@ QtObject {
     }
 
     readonly property PamContext fingerprint: PamContext {
-        config: "quickshell-fprint"
+        configDirectory: Quickshell.shellDir + "/pam"
+        config: "fingerprint"
 
         onCompleted: result => {
             if (result === PamResult.Success) {

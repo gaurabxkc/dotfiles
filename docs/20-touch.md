@@ -495,3 +495,31 @@ Testing without folding: `desk-touch on`, then a virtual touchscreen
 `vtouch tap X Y`, `vtouch swipe X1 Y1 X2 Y2 MS`, coordinates 0..1).
 `desk-touch auto` to finish. Forcing "on" also arms auto-rotation, so the
 screen may turn if the lid is tilted.
+
+### Round two (2026-11-18)
+
+| What | Where |
+|---|---|
+| Long-press = right click on bar chips; long-press a tray icon for its menu | `Widgets/Pill.qml`, `Bar/cockpit/TrayChip.qml` |
+| Swipe a notification sideways to dismiss (toasts and the panel); short swipes spring back | `Notifications/Card.qml` |
+| Rotation lock: 4th line of the state file (`locked`/`free`), `DeskTouch.set_lock()`; panel tile | `touch.lua`, `Services/Tablet.qml`, `Panel/Centre.qml` |
+| Overview: workspace strip + live window previews. Tap = go, x or flick up = close, drag onto a workspace = move, Apps button or swipe up on the backdrop = app grid | `Touch/OverviewWindow.qml`, `Services/Overview.qml`; bottom-edge swipe, SUPER+Tab, `qs -c shell ipc call overview toggle` |
+| Tablet lock screen: Quickshell lock with its own keyboard + fingerprint | `quickshell/lock/` (`TouchKeyboard.qml`, `pam/password`, `pam/fingerprint`) |
+
+**Lock screen routing.** `lock.sh` runs `qs -c lock` when tablet mode is
+active, hyprlock otherwise. If the Quickshell lock exits non-zero (load error,
+crash) lock.sh falls back to hyprlock, which can take the lock over because
+`misc.allow_session_lock_restore = true` (misc.lua). Tested: kill -9 of the
+Quickshell lock while locked hands over to hyprlock. Known wrinkle: after such
+a crash hyprlock's fingerprint cannot claim the reader; the password works.
+
+Rescue from a TTY: `qs -c lock ipc call lock unlock` (needs XDG_RUNTIME_DIR and
+WAYLAND_DISPLAY), or `pkill -USR1 hyprlock`. Wrong passwords count in
+pam_faillock as on hyprlock: `faillock --user $USER --reset` as root.
+
+The PAM files live in the lock config (PamContext.configDirectory), so no
+/etc/pam.d changes. `include` does not resolve there, which is why
+`pam/password` spells out system-auth's auth lines.
+
+New QML directories (Touch/) are not hot-reloaded: restart quickshell.service
+after editing files there.

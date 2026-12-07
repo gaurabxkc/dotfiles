@@ -67,7 +67,20 @@ Pill {
                         // action, right opens the menu. An item that is
                         // nothing but a menu opens it on any click.
                         TapHandler {
+                            id: trayTap
                             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            // Touch: holding an icon opens its menu, as a
+                            // right click does.
+                            longPressThreshold: 0.5
+                            onLongPressed: {
+                                const item = entry.modelData;
+                                if (point.device.type !== PointerDevice.TouchScreen || !item.hasMenu)
+                                    return;
+                                const p = entry.mapToItem(null, point.position.x, point.position.y);
+                                root.menuOpen = true;
+                                menu.handle = item.menu;
+                                menu.popupAt(entry.QsWindow.window, p.x, p.y);
+                            }
                             onTapped: (point, button) => {
                                 const item = entry.modelData;
                                 if (button === Qt.MiddleButton) {

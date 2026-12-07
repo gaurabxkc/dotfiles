@@ -1,0 +1,3 @@
+# Fingerprint for the Quickshell lock screen. One scan attempt per run, 30 s;
+# Auth.qml restarts it after a miss or a timeout.
+auth     required  pam_fprintd.so  max-tries=1 timeout=30

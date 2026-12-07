@@ -22,6 +22,8 @@ Singleton {
     property int transform: 0
     property bool folded: false
     property string override: "auto"
+    // Rotation lock: the accelerometer is ignored (DeskTouch.set_lock).
+    property bool locked: false
 
     // Mirrors DeskTouch.enabled(): the switch the whole touch layout follows.
     readonly property bool active: override === "on" || (override !== "off" && folded)
@@ -42,6 +44,10 @@ Singleton {
         set(override === "auto" ? "off" : override === "off" ? "on" : "auto");
     }
 
+    function setLock(on) {
+        Quickshell.execDetached(["hyprctl", "eval", "DeskTouch.set_lock(" + (on ? "true" : "false") + ")"]);
+    }
+
     function set(mode) {
         Quickshell.execDetached(["hyprctl", "eval", "DeskTouch.set_override('" + mode + "')"]);
     }
@@ -58,11 +64,13 @@ Singleton {
             root.transform = parseInt(l[0], 10) || 0;
             root.folded = l[1] === "tablet";
             root.override = l[2] === "on" || l[2] === "off" ? l[2] : "auto";
+            root.locked = l[3] === "locked";
         }
         onLoadFailed: {
             root.transform = 0;
             root.folded = false;
             root.override = "auto";
+            root.locked = false;
         }
     }
 

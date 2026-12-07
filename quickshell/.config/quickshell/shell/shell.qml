@@ -97,6 +97,24 @@ ShellRoot {
     EdgeSwipes {
         modelData: Quickshell.screens[0]
     }
+    // The overview: workspaces and live windows (bottom-edge swipe).
+    LazyLoader {
+        active: Overview.open || overviewHold.running
+        OverviewWindow {
+            modelData: Quickshell.screens[0]
+        }
+    }
+    Timer {
+        id: overviewHold
+        interval: 600
+    }
+    Connections {
+        target: Overview
+        function onOpenChanged() {
+            if (!Overview.open)
+                overviewHold.restart();
+        }
+    }
     LazyLoader {
         active: Osk.shown
         OskHandle {
