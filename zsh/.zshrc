@@ -3,6 +3,34 @@
 # ==========================================================
 eval "$(starship init zsh)"
 
+# Prompt connector words ("on main", "via python", "took 3s", "at 18:37").
+# `prompt-words` toggles them, `prompt-words on|off` sets them. Off points
+# STARSHIP_CONFIG at a copy of starship.toml with the words stripped; the copy
+# is rebuilt whenever theme-set regenerates the real file. State is a flag file
+# so every shell, new or already open, follows the last toggle.
+_pw_flag=$HOME/.local/state/prompt-words-off
+_pw_cfg=$HOME/.cache/starship-nowords.toml
+_pw_apply() {
+    if [[ -e $_pw_flag ]]; then
+        [[ $_pw_cfg -nt $HOME/.config/starship.toml ]] ||
+            sed -E 's/\[ (on|via|took|at)\]\(fg:overlay0 bg:[a-z0-9]+\)//g' \
+                $HOME/.config/starship.toml >| $_pw_cfg
+        export STARSHIP_CONFIG=$_pw_cfg
+    else
+        unset STARSHIP_CONFIG
+    fi
+}
+prompt-words() {
+    case $1 in
+        on)  rm -f $_pw_flag ;;
+        off) mkdir -p ${_pw_flag:h} && touch $_pw_flag ;;
+        *)   if [[ -e $_pw_flag ]]; then rm -f $_pw_flag; else mkdir -p ${_pw_flag:h} && touch $_pw_flag; fi ;;
+    esac
+    _pw_apply
+    print "prompt words: $([[ -e $_pw_flag ]] && print off || print on)"
+}
+precmd_functions+=(_pw_apply)
+
 # ==========================================================
 # 2. HISTORY SETUP
 # ==========================================================
