@@ -23,12 +23,8 @@ local function active_color_scheme()
   return (name:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- WezTerm ships a scheme for every palette in the collection except two:
--- Osaka Jade, an omarchy theme with no upstream iTerm2/Gogh entry, and
--- Monochrome, which is this collection's own palette and exists nowhere else.
--- Defining them here means theme.txt can name them like any of the built-ins.
--- Sources: omarchy themes/osaka-jade/colors.toml, and
--- theme/palettes/monochrome.sh (mirrored from ghostty/themes/monochrome).
+-- Custom colour schemes for palettes not shipped in WezTerm's built-ins.
+-- Defining them here means theme.txt can name them like any built-in.
 config.color_schemes = {
   ["Osaka Jade"] = {
     background = "#111c18",
@@ -53,6 +49,39 @@ config.color_schemes = {
     selection_fg = "#e8e8e8",
     ansi = { "#0d0d0d", "#a85a5a", "#8f8f8f", "#a89a5a", "#767676", "#b0b0b0", "#a5a5a5", "#b8b8b8" },
     brights = { "#4d4d4d", "#c47a7a", "#b4b4b4", "#c4b47a", "#9a9a9a", "#cfcfcf", "#c8c8c8", "#e8e8e8" },
+  },
+  ["Vesper"] = {
+    background = "#101010",
+    foreground = "#ffffff",
+    cursor_bg = "#acb1ab",
+    cursor_border = "#acb1ab",
+    cursor_fg = "#101010",
+    selection_bg = "#988049",
+    selection_fg = "#b9beb8",
+    ansi = { "#101010", "#f5a191", "#90b99f", "#e6b99d", "#aca1cf", "#e29eca", "#ea83a5", "#a0a0a0" },
+    brights = { "#7e7e7e", "#ff8080", "#99ffe4", "#ffc799", "#b9aeda", "#ecaad6", "#f591b2", "#ffffff" },
+  },
+  ["Solarized Osaka"] = {
+    background = "#001419",
+    foreground = "#839496",
+    cursor_bg = "#2aa198",
+    cursor_border = "#2aa198",
+    cursor_fg = "#001419",
+    selection_bg = "#073642",
+    selection_fg = "#eee8d5",
+    ansi = { "#073642", "#dc322f", "#859900", "#b58900", "#268bd2", "#d33682", "#2aa198", "#eee8d5" },
+    brights = { "#002b36", "#cb4b16", "#586e75", "#657b83", "#839496", "#6c71c4", "#93a1a1", "#fdf6e3" },
+  },
+  ["Matte Black"] = {
+    background = "#121212",
+    foreground = "#bebebe",
+    cursor_bg = "#eaeaea",
+    cursor_border = "#eaeaea",
+    cursor_fg = "#121212",
+    selection_bg = "#333333",
+    selection_fg = "#eaeaea",
+    ansi = { "#333333", "#d35f5f", "#ffc107", "#b91c1c", "#e68e0d", "#d35f5f", "#bebebe", "#bebebe" },
+    brights = { "#8a8a8d", "#891c1c", "#ffc107", "#b90a0a", "#f59e0b", "#b91c1c", "#eaeaea", "#ffffff" },
   },
 }
 

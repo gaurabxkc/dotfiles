@@ -17,7 +17,7 @@
 # theme-set rewrites the line below with
 #   sed -i "s|^theme = .*|theme = $GHOSTTY|"
 # so it must stay uncommented, at column 0, and must be the ONLY such line.
-theme = Catppuccin Mocha
+theme = Vesper
 
 # ==========================================================
 # 2. FONT
@@ -34,7 +34,7 @@ theme = Catppuccin Mocha
 # Latin text is untouched.
 font-family = Iosevka Nerd Font
 font-style = SemiBold
-font-size = 14
+font-size = 13
 
 # 25% extra line spacing -- the single biggest readability win in this file.
 adjust-cell-height = 25%

@@ -180,6 +180,91 @@ return {
 		end,
 	},
 
+	-- Monokai Pro (Ristretto)
+	{
+		"loctvl842/monokai-pro.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("monokai-pro").setup({
+				filter = "ristretto",
+				transparent_background = true,
+				styles = {
+					comment = { italic = true },
+					keyword = { italic = true },
+				},
+			})
+		end,
+	},
+
+	-- Ayu Mirage
+	{
+		"Shatur/neovim-ayu",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("ayu").setup({
+				mirage = true,
+				overrides = {
+					Normal = { bg = "None" },
+					NormalNC = { bg = "None" },
+					NormalFloat = { bg = "None" },
+					ColorColumn = { bg = "None" },
+					SignColumn = { bg = "None" },
+					Folded = { bg = "None" },
+					FoldColumn = { bg = "None" },
+					CursorLine = { bg = "None" },
+					CursorColumn = { bg = "None" },
+					VertSplit = { bg = "None" },
+				},
+			})
+		end,
+	},
+
+	-- Solarized Osaka
+	{
+		"craftzdog/solarized-osaka.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			require("solarized-osaka").setup({
+				transparent = true,
+				styles = {
+					comments = { italic = true },
+					keywords = { italic = true },
+					sidebars = "transparent",
+					floats = "transparent",
+				},
+			})
+		end,
+	},
+
+	-- Matte Black
+	{
+		"tahayvr/matteblack.nvim",
+		lazy = false,
+		priority = 1000,
+		config = function()
+			vim.api.nvim_create_autocmd("ColorScheme", {
+				pattern = "matteblack",
+				callback = function()
+					for _, group in ipairs({
+						"Normal",
+						"NormalNC",
+						"NormalFloat",
+						"FloatBorder",
+						"SignColumn",
+						"LineNr",
+						"FoldColumn",
+						"EndOfBuffer",
+					}) do
+						vim.api.nvim_set_hl(0, group, vim.tbl_extend("force", vim.api.nvim_get_hl(0, { name = group }), { bg = "NONE" }))
+					end
+				end,
+			})
+		end,
+	},
+
 	-- Theme persistence: remembers your last theme across restarts.
 	--
 	-- priority 900 is deliberate and must stay BELOW every theme above (1000):
@@ -195,8 +280,8 @@ return {
 		config = function()
 			local theme_file = vim.fn.stdpath("data") .. "/last_theme.txt"
 			vim.api.nvim_create_autocmd("ColorScheme", {
-				callback = function()
-					local t = vim.g.colors_name
+				callback = function(ev)
+					local t = (ev.match and ev.match ~= "") and ev.match or vim.g.colors_name
 					if t then
 						local f = io.open(theme_file, "w")
 						if f then
