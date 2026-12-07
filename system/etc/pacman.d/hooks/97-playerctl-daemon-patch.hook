@@ -1,0 +1,19 @@
+# Warn when an official playerctl replaces the locally patched build.
+#
+# playerctld 2.4.1 segfaults on a D-Bus error reply with no body
+# (g_variant_n_children(NULL), playerctl-daemon.c:741). Browsers dropping their
+# MPRIS player, stale players after resume and cliamp all trigger it, and
+# waybar/swaync re-activate it on every crash: 4669 cores on 2026-09-14.
+# Unfixed upstream, so ANY official build puts the storm back.
+#
+# Rebuild with:  ~/.local/src/playerctl-bodyless-error-patch/rebuild.sh
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = playerctl
+
+[Action]
+Description = Checking playerctl still carries the playerctld crash fix...
+When = PostTransaction
+Exec = /usr/local/share/libalpm/scripts/playerctl-daemon-patch-check

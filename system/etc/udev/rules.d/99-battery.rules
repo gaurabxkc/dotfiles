@@ -1,0 +1,5 @@
+# Suspend the system when discharging and hitting exactly 8%
+SUBSYSTEM=="power_supply", ATTR{status}=="Discharging", ATTR{capacity}=="8", RUN+="/usr/bin/systemctl suspend"
+
+# Power off the system when discharging and hitting exactly 3%
+SUBSYSTEM=="power_supply", ATTR{status}=="Discharging", ATTR{capacity}=="3", RUN+="/usr/bin/systemctl poweroff"

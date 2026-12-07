@@ -21,7 +21,7 @@ and touches nothing you have not looked at.
 | `systemd/journald.conf.d/size.conf` | caps the journal so it stops growing forever |
 | `systemd/coredump.conf.d/limits.conf` | caps crash dumps, so a respawn loop cannot fill `/` |
 | `pacman.d/hooks/95-pacnew-warn.hook` | prints any `.pacnew`/`.pacsave` after every transaction |
-| `NetworkManager/conf.d/wifi-powersave.conf` | `wifi.powersave = 3` |
+| `NetworkManager/conf.d/wifi-powersave.conf` | `wifi.powersave = 2` (off; changed on the live system 2026-10-19, synced back here 2026-12-07) |
 
 ## Not copied here, but locally modified
 
@@ -85,3 +85,13 @@ These are copies, so they go stale. Re-sync before committing:
 ```sh
 ./system/apply.sh --pull    # copy /etc -> repo, showing what changed
 ```
+
+## `reference/` — package-owned files, recorded but never applied
+
+`apply.sh` only reads `etc/`. `reference/etc/` holds full copies of files that
+a package owns but that have been edited locally (`pacman.conf`,
+`default/grub`, `mkinitcpio.conf`, `systemd/logind.conf`, the ufw rules,
+`pam.d/sudo`, `ly/config.ini`, ...). Copying those over a fresh install would
+fight `.pacnew` handling and could clobber a newer upstream default, so they
+are here to diff against and merge by hand, not to install. Refresh them with
+a plain `sudo cp`, the same set as the first copy on 2026-12-07.

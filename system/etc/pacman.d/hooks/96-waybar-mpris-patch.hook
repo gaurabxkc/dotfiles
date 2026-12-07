@@ -1,0 +1,22 @@
+# Warn when an official waybar replaces the locally patched build.
+#
+# waybar 0.15.0 segfaults in its mpris module on config reload and around
+# suspend/resume (use-after-free, upstream PR #4905 / issue #5124). The local
+# 0.15.0-3.1 build carries the fixes, but any official 0.15.x rebuild sorts
+# above it and silently puts the crash back -- the same trap as the libfprint
+# patch.
+#
+# Deliberately a warning and not an action: rebuilding needs the network and a
+# few minutes of compiling, which has no business inside someone else's -Syu.
+#
+# Rebuild with:  ~/.local/src/waybar-mpris-patch/rebuild.sh
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = waybar
+
+[Action]
+Description = Checking waybar still carries the mpris crash fix...
+When = PostTransaction
+Exec = /usr/local/share/libalpm/scripts/waybar-mpris-patch-check

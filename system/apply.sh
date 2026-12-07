@@ -9,6 +9,9 @@
 # Separate from install.sh on purpose: a dotfiles installer that writes to /etc
 # as a side effect is how you end up with a bootloader you did not ask for.
 set -uo pipefail
+# Modes are carried across rather than forced to 644: NetworkManager only runs
+# dispatcher scripts that are executable, so a 644 install would silently
+# disable 99-netshare-proxy.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$HERE/etc"
 MODE=push
@@ -26,7 +29,7 @@ while read -r rel; do
   repo="$SRC/$rel"; live="/etc/$rel"
   if [[ ! -e $live ]]; then
     echo "  new     /etc/$rel"; changed=1
-    [[ $MODE == push ]] && { install -Dm644 "$repo" "$live" && echo "          installed"; }
+    [[ $MODE == push ]] && { install -Dm"$(stat -c %a "$repo")" "$repo" "$live" && echo "          installed"; }
     continue
   fi
   if cmp -s "$repo" "$live"; then
@@ -35,8 +38,8 @@ while read -r rel; do
     echo "  DIFFERS /etc/$rel"; changed=1
     diff -u "$live" "$repo" | sed 's/^/          /' | head -20
     case $MODE in
-      push) install -Dm644 "$repo" "$live" && echo "          repo -> /etc" ;;
-      pull) install -Dm644 "$live" "$repo" && echo "          /etc -> repo" ;;
+      push) install -Dm"$(stat -c %a "$repo")" "$repo" "$live" && echo "          repo -> /etc" ;;
+      pull) install -Dm"$(stat -c %a "$live")" "$live" "$repo" && echo "          /etc -> repo" ;;
     esac
   fi
 done < <(cd "$SRC" && find . -type f -printf '%P\n' | sort)

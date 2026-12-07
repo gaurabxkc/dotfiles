@@ -1,0 +1,3 @@
+# ydotoold needs /dev/uinput. Group input, not world-writable: 0666 let any
+# local user or process inject keystrokes.
+KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"

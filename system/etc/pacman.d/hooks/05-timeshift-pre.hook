@@ -1,0 +1,13 @@
+# Take a Timeshift snapshot of / before pacman upgrades or removes anything, so
+# a bad -Syu can be rolled back with `sudo timeshift --restore`.
+# Snapshots are tagged D (daily), so Timeshift's own daily count (5) prunes them.
+[Trigger]
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Timeshift snapshot before transaction...
+When = PreTransaction
+Exec = /usr/local/share/libalpm/scripts/timeshift-pre-snapshot
