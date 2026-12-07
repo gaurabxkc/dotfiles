@@ -1,0 +1,12 @@
+#!/bin/sh
+# sudo -A helper for Claude Code. The window rule "claude-sudo-askpass" in
+# ~/.config/hypr/modules/windowrules.lua pins it on top of every workspace.
+# The notification is a backup cue in case a fullscreen app hides it; it is
+# closed again as soon as the dialog ends (critical ones never expire in swaync).
+id=$(notify-send -p -u critical -a "Claude Code" "sudo password needed" "A password dialog is open." 2>/dev/null)
+zenity --password --title="sudo password (Claude Code)"
+rc=$?
+[ -n "$id" ] && gdbus call --session --dest org.freedesktop.Notifications \
+	--object-path /org/freedesktop/Notifications \
+	--method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null 2>&1
+exit $rc

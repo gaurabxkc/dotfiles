@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec ~/.local/share/spotify-cli/venv/bin/python ~/.local/share/spotify-cli/spotify.py "$@"

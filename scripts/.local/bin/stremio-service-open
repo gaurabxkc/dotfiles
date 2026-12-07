@@ -1,0 +1,8 @@
+#!/bin/sh
+# Launcher wrapper: the packaged desktop entry runs `stremio-service -o '%u'`,
+# which launchers turn into `-o` with no value when there is no link to open,
+# and stremio-service exits at once. Pass -o only when a stremio:// link came.
+if [ -n "$1" ]; then
+	exec /usr/share/stremio-service/stremio-service -o "$1"
+fi
+exec /usr/share/stremio-service/stremio-service

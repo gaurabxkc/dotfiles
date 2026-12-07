@@ -1,0 +1,11 @@
+[Unit]
+Description=Log network state changes to pinpoint router outages
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/netwatch.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

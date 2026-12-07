@@ -1,0 +1,11 @@
+[Unit]
+Description=Stremio link checker (AIOStreams minus dead web links) on 127.0.0.1:11471
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/share/stremio-linkcheck/server.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

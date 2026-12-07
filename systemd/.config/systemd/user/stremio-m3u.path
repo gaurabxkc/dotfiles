@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch Downloads for Stremio playlists
+
+[Path]
+PathExistsGlob=%h/Downloads/playlist*.m3u
+
+[Install]
+WantedBy=default.target

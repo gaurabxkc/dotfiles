@@ -1,0 +1,7 @@
+[Unit]
+Description=Open Stremio playlist in mpv
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 0.5
+ExecStart=%h/.local/bin/stremio-m3u-to-mpv.sh

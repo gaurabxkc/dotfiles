@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Polls the cliamp PRs for anything new from someone other than us, appends it
+# to a log and raises a desktop notification. Runs from a systemd user timer,
+# so it needs no Claude session and survives reboots.
+set -uo pipefail
+
+REPO=bjarneo/cliamp
+ME=gaurabxkc
+LOG="$HOME/.local/state/cliamp-pr-watch.log"
+SEEN="$HOME/.local/state/cliamp-pr-watch.seen"
+touch "$SEEN"
+
+command -v gh >/dev/null || { echo "$(date -Is) gh not found" >> "$LOG"; exit 0; }
+
+# Open PRs, plus any of ours closed or merged in the last fortnight: a PR
+# does not stop being interesting the moment it is closed, and the closing
+# comment is usually the one worth reading.
+cutoff=$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)
+prs=$(gh pr list --repo "$REPO" --author "$ME" --state all --limit 30 \
+        --json number,state,updatedAt \
+        --jq ".[] | select(.state == \"OPEN\" or .updatedAt > \"$cutoff\") | .number" 2>/dev/null) || exit 0
+
+new=0
+for pr in $prs; do
+  # Issue comments, review bodies and inline review comments, from anyone but us.
+  {
+    gh api "repos/$REPO/issues/$pr/comments" \
+      --jq ".[] | select(.user.login != \"$ME\") | \"$pr|\(.id)|\(.user.login)|\(.created_at)|\(.body | gsub(\"\\n\";\" \") | .[0:400])\"" 2>/dev/null
+    gh api "repos/$REPO/pulls/$pr/reviews" \
+      --jq ".[] | select(.user.login != \"$ME\") | select(.body != \"\") | \"$pr|r\(.id)|\(.user.login)|\(.submitted_at)|[\(.state)] \(.body | gsub(\"\\n\";\" \") | .[0:400])\"" 2>/dev/null
+    gh api "repos/$REPO/pulls/$pr/comments" \
+      --jq ".[] | select(.user.login != \"$ME\") | \"$pr|c\(.id)|\(.user.login)|\(.created_at)|\(.path): \(.body | gsub(\"\\n\";\" \") | .[0:400])\"" 2>/dev/null
+  } | while IFS='|' read -r num id who when body; do
+      [ -z "${id:-}" ] && continue
+      grep -qx "$num:$id" "$SEEN" && continue
+      echo "$num:$id" >> "$SEEN"
+      printf '%s  #%s  %s  %s\n    %s\n' "$when" "$num" "$who" "${body:0:400}" >> "$LOG"
+      # coderabbitai is noisy; only a human warrants interrupting.
+      if [ "$who" != "coderabbitai" ] && [ "$who" != "coderabbitai[bot]" ]; then
+        notify-send -u normal "cliamp #$num: $who commented" "${body:0:160}" 2>/dev/null
+      fi
+    done
+done
+exit 0

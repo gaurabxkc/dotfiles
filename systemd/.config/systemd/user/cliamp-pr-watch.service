@@ -1,0 +1,7 @@
+[Unit]
+Description=Check the cliamp pull requests for new comments
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/cliamp-pr-watch
