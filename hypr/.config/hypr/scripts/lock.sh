@@ -66,14 +66,46 @@
 # unlike anything we can ask the compositor.
 exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hyprlock.lock"
 
+# Tablet mode (hypr/modules/touch.lua's state file, same rule as
+# DeskTouch.enabled()) locks with the Quickshell lock screen instead: hyprlock
+# has no on-screen keyboard and a session lock hides wvkbd, so with the
+# hinge folded back the password could not be typed at all. The Quickshell
+# lock (~/.config/quickshell/lock) draws its own keyboard and does
+# fingerprint through pam_fprintd.
+tablet_active() {
+    local f="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/desk-touch.state" p o
+    [ -r "$f" ] || return 1
+    p=$(sed -n 2p "$f"); o=$(sed -n 3p "$f")
+    case "$o" in
+        on)  return 0 ;;
+        off) return 1 ;;
+        *)   [ "$p" = tablet ] ;;
+    esac
+}
+
+qs_lock_running() { pgrep -f '^qs -c lock$' >/dev/null 2>&1; }
+
+# Run the right locker. Not exec'd for the Quickshell one: it exits 0 after a
+# real unlock, and anything else -- a QML load error, a crash while locked --
+# falls through to hyprlock, which takes the session lock over. A broken
+# tablet lock screen therefore costs a password prompt, never the session.
+run_locker() {
+    if tablet_active && command -v qs >/dev/null; then
+        qs -c lock && exit 0
+        echo "lock.sh: quickshell lock exited $?, falling back to hyprlock" >&2
+    fi
+    exec hyprlock
+}
+
 if [ "$1" = "--force" ]; then
     kill -9 "$(pidof hyprlock)" 2>/dev/null
+    pkill -9 -f '^qs -c lock$' 2>/dev/null
     # Wait for the dying process to drop fd 9.
     flock -w 5 9 || {
         echo "lock.sh: --force: something still holds the lock after 5s" >&2
         exit 1
     }
-    exec hyprlock
+    run_locker
 fi
 
 # Someone already holds it, so a hyprlock started by this script is alive.
@@ -87,11 +119,11 @@ flock -n 9 || exit 0
 # Got the lock. One last look for a hyprlock started outside this script (by
 # hand, so it holds no flock and the branch above never saw it). Defer to it
 # rather than starting a second one that would just get yeeten.
-if pidof hyprlock >/dev/null 2>&1; then
+if pidof hyprlock >/dev/null 2>&1 || qs_lock_running; then
     exit 0
 fi
 
 # No locker running. If the compositor is still sitting in its fallback lock
 # screen from a previous locker's death, this is what recovers it: a fresh
 # hyprlock takes the session lock over and gives back a real password prompt.
-exec hyprlock
+run_locker

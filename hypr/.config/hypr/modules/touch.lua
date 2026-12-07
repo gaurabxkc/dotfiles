@@ -63,19 +63,26 @@ local function read_state()
 	local transform = tonumber(f:read("l") or "") or 0
 	local tablet = (f:read("l") or "") == "tablet"
 	local override = f:read("l") or "auto"
+	local locked = (f:read("l") or "") == "locked"
 	f:close()
 	if override ~= "on" and override ~= "off" then
 		override = "auto"
 	end
-	return transform, tablet, override
+	return transform, tablet, override, locked
 end
 
-local function write_state(transform, tablet, override)
+-- A fourth line, "locked" or "free", is the rotation lock. Every caller that
+-- predates it passes three arguments, so a nil `locked` keeps whatever the
+-- file already says rather than quietly unlocking.
+local function write_state(transform, tablet, override, locked)
+	if locked == nil then
+		locked = select(4, read_state())
+	end
 	local f = io.open(STATE, "w")
 	if not f then
 		return
 	end
-	f:write(tostring(transform), "\n", tablet and "tablet" or "laptop", "\n", override or "auto", "\n")
+	f:write(tostring(transform), "\n", tablet and "tablet" or "laptop", "\n", override or "auto", "\n", locked and "locked" or "free", "\n")
 	f:close()
 end
 
@@ -165,10 +172,29 @@ end
 -- auto_rotate() is the one that asks permission first, so an accelerometer
 -- reading with the lid open is simply dropped.
 function DeskTouch.auto_rotate(transform)
-	if not DeskTouch.enabled() then
+	if not DeskTouch.enabled() or select(4, read_state()) then
 		return
 	end
 	DeskTouch.rotate(transform)
+end
+
+-- Rotation lock: tablet mode stays on, the accelerometer is ignored. For
+-- reading lying down, where every shift of the head turns the page sideways.
+-- Unlocking catches up with the orientation the sensor last reported.
+function DeskTouch.set_lock(on)
+	local transform, tablet, override = read_state()
+	write_state(transform, tablet, override, on and true or false)
+	if not on and DeskTouch.enabled() then
+		local f = io.open(ORIENT, "r")
+		if f then
+			local t = tonumber(f:read("l") or "")
+			f:close()
+			if t and t ~= transform then
+				DeskTouch.rotate(t)
+			end
+		end
+	end
+	hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/desk-osk repaint")
 end
 
 -- ------------------------------------------------------------ tablet mode --
@@ -215,7 +241,8 @@ function DeskTouch.tablet(on)
 	if on then
 		hl.config(TABLET_PROFILE)
 
-		local f = io.open(ORIENT, "r")
+		-- Locked means locked: folding back keeps the current orientation.
+		local f = not select(4, read_state()) and io.open(ORIENT, "r")
 		if f then
 			local t = tonumber(f:read("l") or "")
 			f:close()

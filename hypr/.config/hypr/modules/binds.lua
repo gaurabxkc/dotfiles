@@ -127,6 +127,9 @@ hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd(deskMenu .. " system audio"))
 hl.bind(mainMod .. " + ALT + D", hl.dsp.exec_cmd(deskMenu .. " system displays"))
 hl.bind(mainMod .. " + ALT + Q", hl.dsp.exec_cmd(powerMenu))
 hl.bind(mainMod .. " + Space", hl.dsp.global("quickshell:launcher"))
+-- The overview: workspaces and live windows (also the bottom-edge swipe in
+-- tablet mode).
+hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:overview"))
 hl.bind(secondMod .. " + Space", hl.dsp.global("quickshell:runner"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 
