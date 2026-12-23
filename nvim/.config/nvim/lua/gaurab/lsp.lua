@@ -45,7 +45,15 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		k.set("n", "K", vim.lsp.buf.hover, opts)
 
 		opts.desc = "Restart LSP"
-		k.set("n", "<leader>rs", ":LspRestart<CR>", opts)
+		k.set("n", "<leader>rs", function()
+			-- lua_ls ignores the polite shutdown request, and by default Neovim
+			-- waits for it forever, so the restart never happens. Force it after
+			-- 1s. Set here rather than in vim.lsp.config so quitting stays instant.
+			for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+				client.exit_timeout = 1000
+			end
+			vim.cmd("lsp restart")
+		end, opts)
 	end,
 })
 

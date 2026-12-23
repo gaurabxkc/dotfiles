@@ -51,6 +51,21 @@ return {
 				output_extension = "md",
 				force_ft = "markdown",
 			})
+
+			-- Its own healthcheck calls vim.health.report_*, which Neovim removed,
+			-- so :checkhealth showed an error whatever the real state was.
+			package.preload["jupytext.health"] = function()
+				return {
+					check = function()
+						vim.health.start("jupytext.nvim")
+						if vim.fn.executable("jupytext") == 1 then
+							vim.health.ok("jupytext is available")
+						else
+							vim.health.error("jupytext not found", "yay -S python-jupytext")
+						end
+					end,
+				}
+			end
 		end,
 	},
 
